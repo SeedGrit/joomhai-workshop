@@ -130,7 +130,7 @@ test("README และ prompt ยังใช้รูปข้อมูลเ�
     assert.ok(prompt1.includes(word), `Prompt 1 ไม่มี ${word}`);
   }
   assert.doesNotMatch(prompt1, /"rehearsal"|รอบซ้อม/);
-  assert.match(read("docs/cards/rule-change-rehearsal.md"), /kind: "rehearsal".*รอบซ้อม/);
+  assert.match(read("docs/cards/rule-change-multiple-winners.md"), /winnerId.*roundNo/);
 });
 
 test("คู่มือผู้ดูแล: ลำดับงานครบและเรียงถูก deploy Worker กลาง → secret สองตัว → ลิงก์วิทยากร → สร้างคู่ → เชิญ → เก็บกวาด", () => {
@@ -183,9 +183,8 @@ test("รายชื่อสมมติ: 12 คนเป็นชื่อเ
   assert.deepEqual(
     sampleHistory.map((r) => [r.roundNo, r.kind, r.winnerId]),
     [
-      [1, "rehearsal", "P006"],
-      [2, "real", "P002"],
-      [3, "real", "P003"],
+      [1, "real", "P002"],
+      [2, "real", "P003"],
     ],
   );
   for (const r of sampleHistory) assert.equal(r.winnerName, byId[r.winnerId]);

@@ -15,10 +15,12 @@
 
 import { checkNickname } from "../src/nickname.js";
 import { makeRound, roundWinners } from "../src/round.js";
+import { SIM_ROUNDS, winStats } from "../src/stage-logic.js";
 
 export const MAX_ENTRIES = 200;
 const MAX_BODY_BYTES = 2048;
 const MAX_ROUND_BODY_BYTES = 4096;
+const MAX_SIMULATION_BODY_BYTES = 48 * 1024;
 const STATE_KEY = "room";
 const TOKEN_PATTERN = /^[A-Za-z0-9_-]{16,64}$/;
 
@@ -47,7 +49,7 @@ const MESSAGES = {
  * @property {number|null} firstJoinAt  เวลาเข้าร่วมครั้งแรกของห้อง (ใช้ลบอัตโนมัติ 24 ชั่วโมง)
  * @property {StoredEntry[]} entries  เรียงตามหมายเลข
  * @property {Object[]} history    รอบคนเดียวเหมือน Round ของโจทย์ รอบหลายคนใช้ winners
- * @property {{id: number, eligibleIds: string[]}|null} [reveal] ผลรอบล่าสุดที่กำลังแสดงบนจอเวที
+ * @property {{id: number, eligibleIds: string[]}|{id: number, simulation: string[][]}|null} [reveal] ผลที่กำลังแสดงบนจอเวที
  */
 
 /** @returns {RoomState} */
@@ -88,12 +90,21 @@ function idsAndNames(state) {
 }
 
 function currentReveal(state) {
-  const round = state.history.at(-1);
-  if (!state.reveal || !round) return null;
+  if (!state.reveal) return null;
   const entries = new Map(state.entries.map(({ id, name }) => [id, { id, name }]));
+  const { id, simulation } = state.reveal;
+  if (simulation) {
+    const draws = simulation.map((ids) => ids.map((winnerId) => entries.get(winnerId)).filter(Boolean));
+    const history = state.history.filter(({ kind }) => kind === "real")
+      .map((round) => roundWinners(round).map(({ id }) => id).filter((winnerId) => entries.has(winnerId)));
+    const winnerIdsByDraw = [...history, ...draws.map((winners) => winners.map(({ id }) => id))];
+    return { id, type: "simulation", draws, limit: SIM_ROUNDS, ...winStats(winnerIdsByDraw) };
+  }
+  const round = state.history.at(-1);
+  if (!round) return null;
   const winners = roundWinners(round).map(({ id }) => entries.get(id)).filter(Boolean);
   if (!winners.length) return null;
-  const { id, eligibleIds } = state.reveal;
+  const { eligibleIds } = state.reveal;
   const { kind, prize, roundNo } = round;
   return { id, kind, prize, roundNo, winners, eligibleIds: eligibleIds.filter((id) => entries.has(id)) };
 }
@@ -109,7 +120,11 @@ export function publicView(state) {
 export function stageView(state) {
   const entries = idsAndNames(state).map((entry) => ({ ...entry, status: "active" }));
   const reveal = currentReveal(state);
-  return { version: state.version, count: entries.length, entries, history: state.history.map((r) => ({ ...r })), ...(reveal ? { revealing: true } : {}) };
+  return {
+    version: state.version, count: entries.length, entries, history: state.history.map((r) => ({ ...r })),
+    ...(reveal ? { revealing: true } : {}),
+    ...(reveal?.type === "simulation" ? { showingSimulation: true } : {}),
+  };
 }
 
 // ---- บันทึกรอบและล้างประวัติ (ticket 03) ----
@@ -117,28 +132,27 @@ export function stageView(state) {
 //   POST   /api/rounds  (กุญแจวิทยากร) {kind, prize, winnerId} หรือ {kind, prize, winnerIds}
 //                       → 200 {version, round: Round} | 400/401/409/413 {error}
 //          เซิร์ฟเวอร์ตรวจหมายเลขทุกคนในรายชื่อสด แล้วเติมเลขรอบและชื่อเอง
-//   DELETE /api/rounds  (กุญแจวิทยากร) "เริ่มใหม่": ล้างประวัติ คงรายชื่อสด
+//   DELETE /api/rounds  (กุญแจวิทยากร) ล้างเฉพาะประวัติ (คำขอจากเวอร์ชันก่อน)
 //                       → 200 {version, history: []} | 401 {error}
 //   POST   /api/reveal  (กุญแจวิทยากร) ขึ้นผลรอบล่าสุดในประวัติบนจอเวที
 //   DELETE /api/reveal  (กุญแจวิทยากร) คืนจอเวทีสู่หน้า QR และคงประวัติรอบ
+//   POST   /api/simulation (กุญแจวิทยากร) ขึ้นผลทดลองสุ่มบนจอโดยไม่เพิ่มประวัติ
 
 export const MAX_PRIZE_CHARS = 60;
 export const MAX_ROUNDS = 500;
-const ROUND_KINDS = ["rehearsal", "real"];
-
 const ROUND_MESSAGES = {
-  badKind: "ประเภทรอบต้องเป็นรอบซ้อมหรือรอบจริง",
+  badKind: "รูปแบบรอบไม่รองรับ กรุณาโหลดหน้าควบคุมใหม่",
   badPrize: `ชื่อรางวัลต้องยาว 1–${MAX_PRIZE_CHARS} ตัวอักษร`,
   badWinner: "ไม่พบหมายเลขผู้ได้รางวัลในรายชื่อสด (อาจถูกลบไปแล้ว) ลองสุ่มใหม่",
   badWinnerList: "ต้องส่งหมายเลขผู้ได้รางวัลอย่างน้อยหนึ่งคนและไม่ซ้ำกัน",
   badEligibleList: "รายชื่อผู้มีสิทธิ์สำหรับแสดงบนจอเวทีไม่ถูกต้อง",
-  tooManyRounds: `บันทึกรอบได้ไม่เกิน ${MAX_ROUNDS} รอบ กด "ล้างประวัติรางวัล" เพื่อล้างประวัติ`,
+  tooManyRounds: `บันทึกรอบได้ไม่เกิน ${MAX_ROUNDS} รอบ กด "เริ่มใหม่" เพื่อล้างทั้งห้อง`,
 };
 
 /** บันทึกรอบ: คืน {state, status, body} โดยไม่แก้สถานะเดิม */
 export function recordRound(state, { kind, prize, winnerId, winnerIds, eligibleIds }) {
   const reject = (status, error) => ({ state, status, body: { error } });
-  if (!ROUND_KINDS.includes(kind)) return reject(400, ROUND_MESSAGES.badKind);
+  if (kind !== "real") return reject(400, ROUND_MESSAGES.badKind);
   const cleanPrize = typeof prize === "string" ? prize.trim() : "";
   const prizeLength = [...cleanPrize].length;
   if (prizeLength < 1 || prizeLength > MAX_PRIZE_CHARS) return reject(400, ROUND_MESSAGES.badPrize);
@@ -162,10 +176,26 @@ export function recordRound(state, { kind, prize, winnerId, winnerIds, eligibleI
   return { state: next, status: 200, body: { version: next.version, round: { ...round } } };
 }
 
-/** ล้างประวัติ ("เริ่มใหม่"): รายชื่อสดอยู่ครบ รุ่นเพิ่มเสมอ */
+/** ล้างเฉพาะประวัติ รองรับคำขอจากเวอร์ชันก่อน */
 export function clearHistory(state) {
   const next = { ...state, version: state.version + 1, history: [], reveal: null };
   return { state: next, status: 200, body: { version: next.version, history: [] } };
+}
+
+function showSimulation(state, { expectedVersion, winnerIdsByDraw }) {
+  const reject = (status, error) => ({ state, status, body: { error } });
+  if (expectedVersion !== state.version) {
+    return reject(409, "รายชื่อหรือผลบนจอเปลี่ยนระหว่างทดลอง กรุณากดลองอีกครั้ง");
+  }
+  const knownIds = new Set(state.entries.map(({ id }) => id));
+  if (!Array.isArray(winnerIdsByDraw) || winnerIdsByDraw.length > SIM_ROUNDS ||
+      winnerIdsByDraw.some((ids) => !Array.isArray(ids) || !ids.length || ids.length > MAX_ENTRIES ||
+        new Set(ids).size !== ids.length || ids.some((id) => !knownIds.has(id)))) {
+    return reject(400, "ข้อมูลผลทดลองสุ่มไม่ถูกต้อง");
+  }
+  const version = state.version + 1;
+  const next = { ...state, version, reveal: { id: version, simulation: winnerIdsByDraw } };
+  return { state: next, status: 200, body: { version } };
 }
 
 /** เส้นทางของการบันทึกรอบ ใช้ exclusive/load/save/isHost ตัวเดียวกับห้อง */
@@ -195,7 +225,7 @@ function roundRoutes({ exclusive, load, save, isHost }) {
       POST: async (request) => {
         if (!(await isHost(request))) return unauthorized();
         return mutate((state) => {
-          if (currentReveal(state)) return { state, status: 200, body: { version: state.version } };
+          if (!state.reveal?.simulation && currentReveal(state)) return { state, status: 200, body: { version: state.version } };
           const round = state.history.at(-1);
           if (round) {
             const version = state.version + 1;
@@ -211,6 +241,14 @@ function roundRoutes({ exclusive, load, save, isHost }) {
           const next = state.reveal ? { ...state, version: state.version + 1, reveal: null } : state;
           return { state: next, status: 200, body: { version: next.version } };
         });
+      },
+    },
+    "/api/simulation": {
+      POST: async (request) => {
+        if (!(await isHost(request))) return unauthorized();
+        const body = await readJson(request, MAX_SIMULATION_BODY_BYTES);
+        if (body.error) return body.error;
+        return mutate((state) => showSimulation(state, body.value));
       },
     },
   };

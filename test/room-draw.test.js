@@ -45,18 +45,19 @@ test("บันทึกรอบจริง รางวัล เสื้อ
   assert.equal(r.json.version, s.version);
 });
 
-test("บันทึกรอบที่สอง → roundNo 2 (รอบซ้อมก็นับเลขรอบ)", async () => {
+test("บันทึกรอบตามลำดับและปฏิเสธประเภทรอบที่เลิกใช้", async () => {
   const { record, stage } = await setup();
   await record({ kind: "real", prize: "เสื้อ", winnerId: "L003" });
-  const r = await record({ kind: "rehearsal", prize: "ลูกอม", winnerId: "L001" });
+  assert.equal((await record({ kind: "rehearsal", prize: "ลูกอม", winnerId: "L001" })).status, 400);
+  const r = await record({ kind: "real", prize: "ลูกอม", winnerId: "L001" });
   assert.equal(r.status, 200);
-  assert.deepEqual(r.json.round, { roundNo: 2, kind: "rehearsal", prize: "ลูกอม", winnerId: "L001", winnerName: "มะลิ" });
+  assert.deepEqual(r.json.round, { roundNo: 2, kind: "real", prize: "ลูกอม", winnerId: "L001", winnerName: "มะลิ" });
   assert.deepEqual((await stage()).history.map((h) => h.roundNo), [1, 2]);
 });
 
 test("บันทึกผู้ได้รางวัลหลายคนเป็นรอบเดียว ใช้ชื่อจากห้อง และยังอ่านรอบเก่าได้", async () => {
   const { record, stage } = await setup();
-  const first = await record({ kind: "rehearsal", prize: "ลูกอม", winnerId: "L001" });
+  const first = await record({ kind: "real", prize: "ลูกอม", winnerId: "L001" });
   const group = await record({ kind: "real", prize: "เสื้อ", winnerIds: ["L003", "L002"], winners: ["ชื่อปลอม"] });
   assert.equal(group.status, 200);
   assert.deepEqual(group.json.round, {
@@ -71,7 +72,7 @@ test("บันทึกผู้ได้รางวัลหลายคน�
 test("จอเวทีเห็นเฉพาะผลที่กำลังฉาย และวิทยากรคืนไปหน้า QR ได้โดยเก็บประวัติ", async () => {
   const { call, record, stage } = await setup();
   const publicState = async () => (await call("GET", "/api/state", { key: null })).json;
-  await record({ kind: "rehearsal", prize: "ลูกอม", winnerId: "L001" });
+  await record({ kind: "real", prize: "ลูกอม", winnerId: "L001" });
   const draw = await record({ kind: "real", prize: "เสื้อ", winnerIds: ["L003", "L002"], eligibleIds: ["L002", "L003", "L004", "L999"] });
   assert.deepEqual((await publicState()).reveal, {
     id: draw.json.version, roundNo: 2, kind: "real", prize: "เสื้อ",
@@ -88,7 +89,7 @@ test("จอเวทีเห็นเฉพาะผลที่กำลั�
   assert.deepEqual((await stage()).history.at(-1), draw.json.round);
 });
 
-test("เริ่มใหม่แล้วจับรอบที่ 1 อีกครั้ง จอเวทีได้หมายเลขการแสดงใหม่", async () => {
+test("API ล้างเฉพาะประวัติจากเวอร์ชันก่อนยังเริ่มเลขรอบใหม่", async () => {
   const { call, record, clear } = await setup();
   const first = await record({ kind: "real", prize: "เสื้อ", winnerId: "L003" });
   await clear();
@@ -97,6 +98,35 @@ test("เริ่มใหม่แล้วจับรอบที่ 1 อ�
   assert.equal(next.json.round.roundNo, 1);
   assert.ok(next.json.version > first.json.version);
   assert.equal((await call("GET", "/api/state", { key: null })).json.reveal.id, next.json.version);
+});
+
+test("ผลทดลองขึ้นจอด้วยชื่อจากห้อง เก็บประวัติเดิม แล้วกลับไปแสดงรอบล่าสุดได้", async () => {
+  const { call, record, stage } = await setup();
+  const draw = await record({ kind: "real", prize: "เสื้อ", winnerId: "L001" });
+  const publicState = async () => (await call("GET", "/api/state", { key: null })).json;
+  const body = { expectedVersion: draw.json.version, winnerIdsByDraw: [["L001", "L002"], ["L002"]] };
+  assert.equal((await call("POST", "/api/simulation", { body, key: null })).status, 401);
+  assert.equal((await call("POST", "/api/simulation", { body: { ...body, winnerIdsByDraw: [["L001", "L001"]] } })).status, 400);
+  assert.equal((await call("POST", "/api/simulation", { body: { ...body, winnerIdsByDraw: [["L999"]] } })).status, 400);
+  const result = await call("POST", "/api/simulation", { body });
+  assert.equal(result.status, 200);
+  assert.deepEqual((await stage()).history, [draw.json.round]);
+  assert.equal((await stage()).showingSimulation, true);
+  assert.deepEqual((await publicState()).reveal, {
+    id: result.json.version, type: "simulation", limit: 20, repeatWinners: 2, maxWins: 2,
+    draws: [[{ id: "L001", name: "มะลิ" }, { id: "L002", name: "กุหลาบ" }], [{ id: "L002", name: "กุหลาบ" }]],
+  });
+  await call("POST", "/api/remove-entry", { body: { id: "L002" } });
+  assert.deepEqual((await publicState()).reveal.draws, [[{ id: "L001", name: "มะลิ" }], []]);
+  assert.equal((await call("POST", "/api/simulation", { body })).status, 409);
+  await call("POST", "/api/reveal");
+  assert.equal((await publicState()).reveal.roundNo, 1);
+  assert.deepEqual((await stage()).history, [draw.json.round]);
+  const again = { ...body, expectedVersion: (await stage()).version, winnerIdsByDraw: [["L001"]] };
+  await call("POST", "/api/simulation", { body: again });
+  await call("POST", "/api/clear-room");
+  assert.deepEqual(await publicState(), { count: 0, entries: [] });
+  assert.deepEqual((await stage()).history, []);
 });
 
 test("วิทยากรนำผลที่อยู่ในประวัติกลับขึ้นจอเวทีได้โดยไม่สุ่มอีกครั้ง", async () => {
@@ -122,7 +152,7 @@ test("กลุ่มว่าง มีคนซ้ำ หรือมีหม
   assert.deepEqual(await stage(), before);
 });
 
-test("ข้อมูลรอบผิด: หมายเลขไม่มีในรายชื่อ kind นอกสองค่า รางวัลว่างหรือยาวเกิน 60 → 400 ข้อความไทย ประวัติไม่เปลี่ยน", async () => {
+test("ข้อมูลรอบผิด: หมายเลขไม่มีในรายชื่อ kind ไม่รองรับ รางวัลว่างหรือยาวเกิน 60 → 400 ข้อความไทย ประวัติไม่เปลี่ยน", async () => {
   const { record, stage } = await setup();
   await record({ kind: "real", prize: "เสื้อ", winnerId: "L003" });
   const before = await stage();

@@ -99,5 +99,6 @@ test("จอเวที: วาด QR ด้วย /join ของหน้า�
   assert.match(stage, /import \{ checkJoinUrl \} from "\.\/join-url\.js"/);
   assert.match(stage, /new URL\("join", location\.href\)/);
   assert.match(stage, /checkJoinUrl\(.*\.joinUrl\)/);
-  assert.ok(stage.includes("showJoinUrl(ownJoinUrl());\napplyConfiguredJoinUrl();"), "วาด QR ของหน้าเองก่อน แล้วค่อยอ่านการตั้งค่า");
+  assert.match(stage, /function showPublicStage\(\)\s*\{[^}]*showJoinUrl\(ownJoinUrl\(\)\);[^}]*applyConfiguredJoinUrl\(\);/);
+  assert.match(stage, /if \(hostKey\) document\.title = .*;\s*else showPublicStage\(\);/);
 });

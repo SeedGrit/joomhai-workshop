@@ -19,9 +19,9 @@ function winnerName(name) {
   return node;
 }
 
-function showWinners(box, { winners, roundNo, prize, kind }) {
+function showWinners(box, { winners, roundNo, prize }) {
   const group = winners.length > 1;
-  const label = `ผู้ได้รางวัลรอบที่ ${roundNo}${group ? ` · ${winners.length} คน` : ""}`;
+  const label = `ผู้ได้รางวัลรอบ ${roundNo}${group ? ` · ${winners.length} คน` : ""}`;
   let names;
   if (group) {
     names = el("ul", "winner-group");
@@ -35,16 +35,38 @@ function showWinners(box, { winners, roundNo, prize, kind }) {
   } else {
     names = winnerName(winners[0].name);
   }
-  const rehearsal = kind === "rehearsal";
   const meta = el("p", "winner-meta");
   if (!group) meta.append(el("span", "pid", winners[0].id));
-  if (rehearsal) {
-    if (!group) meta.append(" · ");
-    meta.append(el("span", "badge badge-rehearsal", "ซ้อม"));
-  }
   box.classList.toggle("has-group", group);
   box.classList.add("has-winner");
   box.replaceChildren(el("p", "winner-label", label), names, el("p", "winner-prize", prize), meta);
+}
+
+function showSimulation(box, { draws, limit, repeatWinners, maxWins }, animate) {
+  const result = el("section", "sim-result");
+  result.classList.toggle("sim-enter", animate);
+  result.append(el("h2", "sim-label", `ผลทดลองสุ่ม ${limit} ครั้ง`));
+  const stats = el("div", "sim-stats");
+  for (const [value, label] of [[`${repeatWinners} คน`, "ได้ซ้ำ"], [`${maxWins} ครั้ง`, "มากที่สุดต่อคน"]]) {
+    const stat = el("p", "sim-stat");
+    stat.append(el("strong", "", value), el("span", "", label));
+    stats.append(stat);
+  }
+  result.append(stats, el("p", "sim-note", "นับรวมผลที่จับไปแล้ว · การทดลองนี้ไม่มีการแจกของ"));
+  if (draws.length < limit) {
+    result.append(el("p", "sim-note", `ทดลองได้ ${draws.length} ครั้ง ผู้มีสิทธิ์เหลือไม่พอ`));
+  }
+  if (draws.length) {
+    const details = el("details", "sim-details");
+    const list = el("ol", "sim-list");
+    for (const winners of draws) {
+      list.append(el("li", "", winners.map(({ name, id }) => `${name} (${id})`).join(" · ") || "ลบรายชื่อแล้ว"));
+    }
+    details.append(el("summary", "", "ดูผลแต่ละครั้ง"), list);
+    result.append(details);
+  }
+  box.classList.add("has-simulation");
+  box.replaceChildren(result);
 }
 
 export function initStageReveal(box) {
@@ -71,7 +93,7 @@ export function initStageReveal(box) {
     box.hidden = true;
     close.hidden = true;
     box.replaceChildren();
-    box.classList.remove("has-winner", "has-group", "is-running");
+    box.classList.remove("has-winner", "has-group", "is-running", "has-simulation");
     box.removeAttribute("aria-busy");
     window.scrollTo(0, scrollBack);
     if (hadFocus) {
@@ -95,9 +117,13 @@ export function initStageReveal(box) {
       close.hidden = false;
       document.body.classList.add(SHOWING);
     }
-    box.classList.remove("has-winner", "has-group", "is-running");
+    box.classList.remove("has-winner", "has-group", "is-running", "has-simulation");
     box.removeAttribute("aria-busy");
     displayedIds = entries.map(({ id }) => id);
+    if (result.type === "simulation") {
+      showSimulation(box, result, animate);
+      return;
+    }
     displayedWinners = result.winners.map(({ id }) => id);
     if (!animate) {
       showWinners(box, result);
@@ -112,7 +138,7 @@ export function initStageReveal(box) {
     if (mode.confetti) {
       try {
         await settleWithin(
-          playRun(box, { entries, eligible, winner: result.winners[0], winners: result.winners, kind: result.kind }, controller.signal),
+          playRun(box, { entries, eligible, winner: result.winners[0], winners: result.winners, roundNo: result.roundNo }, controller.signal),
           RUN_LIMIT_MS + 2000,
         );
       } catch {
@@ -139,6 +165,10 @@ export function initStageReveal(box) {
       if (!result || box.hidden) return;
       // ถ้าลบชื่อระหว่างสุ่ม ให้หยุดตารางและขึ้นผลที่ยังอยู่ในรายชื่อทันที
       const ids = new Set(entries.map(({ id }) => id));
+      if (result.type === "simulation") {
+        if (displayedIds.some((id) => !ids.has(id))) openShow(result, entries, false);
+        return;
+      }
       if (displayedWinners.length !== result.winners.length || (animation && displayedIds.some((id) => !ids.has(id)))) {
         openShow(result, entries, false);
       }

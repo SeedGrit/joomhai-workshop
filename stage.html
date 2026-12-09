@@ -30,7 +30,7 @@
 
   <main class="stage-layout" data-state="waiting">
     <!-- จอรอ: ชื่อคาบ ข้อความให้สแกน ตัวนับ และชื่อล่าสุด 4×4 ทางซ้าย QR ทางขวา (ตอนสุ่ม QR เลื่อนออกทางขวา) -->
-    <div class="stage-show">
+    <div class="stage-show" id="stage-show" hidden>
       <section class="stage-intro" aria-labelledby="count-title">
         <p class="workshop">เวิร์กชอปจุ่มให้ <span lang="en">Joomhai</span></p>
         <h1 tabindex="-1">สแกนเพื่อลุ้นรางวัล</h1>
@@ -58,7 +58,8 @@
     <!-- ticket 03: สุ่มจากรายชื่อสด ผู้มีสิทธิ์ ประวัติ และรอบจำลอง (แสดงเฉพาะเมื่อเปิดด้วยลิงก์วิทยากร) -->
     <div class="stage-draw-area" id="draw-area" hidden>
       <section class="panel stage-draw" aria-labelledby="draw-title">
-        <h2 id="draw-title" class="visually-hidden">จับรางวัล</h2>
+        <h1 id="draw-title">ควบคุมการจับรางวัล</h1>
+        <p class="host-count">ผู้ร่วมสนุก <strong id="host-count">0</strong> คน</p>
         <form class="controls" id="draw-form">
           <label>รางวัล
             <input id="prize" type="text" value="บัตรของขวัญ" maxlength="60" autocomplete="off">
@@ -66,31 +67,16 @@
           <label class="winner-count-field">จำนวนผู้ได้รางวัล
             <input id="winner-count" type="number" value="1" min="1" step="1" required aria-describedby="draw-message">
           </label>
-          <button type="submit" class="btn-draw" id="btn-draw">สุ่ม</button>
+          <button type="submit" class="btn-draw" id="btn-draw" disabled>สุ่มรอบ 1</button>
           <button type="button" class="btn-secondary" id="btn-simulate">ลองสุ่ม 20 ครั้ง</button>
-          <button type="button" class="btn-secondary" id="btn-reset">ล้างประวัติรางวัล</button>
+          <button type="button" class="btn-secondary moderation-clear" id="btn-reset">เริ่มใหม่</button>
         </form>
         <div class="controls stage-display-controls">
           <a href="/stage" target="_blank" rel="noopener" class="btn-secondary">เปิดจอเวที ↗</a>
           <button type="button" class="btn-secondary" id="btn-replay" disabled>ขึ้นผลรอบล่าสุด</button>
-          <button type="button" class="btn-secondary" id="btn-dismiss" disabled>คืนจอเวทีไปหน้า QR</button>
+          <button type="button" class="btn-secondary" id="btn-dismiss" disabled>กลับหน้ารอที่จอเวที</button>
         </div>
-        <details class="stage-draw-options">
-          <summary>ตั้งค่าการจับรางวัล</summary>
-          <label for="round-kind">ประเภทรอบ</label>
-          <select id="round-kind" form="draw-form">
-            <option value="real" selected>รอบจริง</option>
-            <option value="rehearsal">รอบซ้อม</option>
-          </select>
-        </details>
         <p class="draw-message" id="draw-message" role="status"></p>
-        <div class="sim-result" id="sim-result" aria-live="polite" hidden>
-          <p class="sim-label">ผลทดลอง · ไม่มีการแจกของ</p>
-          <p class="sim-summary" id="sim-summary"></p>
-          <p class="sim-note" id="sim-note"></p>
-          <ol class="people" id="sim-list"></ol>
-          <button type="button" class="btn-secondary" id="btn-sim-close">ปิดผลจำลอง</button>
-        </div>
       </section>
 
       <section class="panel" aria-labelledby="eligible-title">
@@ -103,7 +89,7 @@
         <h2 id="history-title">ประวัติรอบที่ผ่านมา</h2>
         <div class="table-wrap">
           <table>
-            <thead><tr><th>รอบ</th><th id="history-kind" hidden>ประเภท</th><th>รางวัล</th><th>ผู้ได้รางวัล</th></tr></thead>
+            <thead><tr><th>รอบ</th><th>รางวัล</th><th>ผู้ได้รางวัล</th></tr></thead>
             <tbody id="history-body"></tbody>
           </table>
         </div>
@@ -138,7 +124,6 @@
     <h2 id="moderation-title">คุมรายชื่อ (วิทยากร)</h2>
     <p class="moderation-message" id="moderation-message" role="status"></p>
     <ul class="moderation-list" id="moderation-list"></ul>
-    <button type="button" class="moderation-clear" id="moderation-clear">ล้างทั้งห้อง</button>
   </section>
 </body>
 </html>

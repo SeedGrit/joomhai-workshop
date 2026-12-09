@@ -214,9 +214,12 @@ test('ทั้ง repo: หน้าเว็บไม่มีคำว่า 
   assert.deepEqual(all.filter((rel) => /maledpan|mascot|wordmark/i.test(rel.split("/").at(-1))), []);
 });
 
-test("หน้าเว็บใช้คำตาม CONTEXT.md: ผู้ร่วมสนุก ผู้ได้รางวัล ผู้มีสิทธิ์ลุ้นรอบถัดไป รอบซ้อม/รอบจริง", () => {
+test("หน้าเว็บใช้เลขรอบและไม่มีตัวเลือกประเภทรอบ", () => {
   const stage = read("stage.html");
-  for (const word of ["ผู้ร่วมสนุก", "ผู้มีสิทธิ์ลุ้นรอบถัดไป", "รอบซ้อม", "รอบจริง", "สแกนเพื่อลุ้นรางวัล"]) assert.ok(stage.includes(word), word);
+  for (const word of ["ผู้ร่วมสนุก", "ผู้มีสิทธิ์ลุ้นรอบถัดไป", "สุ่มรอบ 1", "สแกนเพื่อลุ้นรางวัล"]) assert.ok(stage.includes(word), word);
+  for (const page of [stage, read("index.html"), read("present.html")]) {
+    assert.doesNotMatch(page, /รอบซ้อม|รอบจริง|id="round-kind"/);
+  }
   assert.ok(read("index.html").includes("ผู้มีสิทธิ์ลุ้นรอบถัดไป"));
   assert.ok(read("src/stage-draw.js").includes("ผู้ได้รางวัล"));
 });
@@ -399,7 +402,7 @@ test("ดีไซน์ YWC21: สีของจอเวที/หน้า�
   assert.match(stage, /path\.setAttribute\("fill", "#000"\)/);
   assert.match(css, /\.qr-box\s*\{[^}]*background:\s*#FFFFFF/);
   // แสงวิ่งรอบกรอบและคลื่นหลัง QR เป็นเลเยอร์แยก อยู่หลังรหัส (z-index ติดลบ) ขยับด้วย transform/opacity เท่านั้น
-  const light = css.slice(css.indexOf(".qr-light {"), css.indexOf("/* ---- แผงวิทยากร"));
+  const light = css.slice(css.indexOf(".qr-light {"), css.indexOf("/* ---- หน้าควบคุมการจับรางวัล"));
   assert.match(light, /\.qr-pulses \{[^}]*z-index:\s*-3/);
   assert.match(light, /\.qr-trace \{[^}]*z-index:\s*-1/);
   // เลเยอร์เจาะช่องตรงกล่องขาว (mask exclude) จึงไม่มีแสงหรือคลื่นบนรหัสหรือขอบขาว แม้วางไว้เหนือกล่อง

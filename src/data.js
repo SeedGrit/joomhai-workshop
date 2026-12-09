@@ -18,7 +18,6 @@ export const sampleEntries = [
 
 /** @type {import("./eligibility.js").Round[]} */
 export const sampleHistory = [
-  { roundNo: 1, kind: "rehearsal", prize: "พวงกุญแจ", winnerId: "P006", winnerName: "ไอซ์" },
-  { roundNo: 2, kind: "real", prize: "เสื้อยืด", winnerId: "P002", winnerName: "ภูมิ" },
-  { roundNo: 3, kind: "real", prize: "หูฟังไร้สาย", winnerId: "P003", winnerName: "บอส" },
+  { roundNo: 1, kind: "real", prize: "เสื้อยืด", winnerId: "P002", winnerName: "ภูมิ" },
+  { roundNo: 2, kind: "real", prize: "หูฟังไร้สาย", winnerId: "P003", winnerName: "บอส" },
 ];

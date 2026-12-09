@@ -292,10 +292,11 @@ test("หน้าเข้าร่วม: ข้อความสั้นใ
   assert.match(done, /ดูผลที่จอหน้าห้อง/);
 });
 
-test("จอเวที: ปุ่มคุมรายชื่ออยู่ในกล่องของตัวเอง ล้างทั้งห้องถามยืนยันก่อน และแสดงชื่อด้วย textContent", () => {
+test("หน้าควบคุม: เริ่มใหม่ถามยืนยันก่อนล้างทั้งห้อง ส่วนคุมรายชื่อแสดงชื่อด้วย textContent", () => {
   assert.match(read("stage.html"), /id="stage-moderation"/);
+  assert.match(read("stage.html"), /id="btn-reset">เริ่มใหม่/);
   const js = read("src/stage-moderation.js");
-  assert.match(js, /confirm\(/);
+  assert.match(read("src/stage-draw.js"), /if \(!confirm\([^\n]+\)\) return;[^}]*api\("POST", undefined, "clear-room"\)/);
   assert.doesNotMatch(js, /innerHTML|insertAdjacentHTML|outerHTML/);
   assert.match(read("src/stage.js"), /from "\.\/stage-moderation\.js"/);
 });

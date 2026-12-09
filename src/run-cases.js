@@ -69,7 +69,7 @@ export function validateCases(input) {
         const f = `history ตัวที่ ${j + 1}`;
         if (!isObject(r)) return err(f, "ต้องเป็นออบเจกต์ { roundNo, kind, prize, winnerId, winnerName }");
         if (!KINDS.includes(r.kind)) {
-          err(`${f} · kind`, `ต้องเป็น "rehearsal" หรือ "real" (ตอนนี้เป็น ${show(r.kind)})`);
+          err(`${f} · kind`, `ใส่ค่า "real" ตามตัวอย่าง (ตอนนี้เป็น ${show(r.kind)})`);
         }
         if (!isNonEmptyString(r.winnerId)) err(`${f} · winnerId`, `ต้องเป็นข้อความ (ตอนนี้เป็น ${show(r.winnerId)})`);
         if ("roundNo" in r && typeof r.roundNo !== "number") err(`${f} · roundNo`, `ต้องเป็นตัวเลข (ตอนนี้เป็น ${show(r.roundNo)})`);

@@ -101,10 +101,10 @@ function renderStage(state) {
   // คำตอบที่เก่ากว่าที่วาดไปแล้ว (ถามซ้ำที่ออกก่อนกดลบชื่อหรือล้างห้อง) ห้ามวาดทับ ชื่อที่ลบแล้วจะโผล่กลับ
   if (lastVersion !== null && state.version < lastVersion) return;
   $("count").textContent = String(state.count);
+  $("host-count").textContent = String(state.count);
   if (state.version === lastVersion) return;
   lastVersion = state.version;
   renderModeration(state);
-  nameGrid.render(state.entries);
 }
 
 const stageReveal = initStageReveal($("winner"));
@@ -118,8 +118,21 @@ function renderPublic(state) {
 }
 
 let hostKey = takeHostKey();
+function showPublicStage() {
+  document.title = "จอเวที — สแกนเพื่อลุ้นรางวัล";
+  showJoinUrl(ownJoinUrl());
+  $("stage-show").hidden = false;
+  applyConfiguredJoinUrl();
+}
+
+function renderHost(state) {
+  renderStage(state);
+  draw.update(state);
+  if (state.version === lastVersion) pairCode.update(state);
+}
+
 // ticket 03: แผงสุ่ม ผู้มีสิทธิ์ ประวัติ และรอบจำลอง
-const draw = initDraw({ getHostKey: () => hostKey });
+const draw = initDraw({ getHostKey: () => hostKey, onRoomChange: renderHost });
 // ticket 05: ใช้โค้ดของ team-NN หรือโค้ดที่วาง (ไม่ได้รับกุญแจวิทยากร)
 const pairCode = initPairCode({ refresh: () => draw.refresh() });
 
@@ -140,14 +153,11 @@ async function poll() {
         lastVersion = null;
         renderModeration(null);
         draw.hide();
+        showPublicStage();
         return poll();
       }
       if (!res.ok) throw new Error(String(res.status));
-      const state = await res.json();
-      renderStage(state);
-      draw.update(state);
-      // คำตอบที่เก่ากว่าที่จอวาดไปแล้ว (เช่นหลังลบชื่อ) ไม่ส่งให้แผงโค้ดของคู่ใช้ลองรัน
-      if (state.version === lastVersion) pairCode.update(state);
+      renderHost(await res.json());
     } else {
       const res = await fetch("api/state", { cache: "no-store", signal: deadline(POLL_TIMEOUT_MS) });
       if (!res.ok) throw new Error(String(res.status));
@@ -166,15 +176,10 @@ async function loop() {
 }
 
 $("boot-note").remove();
-showJoinUrl(ownJoinUrl());
-applyConfiguredJoinUrl();
+if (hostKey) document.title = "หน้าควบคุมการจับรางวัล — จุ่มให้";
+else showPublicStage();
 initModeration({
   getHostKey: () => hostKey,
-  // แผงสุ่มต้องเห็นรายชื่อหลังลบหรือล้างทันที ไม่รอถามรอบถัดไป
-  render: (state) => {
-    renderStage(state);
-    draw.update(state);
-    if (state.version === lastVersion) pairCode.update(state);
-  },
+  render: renderHost,
 });
 loop();

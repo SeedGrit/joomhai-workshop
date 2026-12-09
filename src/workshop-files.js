@@ -49,14 +49,12 @@ async function showPairPicker(doc) {
   const branch = doc.querySelector("#workshop-pair-branch");
   const site = doc.querySelector("#workshop-pair-site");
   const repository = repositoryUrl(doc.querySelector("#workshop-files")?.dataset.repository);
-  const hasNewRule = new URLSearchParams(location.search).get("rules") === "2";
   let template = null;
 
   function update() {
     const team = select.value;
     setLink(branch, repository && isPairName(team) ? `${repository}/tree/${team}` : null);
-    const url = pairSiteUrl(template, team);
-    setLink(site, url && hasNewRule ? `${url}?rules=2` : url);
+    setLink(site, pairSiteUrl(template, team));
   }
 
   select.append(...PAIR_NAMES.map((team) => new Option(team, team)));

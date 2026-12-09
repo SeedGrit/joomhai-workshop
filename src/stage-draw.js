@@ -5,11 +5,9 @@
 import { pickWinners } from "./draw.js";
 import { roundWinners } from "./round.js";
 import { codeInUse, currentEligible } from "./stage-code.js";
-import { crownedIds, drawAvailability, eligiblePeople, simulateRounds, winnersOnStage } from "./stage-logic.js";
+import { crownedIds, drawAvailability, eligiblePeople, SIM_ROUNDS, simulateRounds, winnersOnStage } from "./stage-logic.js";
 
 const $ = (id) => document.getElementById(id);
-const KIND_LABEL = { rehearsal: "ซ้อม", real: "จริง" };
-const SIM_ROUNDS = 20;
 const REQUEST_TIMEOUT_MS = 10000;
 const deadline = (ms) => (typeof AbortSignal.timeout === "function" ? AbortSignal.timeout(ms) : undefined);
 
@@ -20,17 +18,13 @@ function el(tag, props = {}, ...children) {
   return node;
 }
 
-function kindBadge(kind) {
-  return el("span", { className: `badge badge-${kind === "rehearsal" ? "rehearsal" : "real"}`, textContent: KIND_LABEL[kind] ?? String(kind) });
-}
-
 /**
- * @param {{getHostKey: () => string | null}} options
+ * @param {{getHostKey: () => string | null, onRoomChange: (state: Object) => void}} options
  * @returns {{update(state: {version: number, entries: Object[], history: Object[]}): void, hide(): void, refresh(): void}}
  */
-export function initDraw({ getHostKey }) {
+export function initDraw({ getHostKey, onRoomChange }) {
   // version = รุ่นของสถานะจากห้องที่จอใช้อยู่, floor = รุ่นต่ำสุดที่ยอมรับ (รุ่นที่การบันทึก/ล้างของจอนี้ตอบกลับ)
-  const room = { version: -1, floor: -1, entries: [], history: [], revealing: false };
+  const room = { version: -1, floor: -1, entries: [], history: [], revealing: false, showingSimulation: false };
   // notice = ข้อความจากการกดล่าสุด (เช่น บันทึกผลไม่สำเร็จ) คงอยู่จนกดครั้งถัดไป
   const view = { eligible: [], error: null, busy: false, notice: { text: "", isError: false } };
   const countInput = $("winner-count");
@@ -60,18 +54,19 @@ export function initDraw({ getHostKey }) {
   function renderControls() {
     const count = countInput.valueAsNumber;
     const { canDraw, message } = drawAvailability({ ...view, count });
+    const lastRound = room.history.at(-1);
     countInput.max = String(Math.max(1, view.eligible.length));
     countInput.disabled = view.busy;
+    $("btn-draw").textContent = `สุ่มรอบ ${(lastRound?.roundNo ?? 0) + 1}`;
     $("btn-draw").disabled = !canDraw;
-    $("btn-simulate").disabled = view.busy || Boolean(view.error) || !Number.isInteger(count) || count < 1;
+    $("btn-simulate").disabled = !canDraw;
     $("btn-reset").disabled = view.busy;
-    const lastRound = room.history.at(-1);
     const canReplay = lastRound && winnersOnStage(lastRound, room.entries).some(({ removed }) => !removed);
-    $("btn-replay").disabled = view.busy || room.revealing || !canReplay;
+    $("btn-replay").disabled = view.busy || (room.revealing && !room.showingSimulation) || !canReplay;
     $("btn-dismiss").disabled = view.busy || !room.revealing;
-    const text = message || view.notice.text;
+    const text = view.notice.text || message;
     $("draw-message").textContent = text;
-    $("draw-message").classList.toggle("is-error", Boolean(message) || (Boolean(text) && view.notice.isError));
+    $("draw-message").classList.toggle("is-error", view.notice.text ? view.notice.isError : Boolean(message));
   }
 
   function setMessage(text, isError = true) {
@@ -90,15 +85,13 @@ export function initDraw({ getHostKey }) {
 
   function renderLists() {
     const crowned = crownedIds(view.eligible, room.history);
-    const showKinds = room.history.some(({ kind }) => kind === "rehearsal");
-    $("history-kind").hidden = !showKinds;
     $("code-label").textContent = codeInUse().label;
     $("eligible-count").textContent = String(view.eligible.length);
     $("eligible-list").replaceChildren(
       ...view.eligible.map((p) =>
         el("li", {},
           el("span", { className: "pid", textContent: p?.id ?? "?" }), " ", p?.name ?? "",
-          ...(crowned.has(p?.id) ? [el("span", { className: "crown", textContent: "👑", title: "เคยได้รางวัลรอบจริงแล้ว" })] : [])),
+          ...(crowned.has(p?.id) ? [el("span", { className: "crown", textContent: "👑", title: "เคยได้รางวัล" })] : [])),
       ),
     );
     $("history-body").replaceChildren(
@@ -106,7 +99,6 @@ export function initDraw({ getHostKey }) {
         ? room.history.map((r) =>
             el("tr", {},
               el("td", { textContent: String(r.roundNo) }),
-              ...(showKinds ? [el("td", {}, kindBadge(r.kind))] : []),
               el("td", { textContent: r.prize }),
               el("td", {}, winnerList(winnersOnStage(r, room.entries)))),
           )
@@ -132,19 +124,13 @@ export function initDraw({ getHostKey }) {
     renderControls();
   }
 
-  function hideSimulation() {
-    $("sim-result").hidden = true;
-  }
-
   async function draw(event) {
     event.preventDefault();
     if (view.busy) return;
     const count = countInput.valueAsNumber;
-    const kind = $("round-kind").value;
     const prize = $("prize").value.trim() || "ไม่ระบุ";
     view.busy = true;
     setMessage("", false);
-    hideSimulation();
     try {
       // ผู้มีสิทธิ์ ณ วินาทีที่กด จากรายชื่อสดและประวัติล่าสุดที่จอมี
       let eligible;
@@ -165,7 +151,7 @@ export function initDraw({ getHostKey }) {
       let saved;
       try {
         saved = await api("POST", {
-          kind,
+          kind: "real",
           prize,
           winnerIds: winners.map(({ id }) => id),
           eligibleIds: eligible.map(({ id }) => id),
@@ -175,12 +161,13 @@ export function initDraw({ getHostKey }) {
         setMessage(`บันทึกผลไม่สำเร็จ (${reason}) ยังไม่ประกาศผู้ได้รางวัล ดูแผงประวัติก่อนกดสุ่มอีกครั้ง`);
         return;
       }
-      setMessage(`บันทึกรอบที่ ${saved.round.roundNo} แล้ว · ดูผลบนจอเวที`, false);
+      setMessage(`บันทึกรอบ ${saved.round.roundNo} แล้ว · ดูผลบนจอเวที`, false);
       // ใส่รอบลงประวัติที่จอมีทันที จนกว่าสถานะจากห้องรุ่นนี้ขึ้นไปจะมาแทน
       if (saved.version > room.version) {
         room.floor = Math.max(room.floor, saved.version);
         room.history = [...room.history, saved.round];
         room.revealing = true;
+        room.showingSimulation = false;
       }
     } finally {
       view.busy = false;
@@ -190,20 +177,18 @@ export function initDraw({ getHostKey }) {
 
   async function reset() {
     if (view.busy) return;
-    if (!confirm("ล้างประวัติรางวัลทั้งหมด โดยเก็บรายชื่อผู้ร่วมสนุกไว้ ต้องการทำต่อไหม")) return;
+    if (!confirm("เริ่มใหม่และล้างทั้งห้อง?\n\nรายชื่อและประวัติรางวัลจะถูกลบ ทุกคนต้องเข้าร่วมใหม่ แล้วเริ่มที่รอบ 1\nย้อนกลับไม่ได้")) return;
     view.busy = true;
     setMessage("", false);
     try {
-      const data = await api("DELETE");
-      if (data.version > room.version) {
-        room.floor = Math.max(room.floor, data.version);
-        room.history = [];
-        room.revealing = false;
-      }
-      hideSimulation();
-      setMessage("", false);
+      const state = await api("POST", undefined, "clear-room");
+      room.floor = Math.max(room.floor, state.version);
+      onRoomChange(state);
+      countInput.value = countInput.defaultValue;
+      $("prize").value = $("prize").defaultValue;
+      setMessage("ล้างทั้งห้องแล้ว · ให้ทุกคนสแกนเข้าร่วมใหม่", false);
     } catch (e) {
-      setMessage(`ล้างประวัติไม่สำเร็จ: ${e?.name === "TimeoutError" || e instanceof TypeError ? "ขาดการเชื่อมต่อ" : e.message}`);
+      setMessage(`ล้างห้องไม่สำเร็จ: ${e?.name === "TimeoutError" || e instanceof TypeError ? "ขาดการเชื่อมต่อ" : e.message}`);
     } finally {
       view.busy = false;
       await recompute();
@@ -219,8 +204,9 @@ export function initDraw({ getHostKey }) {
       if (version > room.version) {
         room.floor = Math.max(room.floor, version);
         room.revealing = show;
+        room.showingSimulation = false;
       }
-      setMessage(show ? "ขึ้นผลรอบล่าสุดบนจอเวทีแล้ว" : "คืนจอเวทีไปหน้า QR แล้ว", false);
+      setMessage(show ? "ขึ้นผลรอบล่าสุดบนจอเวทีแล้ว" : "จอเวทีกลับหน้ารอแล้ว", false);
     } catch (e) {
       setMessage(`อัปเดตจอเวทีไม่สำเร็จ: ${e.message}`);
     } finally {
@@ -229,13 +215,14 @@ export function initDraw({ getHostKey }) {
     }
   }
 
-  // รอบจำลอง: ใช้โค้ดที่ใช้อยู่ในหน่วยความจำ ไม่เรียก API ของห้อง
+  // ทดลองด้วยโค้ดที่ใช้อยู่ ส่งเฉพาะผลไปจอเวที
   async function simulate() {
     if (view.busy) return;
     const count = countInput.valueAsNumber;
     view.busy = true;
-    setMessage("", false);
+    setMessage("กำลังทดลองสุ่ม…", false);
     try {
+      const expectedVersion = Math.max(room.version, room.floor);
       const result = await simulateRounds({
         entries: room.entries,
         history: room.history,
@@ -243,14 +230,14 @@ export function initDraw({ getHostKey }) {
         rounds: SIM_ROUNDS,
         count,
       });
-      $("sim-summary").textContent = `มีคนได้ซ้ำ ${result.repeatWinners} คน คนที่ได้มากสุดได้ ${result.maxWins} ครั้ง`;
-      $("sim-note").textContent = result.stoppedEarly
-        ? `ลองสุ่มได้ ${result.rounds.length} ครั้ง แล้วหยุดเพราะผู้มีสิทธิ์เหลือไม่พอ`
-        : "";
-      $("sim-list").replaceChildren(
-        ...result.rounds.map((r) => el("li", {}, ...roundWinners(r).flatMap((winner, i) => [...(i ? [" · "] : []), identifiedName(winner)]))),
-      );
-      $("sim-result").hidden = false;
+      const winnerIdsByDraw = result.rounds.map((round) => roundWinners(round).map(({ id }) => id));
+      const { version } = await api("POST", { expectedVersion, winnerIdsByDraw }, "simulation");
+      if (version > room.version) {
+        room.floor = Math.max(room.floor, version);
+        room.revealing = true;
+        room.showingSimulation = true;
+      }
+      setMessage("ส่งผลทดลองไปจอเวทีแล้ว", false);
     } catch (e) {
       setMessage(`จำลองไม่สำเร็จ: ${e.message}`);
     } finally {
@@ -266,7 +253,6 @@ export function initDraw({ getHostKey }) {
   $("btn-replay").addEventListener("click", () => setStageResult(true));
   $("btn-dismiss").addEventListener("click", () => setStageResult(false));
   $("btn-simulate").addEventListener("click", simulate);
-  $("btn-sim-close").addEventListener("click", hideSimulation);
 
   return {
     update(state) {
@@ -274,13 +260,11 @@ export function initDraw({ getHostKey }) {
       // ข้ามสถานะที่เก่ากว่าที่จอรู้ (คำขอถามซ้ำที่ออกก่อนบันทึกรอบ) และสถานะเดิม
       if (state.version === room.version || state.version < room.floor) return;
       if (state.version < room.version) return;
-      if (state.history.length === 0 && room.history.length > 0) hideSimulation();
       room.version = state.version;
-      const hadRemovedEntries = room.entries.some((entry) => !state.entries.some((next) => next.id === entry.id));
       room.entries = state.entries;
       room.history = state.history;
       room.revealing = Boolean(state.revealing);
-      if (hadRemovedEntries) hideSimulation();
+      room.showingSimulation = Boolean(state.showingSimulation);
       if (!view.busy) recompute();
     },
     hide() {

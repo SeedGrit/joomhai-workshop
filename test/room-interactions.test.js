@@ -59,7 +59,7 @@ test("ล้างทั้งห้องหลังมีรอบจริ�
   assert.deepEqual((await stage()).history, [r.json.round]);
 });
 
-test("\"เริ่มใหม่\" ล้างแค่ประวัติ: หมายเลขไม่ย้อน (คนถัดไปได้หมายเลขต่อ) ต่างจากล้างทั้งห้อง", async () => {
+test("API ล้างเฉพาะประวัติจากเวอร์ชันก่อนยังให้หมายเลขคนถัดไปต่อจากเดิม", async () => {
   const { joinMany, join, record, call } = setup();
   await joinMany(3);
   await record("L002");
@@ -71,7 +71,7 @@ test("ลบอัตโนมัติ 24 ชั่วโมงลบประ�
   const { joinMany, join, record, stage, tick, room } = setup();
   await joinMany(3);
   await record("L001");
-  await record("L002", "rehearsal");
+  await record("L002");
   tick(24 * HOUR);
   assert.deepEqual((await stage()).history, [], "ห้องที่ครบเวลาต้องไม่ส่งประวัติแม้นาฬิกาปลุกยังไม่ดัง");
   await room.alarmIfDue();
@@ -93,7 +93,7 @@ test("รุ่นของสถานะเพิ่มขึ้นทุก�
   await step("เข้าร่วม", () => join("มะลิ", 1));
   await step("เข้าร่วมคนที่สอง", () => join("ชบา", 2));
   await step("บันทึกรอบ", () => record("L001"));
-  await step("เริ่มใหม่", () => call("DELETE", "/api/rounds"));
+  await step("ล้างประวัติ", () => call("DELETE", "/api/rounds"));
   await step("ลบชื่อ", () => call("POST", "/api/remove-entry", { id: "L002" }));
   await step("ล้างห้อง", () => call("POST", "/api/clear-room"));
   await step("เข้าร่วมหลังล้าง", () => join("บัว", 3));

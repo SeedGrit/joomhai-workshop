@@ -131,13 +131,13 @@ const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
  * @param {{entries: {id: string, name: string}[], eligible: {id: string, name: string}[], winner: {id: string, name: string}, winners?: {id: string, name: string}[], kind: string}} reveal
  * @param {AbortSignal} signal
  */
-export async function playRun(box, { entries, eligible, winner, winners = [winner], kind }, signal) {
+export async function playRun(box, { entries, eligible, winner, winners = [winner], roundNo }, signal) {
   const cells = drawCells(entries, eligible, winner);
   const steps = highlightSteps(cells, winner.id);
   const narrow = typeof matchMedia === "function" && matchMedia("(max-width: 760px)").matches;
   const { cols, rows } = gridShape(cells.length, { narrow });
 
-  const title = el("h2", "draw-title", kind === "rehearsal" ? "กำลังลุ้นรางวัล · รอบซ้อม" : "กำลังลุ้นรางวัล");
+  const title = el("h2", "draw-title", `กำลังสุ่มรอบ ${roundNo}`);
   const intro = el("div", "draw-intro");
   const kicker = el("p", "draw-kicker", "เวิร์กชอปจุ่มให้ ");
   kicker.append(el("span", "", "Joomhai"));

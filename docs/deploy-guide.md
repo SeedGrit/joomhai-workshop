@@ -132,7 +132,7 @@ git switch team-07
 # แก้ src/eligibility.js และเพิ่ม cases/team-07.json
 node --test            # ควรผ่านก่อน push
 git add src/eligibility.js cases/team-07.json
-git commit -m "แก้ให้คนที่ได้รางวัลรอบจริงแล้วไม่มีสิทธิ์ลุ้นซ้ำ"
+git commit -m "แก้ให้คนที่ได้รางวัลแล้วไม่มีสิทธิ์ลุ้นซ้ำ"
 git log origin/main..HEAD --format='%ae %ce'    # ทุกคำต้องลงท้าย @users.noreply.github.com ไม่ใช่ห้าม push
 git push
 ```

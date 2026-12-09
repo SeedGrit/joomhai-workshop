@@ -4,6 +4,19 @@ import { makeRound, roundWinners } from "./round.js";
 
 export const NO_ELIGIBLE_MESSAGE = "ไม่มีผู้มีสิทธิ์ลุ้น จึงจับรางวัลรอบถัดไปไม่ได้";
 export const SIMULATED_PRIZE = "จำลอง";
+export const SIM_ROUNDS = 20;
+
+export function winStats(winnerIdsByDraw) {
+  const wins = new Map();
+  for (const ids of winnerIdsByDraw) {
+    for (const id of ids) wins.set(id, (wins.get(id) ?? 0) + 1);
+  }
+  const counts = [...wins.values()];
+  return {
+    repeatWinners: counts.filter((count) => count > 1).length,
+    maxWins: counts.length ? Math.max(...counts) : 0,
+  };
+}
 
 /**
  * หมายเลขที่ต้องติดมงกุฎ: ผู้ได้รางวัลรอบจริงที่ยังอยู่ในผลของโค้ดที่ใช้
@@ -73,7 +86,7 @@ export function drawAvailability({ eligible, error = null, busy = false, count =
  * @param {(n: number) => number} [options.randomInt]  ตัวสุ่ม 0..n-1
  * @returns {Promise<{rounds: Object[], repeatWinners: number, maxWins: number, stoppedEarly: boolean}>}
  */
-export async function simulateRounds({ entries, history, eligible, rounds = 20, count = 1, randomInt = cryptoRandomInt }) {
+export async function simulateRounds({ entries, history, eligible, rounds = SIM_ROUNDS, count = 1, randomInt = cryptoRandomInt }) {
   const all = history.map((r) => ({ ...r }));
   const simulated = [];
   let roundNo = all.reduce((max, r) => Math.max(max, Number(r.roundNo) || 0), 0);
@@ -91,16 +104,10 @@ export async function simulateRounds({ entries, history, eligible, rounds = 20, 
     simulated.push(round);
   }
 
-  const wins = new Map();
-  for (const round of all) {
-    if (round.kind !== "real") continue;
-    for (const { id } of roundWinners(round)) wins.set(id, (wins.get(id) ?? 0) + 1);
-  }
-  const counts = [...wins.values()];
+  const winnerIdsByDraw = all.filter(({ kind }) => kind === "real").map((round) => roundWinners(round).map(({ id }) => id));
   return {
     rounds: simulated,
-    repeatWinners: counts.filter((c) => c > 1).length,
-    maxWins: counts.length ? Math.max(...counts) : 0,
+    ...winStats(winnerIdsByDraw),
     stoppedEarly,
   };
 }

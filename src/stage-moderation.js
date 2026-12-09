@@ -1,13 +1,10 @@
-// จอเวที: ปุ่มคุมรายชื่อของวิทยากร (ticket 02) ลบชื่อทีละชื่อ และล้างทั้งห้อง (ถามยืนยันก่อนเสมอ)
+// หน้าควบคุม: ลบชื่อผู้ร่วมสนุกทีละชื่อ
 // อยู่ในกล่อง #stage-moderation ของตัวเอง stage.js เรียก initModeration() ครั้งเดียว และ renderModeration() ทุกครั้งที่สถานะเปลี่ยน
 // ชื่อแสดงด้วย textContent เท่านั้น
 
 const $ = (id) => document.getElementById(id);
 const TIMEOUT_MS = 8000;
 const deadline = (ms) => (typeof AbortSignal.timeout === "function" ? AbortSignal.timeout(ms) : undefined);
-const CLEAR_CONFIRM =
-  "ล้างทั้งห้อง?\n\nรายชื่อสดและประวัติทั้งหมดจะหาย คนที่เข้าร่วมใหม่เริ่มที่ L001\nย้อนกลับไม่ได้";
-
 let hostKeyOf = () => null;
 let onChange = () => {};
 let busy = false;
@@ -71,8 +68,4 @@ export function renderModeration(state) {
 export function initModeration({ getHostKey, render }) {
   hostKeyOf = getHostKey;
   onChange = render;
-  $("moderation-clear")?.addEventListener("click", () => {
-    if (!window.confirm(CLEAR_CONFIRM)) return;
-    send("api/clear-room");
-  });
 }
