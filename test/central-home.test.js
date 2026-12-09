@@ -183,10 +183,11 @@ test("หน้าแรก: การ์ดสี่ใบชี้ /draw /runn
 
 // ---- ลิงก์ GitHub: ค่าตั้งที่เดียว ----
 
-test("GitHub: ค่าตั้งมีที่เดียว (data-repository ใน workshop.html) เว้นว่างใน repo ส่วนไฟล์และลิงก์ท้ายหน้าซ่อนใน HTML", () => {
+test("GitHub: ค่าตั้งใน workshop.html ต้องว่างหรือเป็น URL รากของ repo และซ่อนลิงก์ไว้ก่อน JavaScript ทำงาน", () => {
   const attrs = [...HOME.matchAll(/data-repository="([^"]*)"/g)];
   assert.equal(attrs.length, 1);
-  assert.equal(attrs[0][1], "");
+  const [, configuredRepository] = attrs[0];
+  if (configuredRepository) assert.equal(repositoryUrl(configuredRepository), configuredRepository);
   assert.match(HOME, /<section [^>]*id="workshop-files"[^>]*\shidden>/);
   assert.match(HOME, /<a id="workshop-repository" hidden>/);
   assert.doesNotMatch(read("src/workshop-files.js"), /github\.com\/[A-Za-z0-9]/, "สคริปต์ต้องไม่มี repo จริง");

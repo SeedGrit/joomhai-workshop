@@ -133,7 +133,7 @@ Worker กลางเสิร์ฟหน้าแรกเวิร์กช�
 
 - **ถ้อยคำบนหน้าแรก:** แก้ใน `workshop.html` ไฟล์เดียว (หัวเรื่อง สามขั้น การ์ด รายการไฟล์ ท้ายหน้า)
 - **ลิงก์ GitHub:** ตั้งที่ `data-repository="..."` ของ `<section id="workshop-files">` ใน `workshop.html` ที่เดียว เป็น URL รากของ repo เช่น `https://github.com/<owner>/<repo>`
-  เว้นว่าง (ค่าใน repo) หรือรูปแบบไม่ถูก = ส่วน "ดูไฟล์ใน GitHub" และลิงก์ GitHub ท้ายหน้าซ่อน เมื่อตั้งแล้วแถวไฟล์เปิด `blob/main/<ไฟล์>` แถว `docs/prompts/` เปิด `tree/main/docs/prompts` และแถว README เปิดราก repo
+  เว้นว่างหรือรูปแบบไม่ถูก = ส่วน "ดูไฟล์ใน GitHub" และลิงก์ GitHub ท้ายหน้าซ่อน เมื่อตั้งแล้วแถวไฟล์เปิด `blob/main/<ไฟล์>` แถว `docs/prompts/` เปิด `tree/main/docs/prompts` และแถว README เปิดราก repo
   แก้แล้ว commit และ deploy Worker กลาง (`npx --yes wrangler@4.171.0 deploy`) ตั้งเมื่อ repo เปิด public แล้วเท่านั้น
 
 ### สคริปต์ (Node ล้วน ไม่มี dependency)
