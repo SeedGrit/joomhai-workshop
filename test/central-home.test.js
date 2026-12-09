@@ -164,10 +164,9 @@ test("หน้าแรก: เครื่องมือผู้เรีย
   assert.match(HOME.split("<footer")[1], /href="\/stage"/);
   assert.match(HOME, /href="#start"/);
   assert.match(HOME, /<section [^>]*id="start"/);
-  assert.match(HOME, /href="https:\/\/github\.com\/settings\/emails"/);
   assert.equal((HOME.match(/page-link-main/g) ?? []).length, 1, "การ์ดทองใบเดียว");
   assert.doesNotMatch(HOME, /#key|key=|HOST_KEY/);
-  assert.doesNotMatch(HOME.replace('href="https://github.com/settings/emails"', ""), /(href|src)=["'](https?:)?\/\//);
+  assert.doesNotMatch(HOME, /(href|src)=["'](https?:)?\/\//);
   assert.doesNotMatch(HOME, /[\w.+-]+@(?:[\w-]+\.)+[A-Za-z]{2,}/);
   assert.doesNotMatch(HOME, /_solution|winnerId|"withdrawn"|"rehearsal"/);
   for (const [, raw] of read("src/workshop-home.css").matchAll(/url\(\s*["']?([^"')]+)["']?\s*\)/g)) {

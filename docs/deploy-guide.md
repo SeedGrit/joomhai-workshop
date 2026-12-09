@@ -6,62 +6,6 @@
 commit เข้า branch นี้แล้ว GitHub รันเทสต์ทุกเคสใน `cases/` ให้อัตโนมัติ
 ผ่านทุกเคสเว็บของคู่จึงอัปเดต ไม่ผ่านเว็บยังเป็นรุ่นเดิม
 
-## กติกาอีเมลใน commit (ทำก่อนวันคาบ)
-
-repo นี้เปิดสาธารณะ ชื่อและอีเมลใน commit ทุกคนเห็นได้ และอยู่ในประวัติของ repo ต่อไป
-กติกาข้อเดียว: **ทุก commit ต้องใช้อีเมล noreply ของ GitHub** รูป `<id>+<username>@users.noreply.github.com` ห้ามใช้อีเมลจริงของใครเลย
-
-### ตั้งค่า GitHub (ทุกคน ราว 2 นาที)
-
-1. เปิด https://github.com/settings/emails (GitHub มุมขวาบน → **Settings** → **Emails**)
-2. ติ๊ก **Keep my email addresses private** แล้ว commit บนหน้าเว็บ GitHub ใช้อีเมล noreply ให้เอง
-3. ติ๊ก **Block command line pushes that expose my email** นี่คือด่านแรก: push จาก git ในเครื่องที่จะเปิดเผยอีเมลของเรา GitHub ปฏิเสธทั้ง push อีเมลไม่ขึ้น GitHub
-   (GitHub ดูแค่ commit ล่าสุดของ push และเฉพาะอีเมลที่ผูกกับบัญชี จึงยังต้องตรวจเองก่อน push ตามข้างล่าง)
-4. อีเมล noreply ของเราอยู่ในคำอธิบายใต้ช่อง Keep my email addresses private ในหน้าเดียวกัน ลงท้าย `@users.noreply.github.com` คัดลอกเก็บไว้
-
-**commit บนหน้าเว็บ GitHub:** ติ๊กข้อ 2 ก่อน commit แรก แล้วไม่ต้องทำอะไรเพิ่ม
-
-### ใช้ git ในเครื่อง หรือให้ AI commit และ push ให้
-
-ทำตามนี้ตรงตัว ถ้าให้ AI ทำ ส่ง [Prompt 5](prompts/5-push.md) ให้ AI ได้เลย
-
-1. ก่อน commit แรกใน repo นี้ ตั้งอีเมลเฉพาะ repo นี้ (ไม่ใช้ `--global`) ในโฟลเดอร์ของ repo:
-
-   ```sh
-   git config user.email "<อีเมล noreply ของเรา>"
-   git config user.name "<GitHub username ของเรา>"     # ไม่บังคับ ใช้แทนชื่อจริงได้
-   ```
-
-2. ก่อน push ทุกครั้ง ดูอีเมลของทุก commit ที่ยังไม่อยู่ใน `main`:
-
-   ```sh
-   git log origin/main..HEAD --format='%ae %ce'
-   ```
-
-   ทุกคำต้องลงท้าย `@users.noreply.github.com` ไม่มีบรรทัดเลยแปลว่ายังไม่มี commit ใหม่
-   (มี Node ใช้ `node tools/check-commit-emails.mjs` แทนได้ ตัวนี้บอกแค่ผ่านหรือไม่ผ่าน ไม่พิมพ์อีเมล)
-3. ถ้ามีคำไหนไม่ใช่ **หยุด ห้าม push ก่อนแก้** ตั้งข้อ 1 ให้ถูกแล้วแก้ commit:
-   - commit ล่าสุด: `git commit --amend --reset-author --no-edit`
-   - commit ก่อนหน้านั้น: `git rebase -r origin/main --exec 'git commit --amend --reset-author --no-edit'`
-
-   แล้วตรวจข้อ 2 ใหม่ ผ่านแล้วจึง push
-4. AI ห้ามพิมพ์อีเมลจริงของเราลงแชต บอกแค่ว่าผ่านหรือไม่ผ่าน
-
-### ถ้าพลาดไปแล้ว
-
-workflow ตรวจผู้เขียน (author) และ committer ของทุก commit ใน branch ของคู่ที่ยังไม่อยู่ใน `main` (งาน `test` ขั้น **ตรวจอีเมลใน commit**)
-ไม่ผ่านแล้ว Actions แดงและเว็บของคู่ไม่เปลี่ยน log บอกจำนวน commit, SHA และช่องที่ตก ไม่พิมพ์อีเมล
-
-ตัวตรวจนี้เป็นด่านที่สอง มันเห็น commit **หลัง** push แล้ว ตอนนั้นอีเมลขึ้น GitHub และอยู่ในประวัติของ repo สาธารณะไปแล้ว ห้ามใช้มันแทนการตรวจเองก่อน push
-ถ้าแดงที่ขั้นนี้ แก้ทันที:
-
-1. ตั้งค่า GitHub ทั้งสองช่องข้างบน และตั้ง `git config user.email` เป็นอีเมล noreply
-2. แก้ commit ตามข้อ 3 ข้างบน แล้วตรวจข้อ 2 ใหม่
-3. `git push --force-with-lease` เข้า branch ของคู่ (เขียนทับเฉพาะ branch ของคู่เรา)
-4. บอกวิทยากร เพราะ commit เดิมอาจยังเปิดได้จาก SHA
-
-commit บนหน้าเว็บที่ทำไปก่อนติ๊ก Keep my email addresses private แก้บนหน้าเว็บไม่ได้ ติ๊กแล้วบอกวิทยากรให้ช่วยแก้
-
 ## 1. รับคำเชิญ
 
 เปิดอีเมลจาก GitHub หรือไปที่หน้า repo ที่วิทยากรให้ กด **Accept invitation**
@@ -85,7 +29,6 @@ commit บนหน้าเว็บที่ทำไปก่อนติ๊�
 
 ## 4. Commit
 
-ต้องติ๊ก **Keep my email addresses private** แล้ว (หัวข้อกติกาอีเมลด้านบน) ถ้ายังไม่ได้ติ๊ก ห้าม commit ใช้ทางสำรองข้างล่างแทน
 
 กด **Commit changes...** เขียนสั้น ๆ ว่าแก้อะไร เลือก **Commit directly to the `team-07` branch** แล้วกดยืนยัน
 แก้สองไฟล์ก็ commit สองครั้งได้ ทุกครั้งที่ commit เทสต์รันใหม่
@@ -98,7 +41,6 @@ commit บนหน้าเว็บที่ทำไปก่อนติ๊�
 - ✓ เขียวทั้งสองรายการ: เทสต์ผ่านและขึ้นเว็บแล้ว
 - ✗ แดง: กดเข้าไป → งาน `test` → ขั้น `Run node --test` ดูว่าเคสไหนตก แก้แล้ว commit ใหม่
   เว็บของคู่ยังเป็นรุ่นก่อนหน้า ของที่ไม่ผ่านเทสต์ไม่ขึ้นเว็บ
-  ถ้าแดงที่ขั้น `ตรวจอีเมลใน commit` ทำตาม "ถ้าพลาดไปแล้ว" ในหัวข้อกติกาอีเมลทันที
 
 - วงกลมขีดเทา (Cancelled): มี commit ใหม่กว่าเข้ามาใน branch เดียวกัน รอบเก่าถูกยกเลิก ดูรอบบนสุดแทน
 
@@ -122,18 +64,16 @@ commit บนหน้าเว็บที่ทำไปก่อนติ๊�
 
 ## ทำด้วย git ในเครื่อง (ไม่บังคับ)
 
-ใช้ AI แบบแก้ไฟล์ในเครื่อง ให้ AI ทำตาม [Prompt 5](prompts/5-push.md)
+ใช้ชื่อและอีเมลที่ตั้งไว้ใน git ของตัวเองได้เลย ถ้าใช้ AI แบบแก้ไฟล์ในเครื่อง ให้ AI ทำตาม [Prompt 5](prompts/5-push.md)
 
 ```sh
 git clone <ลิงก์ repo>
 cd <ชื่อ repo>
-git config user.email "<อีเมล noreply ของเรา>"    # ก่อน commit แรก ดูกติกาอีเมลข้างบน
 git switch team-07
 # แก้ src/eligibility.js และเพิ่ม cases/team-07.json
 node --test            # ควรผ่านก่อน push
 git add src/eligibility.js cases/team-07.json
 git commit -m "แก้ให้คนที่ได้รางวัลแล้วไม่มีสิทธิ์ลุ้นซ้ำ"
-git log origin/main..HEAD --format='%ae %ce'    # ทุกคำต้องลงท้าย @users.noreply.github.com ไม่ใช่ห้าม push
 git push
 ```
 

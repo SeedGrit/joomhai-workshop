@@ -397,6 +397,7 @@ test("workflow: งาน deploy ต้องพึ่งงานเทสต�
   assert.match(deployJob, /environment: workshop-pairs/);
   assert.doesNotMatch(workflow, /secrets\./);
   assert.match(testJob, /run: node --test/);
+  assert.doesNotMatch(testJob, /check-commit-emails/);
   assert.match(deployJob, /CLOUDFLARE_API_TOKEN: \$\{\{ secrets\.CLOUDFLARE_API_TOKEN \}\}/);
   assert.match(deployJob, /CLOUDFLARE_ACCOUNT_ID: \$\{\{ secrets\.CLOUDFLARE_ACCOUNT_ID \}\}/);
   // secret อยู่ในงาน deploy เท่านั้น

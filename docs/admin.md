@@ -47,8 +47,7 @@
    แล้วบนจอเวทีลอง "ใช้โค้ดของ team-01" ต้องขึ้นว่าใช้โค้ดของ team-01 แล้ว (กด "กลับไปโค้ดเดิม" หลังลอง)
 
 7. **เชิญผู้เรียน:** repo → Settings → Collaborators สิทธิ์ write อย่างน้อยหนึ่งวันก่อนคาบ (GitHub จำกัด 50 คำเชิญต่อ 24 ชั่วโมง)
-   ส่ง [`deploy-guide.md`](deploy-guide.md) ให้ผู้เรียนรับคำเชิญและทำตามกติกาอีเมลในหัวข้อแรกก่อนวันคาบ: ทุก commit ใช้อีเมล noreply ของ GitHub
-   และติ๊ก **Keep my email addresses private** กับ **Block command line pushes that expose my email** ที่หน้า Emails ของ GitHub
+   ส่ง [`deploy-guide.md`](deploy-guide.md) ให้ผู้เรียนรับคำเชิญก่อนวันคาบ
 
 8. **หลังทดสอบ:** กด "เริ่มใหม่" ที่หน้าควบคุมและยืนยัน ให้ตัวนับเป็น 0 และประวัติว่างก่อนวันคาบ
 
@@ -62,9 +61,7 @@
 ### ทำงานอย่างไร
 
 - push เข้า branch `team-01`…`team-30` → [`pair-test`](../.github/workflows/pair-deploy.yml)
-  1. งาน `test` (ไม่มี secret): checkout ด้วย `fetch-depth: 0` แล้ว `node tools/check-commit-emails.mjs` ตรวจว่าทุก commit ใน `origin/main..HEAD`
-     มีอีเมลผู้เขียนและ committer ลงท้าย `@users.noreply.github.com` (committer web-flow ของ GitHub ที่ commit บนหน้าเว็บใช้ได้) ไม่ผ่านแล้วหยุดก่อน `node --test`
-     log บอกแค่ SHA สั้นกับช่องที่ตก ไม่พิมพ์อีเมล commit บน `main` เป็นของบัญชีกลางจึงไม่ถูกตรวจ
+  1. งาน `test` (ไม่มี secret): checkout commit ที่ push แล้วรัน `node --test`
   2. เมื่อเทสต์ผ่าน [`pair-deploy`](../.github/workflows/pair-publish.yml) รันจาก `main` ตรวจชื่อคู่ หัว branch และตรวจว่า workflow เครื่องมือ เทสต์ของระบบ และ config ไม่ถูกแก้ใน branch ของคู่
      จากนั้นอ่านไฟล์ของคู่เพื่อสร้าง `.pair-site/` ด้วยเครื่องมือจาก `main` (`index.html`, `runner.html`, `404.html`, `favicon.svg`, ไฟล์ที่อนุญาตใน `src/`, `cases/*.json` และ `_headers`),
      แล้วรัน `npx --yes wrangler@4.171.0 deploy --config wrangler.pair.jsonc --name team-NN`
@@ -78,9 +75,6 @@
 
 เก็บ token ไว้ใน environment ที่อนุญาตเฉพาะ `main` ใช้ token ของบัญชี Cloudflare สำหรับเวิร์กชอปและลบเมื่อจบค่าย
 ผู้เรียนที่มีสิทธิ์ write ยังแก้ branch ของคู่อื่นได้ อาศัยกติกาในห้อง
-
-ตัวตรวจอีเมลใน commit รันหลัง push อีเมลที่ตกจึงขึ้น GitHub ไปแล้ว ด่านแรกคือผู้เรียนติ๊ก **Block command line pushes that expose my email** และตรวจเองก่อน push ตาม [`deploy-guide.md`](deploy-guide.md)
-ถ้าคู่ไหนแดงที่ขั้นนี้ ให้คู่นั้นแก้แล้ว `git push --force-with-lease` commit เดิมยังเปิดได้จาก SHA ถ้าต้องลบให้หมดต้องขอ GitHub Support
 
 - `cases/`: คู่เขียนและแก้เคสเองได้ ผลเทสต์ขึ้นอยู่กับคุณภาพเคสที่เขียนและการตรวจของคู่ข้าง ๆ
 - `index.html`, `runner.html`, `404.html`, `src/**`: เนื้อหาอะไรก็ได้ขึ้นที่ `team-NN.<subdomain>.workers.dev` ของบัญชีเวิร์กชอป ถ้ามีคนเอาไปทำหน้าหลอกหรือของผิดกติกา บัญชีอาจถูก Cloudflare ระงับ ให้ลบ Worker ตัวนั้นด้วย `npx wrangler@4.171.0 delete --config wrangler.pair.jsonc --name team-NN`

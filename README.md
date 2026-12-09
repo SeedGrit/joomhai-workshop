@@ -64,16 +64,7 @@ node --test               # รันเคสทดสอบทุกไฟล�
 - ชื่อเล่นขึ้นจอเวที ใครเปิด `/stage` ก็เห็นชื่อเล่นสดและหมายเลข (ไม่เห็นโทเคนเครื่อง) ปุ่มควบคุมต้องใช้ลิงก์วิทยากร
 - รายชื่อสดและประวัติถูกลบเองภายใน 24 ชั่วโมงหลังมีคนเข้าร่วมคนแรก
 - รายชื่อสดไม่เข้าไปในโจทย์ โจทย์ใช้รายชื่อสมมติใน `src/data.js` เสมอ
-- repo เป็น public ชื่อและอีเมลใน commit คนอื่นเห็นได้ ทุก commit ต้องใช้อีเมล noreply ของ GitHub ตามกติกาอีเมลข้างล่าง
-
-### กติกาอีเมลใน commit
-
-repo นี้เปิดสาธารณะ ห้ามมีอีเมลจริงของใครใน commit เลย ทุก commit ทั้งผู้เขียน (author) และ committer ต้องใช้อีเมล noreply ของ GitHub `<id>+<username>@users.noreply.github.com`
-
-- ที่ https://github.com/settings/emails ติ๊ก **Keep my email addresses private** และ **Block command line pushes that expose my email** อย่างหลังเป็นด่านแรก GitHub ปฏิเสธ push ที่จะเปิดเผยอีเมล
-- ใช้ git ในเครื่องหรือให้ AI commit: ก่อน commit แรก `git config user.email "<อีเมล noreply>"` (เฉพาะ repo นี้ ไม่ใช้ `--global`) และก่อน push ทุกครั้ง `git log origin/main..HEAD --format='%ae %ce'` ต้องลงท้าย `@users.noreply.github.com` ทุกคำ ไม่ใช่ให้หยุดแก้ก่อน push ส่ง [Prompt 5](docs/prompts/5-push.md) ให้ AI ทำตามได้เลย
-- workflow ตรวจซ้ำทุก commit ของ branch คู่ที่ยังไม่อยู่ใน `main` ไม่ผ่านแล้วไม่ deploy แต่ตรวจหลัง push อีเมลจึงขึ้น GitHub ไปแล้ว เป็นแค่ด่านที่สอง
-- ขั้นตอนเต็มและวิธีแก้เมื่อพลาด: หัวข้อแรกของ [คู่มือ push](docs/deploy-guide.md)
+- repo เป็น public ชื่อและอีเมลใน commit คนอื่นเห็นได้ ผู้เรียนเลือกการตั้งค่าอีเมลของตัวเองได้
 
 ### สำหรับผู้ดูแล
 
