@@ -128,9 +128,9 @@ const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
  * วิ่งไฮไลต์ในกล่องผลจนหยุดที่ผู้ได้รางวัล resolve เสมอ (ไม่ reject) ภายใน RUN_LIMIT_MS
  * แท็บถูกซ่อนระหว่างวิ่ง: ข้ามไปที่ผู้ได้รางวัลทันที
  * @param {HTMLElement} box  กล่องผล (#winner)
- * @param {{entries: {id: string, name: string}[], eligible: {id: string, name: string}[], winner: {id: string, name: string}}} reveal
+ * @param {{entries: {id: string, name: string}[], eligible: {id: string, name: string}[], winner: {id: string, name: string}, winners?: {id: string, name: string}[]}} reveal
  */
-export async function playRun(box, { entries, eligible, winner }) {
+export async function playRun(box, { entries, eligible, winner, winners = [winner] }) {
   const cells = drawCells(entries, eligible, winner);
   const steps = highlightSteps(cells, winner.id);
   const narrow = typeof matchMedia === "function" && matchMedia("(max-width: 760px)").matches;
@@ -192,10 +192,12 @@ export async function playRun(box, { entries, eligible, winner }) {
     done = true;
     stopHidden();
     // หยุดที่ผู้ได้รางวัลเสมอ ไม่ว่าจะวิ่งครบหรือถูกตัด
-    const at = cells.findIndex((c) => c.id === String(winner.id));
+    const winnerIds = new Set(winners.map(({ id }) => String(id)));
     if (lit >= 0) items[lit].classList.remove("is-lit");
-    items[at]?.classList.add("is-winner");
-    title.textContent = `ผู้ได้รางวัลคือ ${winner.name}`;
+    cells.forEach((cell, index) => {
+      if (winnerIds.has(cell.id)) items[index].classList.add("is-winner");
+    });
+    title.textContent = winners.length === 1 ? `ผู้ได้รางวัลคือ ${winner.name}` : `ได้ผู้โชคดีครบ ${winners.length} คนแล้ว`;
     box.removeAttribute("aria-busy");
   }
   if (!document.hidden) await wait(RUN_HOLD_MS);

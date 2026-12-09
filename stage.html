@@ -68,6 +68,9 @@
           <label>รางวัล
             <input id="prize" type="text" value="บัตรของขวัญ" maxlength="60" autocomplete="off">
           </label>
+          <label class="winner-count-field">จำนวนผู้ได้รางวัล
+            <input id="winner-count" type="number" value="1" min="1" step="1" required aria-describedby="draw-message">
+          </label>
           <button type="submit" class="btn-draw" id="btn-draw">สุ่ม</button>
           <button type="button" class="btn-secondary" id="btn-simulate">ลองจำลอง 20 รอบ</button>
           <button type="button" class="btn-secondary" id="btn-reset">เริ่มใหม่</button>

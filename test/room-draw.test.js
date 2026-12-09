@@ -54,6 +54,30 @@ test("บันทึกรอบที่สอง → roundNo 2 (รอบซ�
   assert.deepEqual((await stage()).history.map((h) => h.roundNo), [1, 2]);
 });
 
+test("บันทึกผู้ได้รางวัลหลายคนเป็นรอบเดียว ใช้ชื่อจากห้อง และยังอ่านรอบเก่าได้", async () => {
+  const { record, stage } = await setup();
+  const first = await record({ kind: "rehearsal", prize: "ลูกอม", winnerId: "L001" });
+  const group = await record({ kind: "real", prize: "เสื้อ", winnerIds: ["L003", "L002"], winners: ["ชื่อปลอม"] });
+  assert.equal(group.status, 200);
+  assert.deepEqual(group.json.round, {
+    roundNo: 2, kind: "real", prize: "เสื้อ",
+    winners: [{ id: "L003", name: "ดาวเรือง" }, { id: "L002", name: "กุหลาบ" }],
+  });
+  const single = await record({ kind: "real", prize: "เสื้อ", winnerIds: ["L004"] });
+  assert.deepEqual(single.json.round, { roundNo: 3, kind: "real", prize: "เสื้อ", winnerId: "L004", winnerName: "ชบา" });
+  assert.deepEqual((await stage()).history, [first.json.round, group.json.round, single.json.round]);
+});
+
+test("กลุ่มว่าง มีคนซ้ำ หรือมีหมายเลขหายไปแม้คนเดียว → ไม่บันทึกทั้งรอบ", async () => {
+  const { record, stage } = await setup();
+  const before = await stage();
+  for (const winnerIds of [[], null, "L001", ["L001", "L001"], ["L001", "L999"]]) {
+    assert.equal((await record({ kind: "real", prize: "เสื้อ", winnerIds })).status, 400);
+  }
+  assert.equal((await record({ kind: "real", prize: "เสื้อ", winnerIds: ["L001", "L002"] }, null)).status, 401);
+  assert.deepEqual(await stage(), before);
+});
+
 test("ข้อมูลรอบผิด: หมายเลขไม่มีในรายชื่อ kind นอกสองค่า รางวัลว่างหรือยาวเกิน 60 → 400 ข้อความไทย ประวัติไม่เปลี่ยน", async () => {
   const { record, stage } = await setup();
   await record({ kind: "real", prize: "เสื้อ", winnerId: "L003" });

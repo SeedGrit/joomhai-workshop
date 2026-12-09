@@ -141,5 +141,5 @@ test("จอสุ่มไม่เลือกผู้ได้รางว�
   const reveal = read("src/stage-reveal.js");
   assert.match(reveal, /winner: reveal\.winner/);
   const draw = read("src/stage-draw.js");
-  assert.ok(draw.indexOf("const winner = pickWinner(eligible)") < draw.indexOf("await revealHook("), "เลือกและบันทึกก่อนการแสดง");
+  assert.match(draw, /pickWinners\(eligible, count\)[\s\S]*await api\("POST",[\s\S]*const savedWinners = roundWinners\(saved\.round\)[\s\S]*await revealHook\(/);
 });

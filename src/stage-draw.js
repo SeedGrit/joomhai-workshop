@@ -3,9 +3,10 @@
 //
 // ลำดับการสุ่ม: เลือกผู้ได้รางวัล → บันทึกรอบที่ห้อง → การแสดงผล (reveal hook) → ประกาศผล
 // บันทึกก่อนแสดงผล เพื่อให้จอไม่ประกาศผู้ได้รางวัลที่ห้องไม่ได้บันทึก (เครือข่ายล้มก็ไม่ประกาศ)
-import { pickWinner } from "./draw.js";
+import { pickWinners } from "./draw.js";
+import { roundWinners } from "./round.js";
 import { codeInUse, currentEligible } from "./stage-code.js";
-import { crownedIds, drawAvailability, simulateRounds, winnerOnStage } from "./stage-logic.js";
+import { crownedIds, drawAvailability, eligiblePeople, simulateRounds, winnersOnStage } from "./stage-logic.js";
 
 const $ = (id) => document.getElementById(id);
 const KIND_LABEL = { rehearsal: "ซ้อม", real: "จริง" };
@@ -16,7 +17,7 @@ const deadline = (ms) => (typeof AbortSignal.timeout === "function" ? AbortSigna
 /**
  * การแสดงผลก่อนประกาศ (วงล้อของ ticket 06) เรียกหลังห้องบันทึกรอบแล้วเท่านั้น
  * names/eligible = ผู้มีสิทธิ์ ณ ตอนสุ่ม, entries = รายชื่อสดทั้งหมด (ตารางของจอสุ่มแสดงทุกคน)
- * @typedef {(reveal: {names: string[], eligible: {id: string, name: string}[], entries: {id: string, name: string}[], winner: {id: string, name: string}, round: Object}) => Promise<void>} RevealHook
+ * @typedef {(reveal: {eligible: {id: string, name: string}[], entries: {id: string, name: string}[], winner: {id: string, name: string}, winners: {id: string, name: string}[]}) => Promise<void>} RevealHook
  */
 /** @type {RevealHook} */
 let revealHook = async () => {};
@@ -46,6 +47,7 @@ export function initDraw({ getHostKey }) {
   const room = { version: -1, floor: -1, entries: [], history: [] };
   // notice = ข้อความจากการกดล่าสุด (เช่น บันทึกผลไม่สำเร็จ) คงอยู่จนกดครั้งถัดไป
   const view = { eligible: [], error: null, busy: false, notice: { text: "", isError: false } };
+  const countInput = $("winner-count");
   let computeSeq = 0;
 
   async function api(method, body) {
@@ -70,9 +72,12 @@ export function initDraw({ getHostKey }) {
 
   // ปุ่มและข้อความ: ข้อความว่าทำไมสุ่มไม่ได้มาก่อน ไม่งั้นแสดงข้อความจากการกดล่าสุด
   function renderControls() {
-    const { canDraw, message } = drawAvailability(view);
+    const count = countInput.valueAsNumber;
+    const { canDraw, message } = drawAvailability({ ...view, count });
+    countInput.max = String(Math.max(1, view.eligible.length));
+    countInput.disabled = view.busy;
     $("btn-draw").disabled = !canDraw;
-    $("btn-simulate").disabled = view.busy || Boolean(view.error);
+    $("btn-simulate").disabled = view.busy || Boolean(view.error) || !Number.isInteger(count) || count < 1;
     $("btn-reset").disabled = view.busy;
     const text = message || view.notice.text;
     $("draw-message").textContent = text;
@@ -85,8 +90,12 @@ export function initDraw({ getHostKey }) {
   }
 
   // ผู้ได้รางวัลที่ถูกลบจากรายชื่อสดแล้ว: แสดงแค่หมายเลขกับ "(ลบแล้ว)" ไม่ให้ชื่อที่ไม่เหมาะสมค้างบนโปรเจกเตอร์
-  function winnerCell(w) {
-    return el("td", w.removed ? { className: "is-removed" } : {}, el("span", { className: "pid", textContent: w.id }), " ", w.name);
+  function identifiedName({ id, name, removed }) {
+    return el("span", removed ? { className: "is-removed" } : {}, el("span", { className: "pid", textContent: id }), " ", name);
+  }
+
+  function winnerList(winners) {
+    return el("ul", { className: "round-winners" }, ...winners.map((winner) => el("li", {}, identifiedName(winner))));
   }
 
   function renderLists() {
@@ -107,7 +116,7 @@ export function initDraw({ getHostKey }) {
               el("td", { textContent: String(r.roundNo) }),
               el("td", {}, kindBadge(r.kind)),
               el("td", { textContent: r.prize }),
-              winnerCell(winnerOnStage(r, room.entries))),
+              el("td", {}, winnerList(winnersOnStage(r, room.entries)))),
           )
         : [el("tr", {}, el("td", { colSpan: 4, className: "muted", textContent: "ยังไม่มีรอบที่จับไปแล้ว" }))]),
     );
@@ -119,7 +128,8 @@ export function initDraw({ getHostKey }) {
     let eligible = [];
     let error = null;
     try {
-      eligible = await currentEligible(room.entries, room.history);
+      const allowed = await currentEligible(room.entries, room.history);
+      eligible = eligiblePeople(room.entries, allowed);
     } catch (e) {
       error = e.message;
     }
@@ -134,28 +144,46 @@ export function initDraw({ getHostKey }) {
     $("sim-result").hidden = true;
   }
 
-  // หมายเลขของผู้ได้รางวัลที่การ์ดในแผงแสดงอยู่ (null = แสดงคำแนะนำ)
-  let shownWinnerId = null;
+  let shownRound = null;
 
   function showWinner(round) {
-    shownWinnerId = round.winnerId;
+    const winners = winnersOnStage(round, room.entries);
+    if (winners.every((winner) => winner.removed)) {
+      showHint();
+      return;
+    }
+    shownRound = round;
+    const group = winners.length > 1;
+    const label = `ผู้ได้รางวัลรอบที่ ${round.roundNo}${group ? ` · ${winners.length} คน` : ""}`;
+    const names = group
+      ? el("ul", { className: "winner-group", tabIndex: 0, ariaLabel: "รายชื่อผู้ได้รางวัล" }, ...winners.map((winner) =>
+          el("li", {},
+            el("span", { className: "winner-name", textContent: winner.name }),
+            el("span", { className: "pid", textContent: winner.id }),
+          )))
+      : el("p", { className: "winner-name", textContent: winners[0].name });
+    $("winner").classList.toggle("has-group", group);
     $("winner").replaceChildren(
-      el("p", { className: "winner-label", textContent: `ผู้ได้รางวัลรอบที่ ${round.roundNo}` }),
-      el("p", { className: "winner-name", textContent: round.winnerName }),
+      el("p", { className: "winner-label", textContent: label }),
+      names,
       el("p", { className: "winner-prize", textContent: round.prize }),
       el("p", { className: "winner-meta" },
-        el("span", { className: "pid", textContent: round.winnerId }), " · ", kindBadge(round.kind)),
+        ...(group ? [] : [el("span", { className: "pid", textContent: winners[0].id }), " · "]), kindBadge(round.kind)),
     );
   }
 
   function showHint() {
-    shownWinnerId = null;
+    shownRound = null;
+    $("winner").classList.remove("has-group");
     $("winner").replaceChildren(el("p", { className: "winner-hint", textContent: "กด “สุ่ม” เพื่อจับรางวัล" }));
   }
 
   async function draw(event) {
     event.preventDefault();
     if (view.busy) return;
+    const count = countInput.valueAsNumber;
+    const kind = $("round-kind").value;
+    const prize = $("prize").value.trim() || "ไม่ระบุ";
     view.busy = true;
     setMessage("", false);
     hideSimulation();
@@ -164,23 +192,25 @@ export function initDraw({ getHostKey }) {
       // ผู้มีสิทธิ์ ณ วินาทีที่กด จากรายชื่อสดและประวัติล่าสุดที่จอมี
       let eligible;
       try {
-        eligible = await currentEligible(room.entries, room.history);
+        const allowed = await currentEligible(room.entries, room.history);
+        eligible = eligiblePeople(room.entries, allowed);
       } catch (e) {
         setMessage(e.message);
         return;
       }
-      const winner = pickWinner(eligible);
-      if (!winner) {
-        setMessage(drawAvailability({ eligible }).message);
+      const { canDraw, message } = drawAvailability({ eligible, count });
+      if (!canDraw) {
+        setMessage(message);
         return;
       }
+      const winners = pickWinners(eligible, count);
       setMessage("กำลังบันทึกผล…", false);
       let saved;
       try {
         saved = await api("POST", {
-          kind: $("round-kind").value,
-          prize: $("prize").value.trim() || "ไม่ระบุ",
-          winnerId: winner.id,
+          kind,
+          prize,
+          winnerIds: winners.map(({ id }) => id),
         });
       } catch (e) {
         const reason = e?.name === "TimeoutError" || e instanceof TypeError ? "ขาดการเชื่อมต่อ" : e.message;
@@ -194,19 +224,20 @@ export function initDraw({ getHostKey }) {
         room.history = [...room.history, saved.round];
       }
       try {
+        const savedWinners = roundWinners(saved.round);
         await revealHook({
-          names: eligible.map((p) => p.name),
-          eligible: eligible.map((p) => ({ id: p?.id, name: p?.name })),
+          eligible,
           entries: room.entries.map((p) => ({ id: p.id, name: p.name })),
-          winner: { id: winner.id, name: winner.name },
-          round: saved.round,
+          winner: savedWinners[0],
+          winners: savedWinners,
         });
       } catch {
         // การแสดงผลพังไม่กระทบผล: รอบถูกบันทึกแล้ว ประกาศต่อ
       }
       // ผู้ได้รางวัลถูกลบระหว่างการแสดงผล (เช่นจากอีกแท็บ): ไม่ประกาศชื่อที่ถูกลบแล้ว
-      if (winnerOnStage(saved.round, room.entries).removed) showHint();
-      else showWinner(saved.round);
+      if (room.history.some((round) => round.roundNo === saved.round.roundNo)) {
+        showWinner(saved.round);
+      }
     } finally {
       view.busy = false;
       await recompute();
@@ -238,6 +269,7 @@ export function initDraw({ getHostKey }) {
   // รอบจำลอง: ใช้โค้ดที่ใช้อยู่ในหน่วยความจำ ไม่เรียก API ของห้อง
   async function simulate() {
     if (view.busy) return;
+    const count = countInput.valueAsNumber;
     view.busy = true;
     setMessage("", false);
     try {
@@ -246,13 +278,14 @@ export function initDraw({ getHostKey }) {
         history: room.history,
         eligible: currentEligible,
         rounds: SIM_ROUNDS,
+        count,
       });
       $("sim-summary").textContent = `มีคนได้ซ้ำ ${result.repeatWinners} คน คนที่ได้มากสุดได้ ${result.maxWins} ครั้ง`;
       $("sim-note").textContent = result.stoppedEarly
-        ? `จำลองได้ ${result.rounds.length} รอบ แล้วหยุดเพราะไม่เหลือผู้มีสิทธิ์`
+        ? `จำลองได้ ${result.rounds.length} รอบ แล้วหยุดเพราะผู้มีสิทธิ์เหลือไม่พอ`
         : "";
       $("sim-list").replaceChildren(
-        ...result.rounds.map((r) => el("li", {}, el("span", { className: "pid", textContent: r.winnerId }), " ", r.winnerName)),
+        ...result.rounds.map((r) => el("li", {}, ...roundWinners(r).flatMap((winner, i) => [...(i ? [" · "] : []), identifiedName(winner)]))),
       );
       $("sim-result").hidden = false;
     } catch (e) {
@@ -265,6 +298,7 @@ export function initDraw({ getHostKey }) {
   }
 
   $("draw-form").addEventListener("submit", draw);
+  countInput.addEventListener("input", renderControls);
   $("btn-reset").addEventListener("click", reset);
   $("btn-simulate").addEventListener("click", simulate);
   $("btn-sim-close").addEventListener("click", hideSimulation);
@@ -280,13 +314,15 @@ export function initDraw({ getHostKey }) {
         showHint();
         hideSimulation();
       }
-      // มีชื่อถูกลบ: ผลจำลองที่แสดงอยู่อาจมีชื่อนั้น ปิดผลจำลองไปเลย (ไม่ให้ชื่อที่ลบค้างบนจอ)
-      if (room.entries.some((e) => !state.entries.some((n) => n.id === e.id))) hideSimulation();
-      // ผู้ได้รางวัลบนการ์ดถูกลบจากรายชื่อ (เช่นชื่อไม่เหมาะสม): เอาชื่อออกจากการ์ดด้วย
-      if (!view.busy && shownWinnerId && winnerOnStage({ winnerId: shownWinnerId }, state.entries).removed) showHint();
       room.version = state.version;
+      const hadRemovedEntries = room.entries.some((entry) => !state.entries.some((next) => next.id === entry.id));
       room.entries = state.entries;
       room.history = state.history;
+      // ไม่ให้ชื่อที่ลบค้างบนผลจำลองหรือการ์ดรางวัล
+      if (hadRemovedEntries) {
+        hideSimulation();
+        if (shownRound) showWinner(shownRound);
+      }
       if (!view.busy) recompute();
     },
     hide() {

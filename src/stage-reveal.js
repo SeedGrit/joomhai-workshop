@@ -54,6 +54,7 @@ document.addEventListener("keydown", (event) => {
 
 // การ์ดประกาศ: บอก CSS ว่าชื่อกว้างกี่ตัว ให้ชื่อใหญ่ที่สุดที่ยังพอดีจอ (--name-chars)
 function fitWinnerName() {
+  if (box.classList.contains("has-group")) return;
   const name = box.querySelector(".winner-name");
   if (name) name.style.setProperty("--name-chars", String(nameWidth(name.textContent)));
 }
@@ -69,7 +70,7 @@ if (box) {
     if (mode.confetti) {
       try {
         await settleWithin(
-          playRun(box, { entries: reveal.entries ?? [], eligible, winner: reveal.winner }),
+          playRun(box, { entries: reveal.entries ?? [], eligible, winner: reveal.winner, winners: reveal.winners }),
           RUN_LIMIT_MS + 2000,
         );
       } catch {

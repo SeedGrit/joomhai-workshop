@@ -40,3 +40,16 @@ export function pickWinner(eligible, randomInt = cryptoRandomInt) {
   }
   return eligible[i];
 }
+
+/** สุ่มโดยไม่นำคนที่ออกแล้วกลับเข้ารายชื่อของรอบนี้ */
+export function pickWinners(eligible, count, randomInt = cryptoRandomInt) {
+  if (!Number.isInteger(count) || count < 1 || count > eligible.length) return [];
+  const pool = [...eligible];
+  const winners = [];
+  for (let i = 0; i < count; i++) {
+    const winner = pickWinner(pool, randomInt);
+    winners.push(winner);
+    pool.splice(pool.indexOf(winner), 1);
+  }
+  return winners;
+}

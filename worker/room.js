@@ -14,6 +14,7 @@
 // ticket ถัดไปเพิ่มเส้นทางใน ROUTES (บันทึกรอบ ลบชื่อ ล้างประวัติ ล้างห้อง) และ alarm ลบอัตโนมัติ
 
 import { checkNickname } from "../src/nickname.js";
+import { makeRound } from "../src/round.js";
 
 export const MAX_ENTRIES = 200;
 const MAX_BODY_BYTES = 2048;
@@ -44,7 +45,7 @@ const MESSAGES = {
  * @property {number} version      รุ่นของสถานะ เพิ่มทุกครั้งที่ข้อมูลเปลี่ยน
  * @property {number|null} firstJoinAt  เวลาเข้าร่วมครั้งแรกของห้อง (ใช้ลบอัตโนมัติ 24 ชั่วโมง)
  * @property {StoredEntry[]} entries  เรียงตามหมายเลข
- * @property {Object[]} history    รูปเดียวกับ Round ของโจทย์
+ * @property {Object[]} history    รอบคนเดียวเหมือน Round ของโจทย์ รอบหลายคนใช้ winners
  */
 
 /** @returns {RoomState} */
@@ -98,9 +99,9 @@ export function stageView(state) {
 
 // ---- บันทึกรอบและล้างประวัติ (ticket 03) ----
 //
-//   POST   /api/rounds  (กุญแจวิทยากร) {kind, prize, winnerId}
+//   POST   /api/rounds  (กุญแจวิทยากร) {kind, prize, winnerId} หรือ {kind, prize, winnerIds}
 //                       → 200 {version, round: Round} | 400/401/409/413 {error}
-//          เซิร์ฟเวอร์ตรวจว่า winnerId อยู่ในรายชื่อสด แล้วเติม roundNo และ winnerName เอง
+//          เซิร์ฟเวอร์ตรวจหมายเลขทุกคนในรายชื่อสด แล้วเติมเลขรอบและชื่อเอง
 //   DELETE /api/rounds  (กุญแจวิทยากร) "เริ่มใหม่": ล้างประวัติ คงรายชื่อสด
 //                       → 200 {version, history: []} | 401 {error}
 
@@ -112,22 +113,28 @@ const ROUND_MESSAGES = {
   badKind: "ประเภทรอบต้องเป็นรอบซ้อมหรือรอบจริง",
   badPrize: `ชื่อรางวัลต้องยาว 1–${MAX_PRIZE_CHARS} ตัวอักษร`,
   badWinner: "ไม่พบหมายเลขผู้ได้รางวัลในรายชื่อสด (อาจถูกลบไปแล้ว) ลองสุ่มใหม่",
+  badWinnerList: "ต้องส่งหมายเลขผู้ได้รางวัลอย่างน้อยหนึ่งคนและไม่ซ้ำกัน",
   tooManyRounds: `บันทึกรอบได้ไม่เกิน ${MAX_ROUNDS} รอบ กด "เริ่มใหม่" เพื่อล้างประวัติ`,
 };
 
 /** บันทึกรอบ: คืน {state, status, body} โดยไม่แก้สถานะเดิม */
-export function recordRound(state, { kind, prize, winnerId }) {
+export function recordRound(state, { kind, prize, winnerId, winnerIds }) {
   const reject = (status, error) => ({ state, status, body: { error } });
   if (!ROUND_KINDS.includes(kind)) return reject(400, ROUND_MESSAGES.badKind);
   const cleanPrize = typeof prize === "string" ? prize.trim() : "";
   const prizeLength = [...cleanPrize].length;
   if (prizeLength < 1 || prizeLength > MAX_PRIZE_CHARS) return reject(400, ROUND_MESSAGES.badPrize);
-  const winner = typeof winnerId === "string" ? state.entries.find((e) => e.id === winnerId) : undefined;
-  if (!winner) return reject(400, ROUND_MESSAGES.badWinner);
+  const ids = winnerIds === undefined ? [winnerId] : winnerIds;
+  if (!Array.isArray(ids) || ids.length === 0 || ids.length > MAX_ENTRIES || new Set(ids).size !== ids.length) {
+    return reject(400, ROUND_MESSAGES.badWinnerList);
+  }
+  const entriesById = new Map(state.entries.map((entry) => [entry.id, entry]));
+  const winners = ids.map((id) => entriesById.get(id));
+  if (winners.some((winner) => !winner)) return reject(400, ROUND_MESSAGES.badWinner);
   if (state.history.length >= MAX_ROUNDS) return reject(409, ROUND_MESSAGES.tooManyRounds);
 
   const roundNo = state.history.reduce((max, r) => Math.max(max, r.roundNo), 0) + 1;
-  const round = { roundNo, kind, prize: cleanPrize, winnerId: winner.id, winnerName: winner.name };
+  const round = makeRound(roundNo, kind, cleanPrize, winners);
   const next = { ...state, version: state.version + 1, history: [...state.history, round] };
   return { state: next, status: 200, body: { version: next.version, round: { ...round } } };
 }
@@ -154,8 +161,7 @@ function roundRoutes({ exclusive, load, save, isHost }) {
         if (!(await isHost(request))) return unauthorized();
         const body = await readJson(request);
         if (body.error) return body.error;
-        const { kind, prize, winnerId } = body.value;
-        return mutate((state) => recordRound(state, { kind, prize, winnerId }));
+        return mutate((state) => recordRound(state, body.value));
       },
       DELETE: async (request) => {
         if (!(await isHost(request))) return unauthorized();

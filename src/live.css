@@ -421,10 +421,12 @@
 }
 .stage-page .panel h2 { font-family: var(--font); font-weight: 600; font-size: 1.3em; color: var(--gold-soft); margin: 0 0 0.6em; }
 .stage-page label { color: var(--paper); }
-.stage-page :is(input[type="text"], select, textarea) {
+.stage-page :is(input[type="text"], input[type="number"], select, textarea) {
   background: var(--field); color: var(--paper); border: 1px solid #B9C2D988; border-radius: 8px;
 }
 .stage-page :is(input, select, textarea):focus { border-color: var(--gold); }
+.stage-page .winner-count-field { flex: 0 0 9rem; }
+.stage-page #winner-count { width: 100%; padding: 0.55rem 0.7rem; font: inherit; }
 .stage-page textarea::placeholder, .stage-page input::placeholder { color: #B9C2D9; }
 .stage-page button {
   border-radius: 8px; border: 1px solid #ECD38B82; background: #192851; color: var(--gold-soft); font-weight: 600;
@@ -449,6 +451,14 @@
 .stage-page .winner .winner-meta :is(.pid, .badge) {
   background: none; color: inherit; padding: 0; box-shadow: none; font: inherit; font-variant-numeric: tabular-nums;
 }
+.round-winners { list-style: none; margin: 0; padding: 0; }
+.round-winners li + li { margin-top: 0.25em; }
+.stage-page .winner-group {
+  width: min(90%, 56rem); margin: 0.5em auto; padding: 0.25em 0.5em; list-style: none;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: 0.5rem;
+}
+.winner-group li { min-width: 0; border: 1px solid var(--hairline); border-radius: 9px; padding: 0.35em 0.5em; }
+.stage-page .winner-group li > span { display: block; }
 
 /* ---- ช่วงโชว์เต็มจอ (src/stage-reveal.js ใส่ body.is-showing) ----
    QR เลื่อนออกทางขวา จอรอจางหาย ตารางสุ่มเข้ามา ไฮไลต์วิ่งแล้วหยุดที่ผู้ได้รางวัล แล้วการ์ดประกาศผล */
@@ -527,6 +537,13 @@
 }
 .stage-page.is-showing .winner-prize { font-size: max(20px, calc(var(--u) * 2.6)); margin: 0 0 0.3em; }
 .stage-page.is-showing .winner-meta { font-size: max(16px, calc(var(--u) * 1.56)); gap: 0.2em 0.6em; }
+.stage-page.is-showing .winner-group {
+  max-height: 53dvh; overflow-y: auto; overscroll-behavior: contain;
+}
+.stage-page .winner .winner-group .winner-name {
+  font-size: clamp(1.25rem, 4vw, 2.75rem); line-height: 1.35; white-space: normal;
+  overflow-wrap: anywhere; max-width: 100%;
+}
 
 .show-close {
   position: fixed; right: calc(var(--u) * 4.8); bottom: calc(var(--u) * 4.1); z-index: 950;

@@ -5,6 +5,7 @@
 // ticket ถัดไปเปลี่ยนเป็นโค้ดของคู่ที่รันในกล่องปิด (ทำงานแบบ async) ด้วย setCodeInUse()
 // หมายเหตุ: ห้าม import src/eligibility.js (ไฟล์นั้นคู่ผู้เรียนแก้)
 import { eligibleEntries as originalEligible } from "./eligibility.original.js";
+import { eligibilityHistory } from "./round.js";
 
 /**
  * @typedef {import("./eligibility.original.js").Entry} Entry
@@ -43,7 +44,7 @@ export async function currentEligible(entries, history) {
   const code = inUse;
   let result;
   try {
-    result = await code.eligible(structuredClone(entries), structuredClone(history));
+    result = await code.eligible(structuredClone(entries), structuredClone(eligibilityHistory(history)));
   } catch (e) {
     throw new Error(`${code.label} ทำงานผิดพลาด: ${e && e.message ? e.message : e}`);
   }

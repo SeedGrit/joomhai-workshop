@@ -1,8 +1,10 @@
 // ทดสอบตรรกะจอเวทีที่เป็นฟังก์ชันล้วน: ผู้ติดมงกุฎ ปุ่มสุ่ม รอบจำลอง และ "โค้ดที่ใช้อยู่"
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { crownedIds, drawAvailability, simulateRounds, winnerOnStage, NO_ELIGIBLE_MESSAGE, REMOVED_LABEL } from "../src/stage-logic.js";
+import { crownedIds, drawAvailability, eligiblePeople, simulateRounds, winnerOnStage, winnersOnStage, NO_ELIGIBLE_MESSAGE, REMOVED_LABEL } from "../src/stage-logic.js";
 import { ORIGINAL_CODE, codeInUse, currentEligible, setCodeInUse } from "../src/stage-code.js";
+import { pickWinners } from "../src/draw.js";
+import { makeRound } from "../src/round.js";
 import { createRoom, memoryStore } from "../worker/room.js";
 
 const live = (n) => Array.from({ length: n }, (_, i) => ({ id: `L${String(i + 1).padStart(3, "0")}`, name: `คน${i + 1}`, status: "active" }));
@@ -52,6 +54,61 @@ test("มีผู้มีสิทธิ์ → สุ่มได้ ไม�
   assert.equal(drawAvailability({ eligible: live(2), busy: true }).canDraw, false);
   const broken = drawAvailability({ eligible: [], error: "โค้ดทำงานผิดพลาด: x" });
   assert.deepEqual(broken, { canDraw: false, message: "โค้ดทำงานผิดพลาด: x" });
+});
+
+test("สุ่มหลายคนได้ครบและไม่ซ้ำ นับตามหมายเลขแม้ชื่อเล่นซ้ำกัน", () => {
+  const entries = live(3).map((entry) => ({ ...entry, name: "ชื่อซ้ำ" }));
+  const eligible = eligiblePeople(entries, [...entries, entries[0], { id: "L999", name: "ไม่มีในห้อง" }]);
+  const indices = [];
+  const winners = pickWinners(eligible, 3, (size) => {
+    indices.push(size);
+    return size - 1;
+  });
+  assert.deepEqual(indices, [3, 2, 1]);
+  assert.deepEqual(winners.map(({ id }) => id), ["L003", "L002", "L001"]);
+  assert.deepEqual(eligible, entries);
+  for (const count of [0, NaN, 1.5, 4]) {
+    assert.equal(drawAvailability({ eligible, count }).canDraw, false);
+    assert.deepEqual(pickWinners(eligible, count), []);
+  }
+});
+
+test("โค้ดของผู้เรียนยังคัดผู้ได้รางวัลทุกคนออกผ่าน winnerId และไม่นับรอบซ้อม", async (t) => {
+  t.after(() => setCodeInUse(ORIGINAL_CODE));
+  const entries = live(5);
+  const history = [
+    makeRound(1, "real", "เสื้อ", entries.slice(0, 2)),
+    makeRound(2, "rehearsal", "ลูกอม", entries.slice(2, 4)),
+    makeRound(3, "real", "หมวก", entries.slice(3, 4)),
+  ];
+  setCodeInUse({
+    label: "โค้ดผู้เรียนที่อ่าน winnerId",
+    eligible: (people, rounds) => {
+      assert.deepEqual(rounds.map((r) => [r.roundNo, r.winnerId]),
+        [[1, "L001"], [1, "L002"], [2, "L003"], [2, "L004"], [3, "L004"]]);
+      const won = new Set(rounds.filter((r) => r.kind === "real").map((r) => r.winnerId));
+      return people.filter((p) => !won.has(p.id));
+    },
+  });
+  assert.deepEqual((await currentEligible(entries, history)).map(({ id }) => id), ["L003", "L005"]);
+  assert.deepEqual([...crownedIds(entries, history)], ["L001", "L002", "L004"]);
+  assert.deepEqual(winnersOnStage(history[0], entries.slice(1)), [
+    { id: "L001", name: REMOVED_LABEL, removed: true },
+    { id: "L002", name: "คน2", removed: false },
+  ]);
+});
+
+test("รอบจำลองหลายคนหยุดเมื่อผู้มีสิทธิ์เหลือไม่พอ และนับผลรอบจริงครบ", async () => {
+  const entries = live(3);
+  const history = [makeRound(1, "real", "เสื้อ", entries.slice(0, 2))];
+  const fixed = await simulateRounds({
+    entries, history, eligible: () => entries.slice(2), count: 2, randomInt: () => 0,
+  });
+  assert.deepEqual(fixed, { rounds: [], repeatWinners: 0, maxWins: 1, stoppedEarly: true });
+  const repeated = await simulateRounds({ entries, history, eligible: original, count: 2, rounds: 1, randomInt: () => 0 });
+  assert.deepEqual(repeated.rounds[0].winners.map(({ id }) => id), ["L001", "L002"]);
+  assert.equal(repeated.repeatWinners, 2);
+  assert.equal(repeated.maxWins, 2);
 });
 
 // ---- รอบจำลอง ----
