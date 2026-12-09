@@ -53,7 +53,7 @@ export function validateCases(input) {
         const f = `entries ตัวที่ ${j + 1}`;
         if (!isObject(e)) return err(f, "ต้องเป็นออบเจกต์ { id, name, status }");
         if (!isNonEmptyString(e.id)) err(`${f} · id`, `ต้องเป็นข้อความ เช่น "P001" (ตอนนี้เป็น ${show(e.id)})`);
-        else if (ids.has(e.id)) err(`${f} · id`, `"${e.id}" ซ้ำกับคนก่อนหน้า (id ต้องไม่ซ้ำ)`);
+        else if (ids.has(e.id)) err(`${f} · id`, `"${e.id}" ซ้ำกับรายการก่อนหน้า รหัสผู้ร่วมสนุกต้องไม่ซ้ำกันในเคสเดียวกัน ชื่อเล่นซ้ำได้`);
         else ids.add(e.id);
         if (typeof e.name !== "string") err(`${f} · name`, `ต้องเป็นข้อความ (ตอนนี้เป็น ${show(e.name)})`);
         if (!STATUSES.includes(e.status)) {
@@ -71,7 +71,9 @@ export function validateCases(input) {
         if ("kind" in r && !KINDS.includes(r.kind)) {
           err(`${f} · kind`, "เว้นช่องประเภทของรอบออกได้");
         }
-        if (!isNonEmptyString(r.winnerId)) err(`${f} · winnerId`, `ต้องเป็นข้อความ (ตอนนี้เป็น ${show(r.winnerId)})`);
+        if (!isNonEmptyString(r.winnerId)) {
+          err(`${f} · winnerId`, `ต้องใส่รหัสผู้ได้รางวัลเป็นข้อความ เช่น "P001" (ตอนนี้เป็น ${show(r.winnerId)}) ถ้ายังไม่มีประวัติให้ใช้ "history": []`);
+        }
         if ("roundNo" in r && typeof r.roundNo !== "number") err(`${f} · roundNo`, `ต้องเป็นตัวเลข (ตอนนี้เป็น ${show(r.roundNo)})`);
         if ("prize" in r && typeof r.prize !== "string") err(`${f} · prize`, `ต้องเป็นข้อความ (ตอนนี้เป็น ${show(r.prize)})`);
         if ("winnerName" in r && typeof r.winnerName !== "string") err(`${f} · winnerName`, `ต้องเป็นข้อความ (ตอนนี้เป็น ${show(r.winnerName)})`);
