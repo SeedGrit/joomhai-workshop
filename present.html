@@ -151,10 +151,6 @@
 <dialog id="materials" aria-labelledby="materials-title">
   <div class="dialog-head"><h2 id="materials-title">เอกสารประกอบ</h2><form method="dialog"><button class="control" type="submit">ปิด</button></form></div>
   <div class="materials-content">
-  <div class="prompt-tools" hidden>
-    <button type="button" class="control main" id="copy-prompt">คัดลอกพรอมต์</button>
-    <span id="copy-prompt-status" role="status"></span>
-  </div>
   <section data-sheet="spec" hidden><h3>พรอมต์เขียนสเปก</h3><p>ให้คู่ช่วยกันตอบคำถามของ AI แล้วเก็บคำตอบไว้ใน SPEC.md</p><pre>ช่วยฉันตกลงว่าใครมีสิทธิ์ลุ้นรางวัลรอบถัดไป คนที่ได้รางวัลแล้วต้องหมดสิทธิ์ ฉันมีรายชื่อพร้อมรหัสและสถานะ กับประวัติว่าใครได้รางวัล
 
 ถามทีละข้อ ไม่เกิน 5 ข้อ เสนอคำตอบให้ฉันพิจารณา แล้วรอฉันตอบ เรื่องที่ยังตกลงไม่ได้ให้จดไว้ถามผู้จัด
@@ -232,6 +228,10 @@ export function eligibleEntries(entries, history) {
   <p><a href="https://github.com/SeedGrit/joomhai-workshop/blob/main/docs/deploy-guide.md" target="_blank" rel="noopener">อ่านคู่มือขึ้นเว็บของคู่</a></p>
   <p>ถ้ายังรอคำเชิญหรือ deploy ติดขัด ให้ส่งลิงก์แชร์ผลจาก <a href="/runner" target="_blank" rel="noopener">หน้ารันเคส</a> ให้ผู้สอนได้เลย</p>
 </section>
+  <div class="prompt-tools" hidden>
+    <button type="button" class="control main" id="copy-prompt">คัดลอกพรอมต์</button>
+    <span id="copy-prompt-status" role="status"></span>
+  </div>
   </div>
 </dialog>
 <script src="/presentation/present.js" defer></script>
