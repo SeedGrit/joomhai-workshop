@@ -20,15 +20,12 @@
 </header>
 <main class="wrap">
   <section class="intro" id="start" aria-labelledby="title">
-    <p class="kicker">YWC21 · 10 ธันวาคม 2569</p>
+    <p class="kicker">Programming · YWC21 · 10 ธันวาคม 2569</p>
     <h1 id="title">จุ่มให้ในห้องเรียน</h1>
-    <p class="lead">คาบแรกแก้บั๊กที่ทำให้คนได้รางวัลลุ้นซ้ำ คาบถัดมาทำจอประกาศผลให้คนท้ายห้องอ่านทัน</p>
-    <div class="courses">
-      <article class="course"><p class="kicker">13:00–14:30 · วิชาเอก Programming</p><h2>ใครมีสิทธิ์ลุ้นรอบถัดไป</h2><p>ตกลงว่าใครควรมีสิทธิ์ลุ้น แล้วใช้โค้ดที่ผ่านเทสต์และรีวิวจับรางวัลรอบ 2</p><a class="action main" href="#open">เริ่มคาบ Programming →</a></article>
-      <article class="course"><p class="kicker">14:45–15:45 · วิชาโท</p><h2>Vibe Design ยังไงให้สวย</h2><p>ออกแบบจอประกาศผล ให้เพื่อนดู 5 วินาที แล้วปรับจากสิ่งที่เพื่อนอ่านทัน</p><a class="action main" href="#five-sec">เริ่มคาบ Vibe Design →</a></article>
-    </div>
+    <p class="lead">แก้บั๊กที่ทำให้คนได้รางวัลลุ้นซ้ำ แล้วใช้เทสต์ตรวจว่ากติกาที่ตกลงกันทำงานจริง</p>
+    <div class="actions"><a class="action main" href="#open">เริ่มคาบ Programming →</a></div>
   </section>
-  <section id="open" data-position="Programming · 1 / 11" class="slide" aria-labelledby="title-open" hidden>
+  <section id="open" data-position="Programming · 1 / 12" class="slide" aria-labelledby="title-open" hidden>
       <div class="slide-inner">
         <div>
           <p class="kicker">Programming · 13:00–13:08</p>
@@ -40,7 +37,7 @@
       </div>
       <aside class="notes" hidden><strong>โน้ตผู้สอน</strong>«วันนี้เราจะทำให้เว็บจับรางวัลดีขึ้นหนึ่งเรื่องตั้งแต่เห็นปัญหาจนเอาโค้ดไปใช้ พอจับรอบ 1 แล้ว ลองถามว่าคนที่ได้รางวัลยังควรลุ้นรอบ 2 ไหม» จากหน้าควบคุมกด «ลองสุ่ม 20 ครั้ง» แล้วชวนดูชื่อที่ออกซ้ำบนเวที บอกว่าการทดลองนี้ไม่มีการแจกของ จากนั้นปู SDLC ว่างานหนึ่งชิ้นเริ่มที่เข้าใจปัญหา ตกลงกติกา ลงมือทำ ทดสอบ แล้วเอาไปใช้ ก่อนมี AI ทีมเขียนและตรวจงานกันเอง วันนี้ AI ช่วยตั้งคำถามและร่างงานได้เร็วขึ้น คนในทีมยังเป็นคนตัดสินกติกาและตรวจผล</aside>
     </section>
-<section id="pair" data-position="Programming · 2 / 11" class="slide" aria-labelledby="title-pair" hidden>
+<section id="pair" data-position="Programming · 2 / 12" class="slide" aria-labelledby="title-pair" hidden>
       <div class="slide-inner">
         <div>
           <p class="kicker">Programming · 13:08–13:12</p>
@@ -52,101 +49,60 @@
       </div>
       <aside class="notes" hidden><strong>โน้ตผู้สอน</strong>ให้แต่ละคู่เปิดเว็บตามเลขสองหลักของตัวเอง เช่น คู่ 03 ใช้ team-03 เปิดแล้วจะเห็นข้อมูลตัวอย่างทันที ชวนมองสามส่วนจากซ้ายไปขวา ได้แก่ รายชื่อทั้งหมด ประวัติ และคนที่ยังมีสิทธิ์ ลองหาภูมิ P002 กับบอส P003 ในสองคอลัมน์ท้าย แล้วถามว่าทำไมจึงยังมีชื่ออยู่</aside>
     </section>
-<section id="spec" data-position="Programming · 3 / 11" class="slide" aria-labelledby="title-spec" hidden>
+<section id="spec" data-position="Programming · 3 / 12" class="slide" aria-labelledby="title-spec" hidden>
       <div class="slide-inner"><div><p class="kicker">Programming · 13:12–13:27</p><h2 id="title-spec">ตกลงก่อนว่าใครควรมีสิทธิ์ลุ้น</h2><p class="lead">กติกาตั้งต้นคือมีผู้ได้รางวัลรอบละ 1 คน ใช้พรอมต์ช่วยกันตกลงกติกาที่เหลือ แล้วบันทึกเป็น <code>SPEC.md</code> ฉบับ 1</p><div class="actions"><button class="action" type="button" data-material="spec">พรอมต์เขียนสเปก</button></div></div></div>
       <aside class="notes" hidden><strong>โน้ตผู้สอน</strong>ให้ AI ถามทีละชุด ชุดละไม่เกิน 5 ข้อ ชวนทั้งคู่คุยแล้วส่งคำตอบตามเลขข้อในข้อความเดียว ถ้าตอบเองไม่ได้ให้ยกมือถามผม ภายใน 13:27 ทั้งคู่ควรมีสเปกฉบับเดียวกันที่ตรวจได้ นี่คือสเปก (spec) ของสิ่งที่เรากำลังจะทำ</aside>
     </section>
-<section id="split" data-position="Programming · 4 / 11" class="slide has-visual" aria-labelledby="title-split" hidden>
+<section id="split" data-position="Programming · 4 / 12" class="slide has-visual" aria-labelledby="title-split" hidden>
       <div class="slide-inner"><div><p class="kicker">Programming · 13:27–13:42</p><h2 id="title-split">สเปกเดียวกัน แยกกันทำสองงาน</h2><p class="lead">คนหนึ่งแก้โค้ด อีกคนเขียนตัวอย่างสำหรับทดสอบ พร้อมระบุว่าแต่ละตัวอย่างควรเหลือใครลุ้นได้</p><div class="actions"><button class="action" type="button" data-material="tests">พรอมต์เขียนเทสต์</button><button class="action" type="button" data-material="fix">พรอมต์แก้โค้ด</button></div></div><div class="visual"><ol class="path"><li><strong>ใช้สเปกฉบับเดียวกัน</strong> <code>SPEC.md</code></li><li>คนแก้โค้ดได้ไฟล์ <code>eligibility.js</code></li><li>คนเขียนเทสต์ได้ชุดเคส JSON</li></ol></div></div>
       <aside class="notes" hidden><strong>โน้ตผู้สอน</strong>ให้เปิดแชตใหม่คนละแชต คนแก้โค้ดใช้พรอมต์ที่มีฟังก์ชันตั้งต้นและเติมสเปกของคู่ คนเขียนเทสต์ใช้สเปกชุดเดียวกัน โดยเก็บงานโค้ดของเพื่อนไว้ดูตอนรันพร้อมกัน ภายใน 13:42 ให้เตรียมโค้ดที่แก้แล้วกับชุดเคส JSON</aside>
     </section>
-<section id="run" data-position="Programming · 5 / 11" class="slide has-visual" aria-labelledby="title-run" hidden>
+<section id="run" data-position="Programming · 5 / 12" class="slide has-visual" aria-labelledby="title-run" hidden>
       <div class="slide-inner"><div><p class="kicker">Programming · 13:42–13:50</p><h2 id="title-run">เราแก้บั๊กนี้ได้หรือยัง?</h2><p class="lead">ลองรันเคสที่เจอบั๊ก โค้ดเดิมควรขึ้น «ไม่ผ่าน» ส่วนโค้ดที่แก้แล้วควรขึ้น «ผ่าน»</p><div class="actions"><a class="action main" href="/runner" target="_blank" rel="noopener">เปิดหน้ารันเคส ↗</a></div></div><div class="visual"><figure><img src="/presentation/runner-example.webp" alt="หน้ารันเคส มีช่องใส่เคส JSON และโค้ดที่แก้"><figcaption>วางเคสและโค้ด แล้วกดรัน</figcaption></figure></div></div>
       <aside class="notes" hidden><strong>โน้ตผู้สอน</strong>ให้วางเคสและโค้ดที่แก้แล้วในหน้ารันเคส เว็บจะเทียบกับโค้ดตั้งต้นให้เอง เลือกเคสหนึ่งที่มีคนได้รางวัลไปแล้ว แล้วชี้ให้เห็นว่าใครยังโผล่ในผลของโค้ดเดิมและใครหายจากผลของโค้ดใหม่ เคสบางข้อควรผ่านทั้งสองฝั่ง เช่น เคสคนถอนตัว ถ้าผลผิดจากที่คิดให้กลับไปอ่านสเปกแล้วตรวจทั้งเคสและโค้ด</aside>
     </section>
-<section id="new-rule" data-position="Programming · 6 / 11" class="slide" aria-labelledby="title-new-rule" hidden>
+<section id="new-rule" data-position="Programming · 6 / 12" class="slide" aria-labelledby="title-new-rule" hidden>
       <div class="slide-inner"><div><p class="kicker">Programming · 13:50–13:53</p><h2 id="title-new-rule">ถ้ารอบ 1 มีผู้ได้รางวัลสองคน?</h2><p class="lead">รอบ 2 ทั้งคู่ต้องหมดสิทธิ์ลุ้นรางวัลแล้ว</p></div></div>
       <aside class="notes" hidden><strong>โน้ตผู้สอน</strong>ประกาศกติกาใหม่ จากรอบละ 1 คน เป็นรอบเดียวมีผู้ได้รางวัลหลายคนได้ ให้ทุกคู่กลับไปแก้ข้อนี้ในสเปกฉบับ 1 ตอนเขียนเคสให้เก็บผู้ได้รางวัลคนละรายการ แล้วใช้เลขรอบ <code>roundNo</code> เดียวกัน</aside>
     </section>
-<section id="retest" data-position="Programming · 7 / 11" class="slide" aria-labelledby="title-retest" hidden>
+<section id="retest" data-position="Programming · 7 / 12" class="slide" aria-labelledby="title-retest" hidden>
       <div class="slide-inner"><div><p class="kicker">Programming · 13:53–14:05</p><h2 id="title-retest">กติกาเปลี่ยนแล้ว ต้องลองเคสไหนเพิ่ม?</h2><p class="lead">แก้ <code>SPEC.md</code> เป็นฉบับ 2 ให้รอบเดียวมีผู้ได้รางวัลหลายคนได้ เพิ่มเคสนี้ แล้วรันทั้งชุดก่อนแชร์ผล</p><div class="actions"><a class="action main" href="/runner" target="_blank" rel="noopener">รันเคสอีกครั้ง ↗</a></div></div></div>
       <aside class="notes" hidden><strong>โน้ตผู้สอน</strong>ถึง 14:05 ขอสเปกฉบับ 2 และลิงก์ผลรัน ให้แต่ละคู่ชี้ว่าผลที่คาดคือชื่อใครต้องหาย ถ้าเคสใหม่ตก ให้ดูว่าโค้ดอ่านผู้ได้รางวัลครบทุกคนไหม ถ้าผ่านทั้งหมด ใช้โค้ดเดิมได้ ถ้าเสร็จก่อน ลองกรณีคนชื่อบอสสองคนแต่คนละรหัส</aside>
     </section>
-<section id="review" data-position="Programming · 8 / 11" class="slide" aria-labelledby="title-review" hidden>
+<section id="review" data-position="Programming · 8 / 12" class="slide" aria-labelledby="title-review" hidden>
       <div class="slide-inner"><div><p class="kicker">Programming · 14:05–14:16</p><h2 id="title-review">ให้ AI ช่วยรีวิวงานของคู่เรา</h2><p class="lead">ส่งสเปก เคส และโค้ดของคู่ตัวเองให้ AI ช่วยดูว่าโค้ดตรงสเปกไหมและยังขาดเคสอะไร แล้วรันเองก่อนตัดสินใจขึ้นเว็บ</p><div class="actions"><button class="action" type="button" data-material="review">พรอมต์รีวิว</button></div></div></div>
       <aside class="notes" hidden><strong>โน้ตผู้สอน</strong>ให้ทั้งคู่เปิดผลงานของตัวเองและใช้พรอมต์ให้ AI ชี้จุดที่ควรตรวจ ลองเพิ่มหนึ่งเคสจากข้อสังเกตที่ตรงกับสเปก แล้วรันทั้งชุดเพื่อดูว่าพร้อมขึ้นเว็บไหม ถ้าพบปัญหา ให้ไล่ดูว่าเคสนั้นคาดหวังอะไรและได้อะไรจริง</aside>
     </section>
-<section id="ship" data-position="Programming · 9 / 11" class="slide has-visual" aria-labelledby="title-ship" hidden>
+<section id="ship" data-position="Programming · 9 / 12" class="slide has-visual" aria-labelledby="title-ship" hidden>
       <div class="slide-inner"><div><p class="kicker">Programming · 14:16–14:20</p><h2 id="title-ship">งานที่ผ่านรีวิวขึ้นเว็บของคู่ได้เลย</h2><p class="lead">ส่งสเปก เคส และโค้ดไปที่ <code>team-NN</code> ของคู่ แล้วรอให้ GitHub รันเทสต์</p><div class="actions"><button class="action main" type="button" data-material="ship">ดูขั้นตอนขึ้นเว็บ</button></div></div><div class="visual"><ol class="path"><li><strong>ส่งงานเข้า branch ของคู่</strong></li><li>GitHub รันเทสต์และขึ้นเว็บเมื่องานผ่าน</li><li>เปิดเว็บของคู่ดูสเปก เคส โค้ด และผลจากข้อมูลตัวอย่าง</li></ol></div></div>
       <aside class="notes" hidden><strong>โน้ตผู้สอน</strong>ทำบนหน้าเว็บ GitHub ได้ กดบันทึกเข้า branch ที่เป็นเลขคู่ของตัวเอง พอเห็นผลเทสต์กับงานขึ้นเว็บเป็นสีเขียว ให้เปิดเว็บของคู่แล้วชี้ไฟล์สามอย่างและรายชื่อผู้มีสิทธิ์ ถ้าเทสต์แดงให้เปิดดูว่าเคสไหนตกแล้วแก้จุดนั้น</aside>
     </section>
-<section id="real-draw" data-position="Programming · 10 / 11" class="slide" aria-labelledby="title-real-draw" hidden>
+<section id="real-draw" data-position="Programming · 10 / 12" class="slide" aria-labelledby="title-real-draw" hidden>
       <div class="slide-inner"><div><p class="kicker">Programming · 14:20–14:27</p><h2 id="title-real-draw">ถึงเวลาลองโค้ดที่แก้กับรางวัลรอบ 2</h2><p class="lead">ก่อนกดสุ่ม มาช่วยกันดูว่าคนที่ได้รางวัลรอบ 1 หายจากรายชื่อผู้มีสิทธิ์แล้วหรือยัง</p></div></div>
       <aside class="notes" hidden><strong>โน้ตผู้สอน</strong>เปิดจอเวทีให้ห้องเห็น ใช้หน้าควบคุมเลือกโค้ดของคู่ที่เทสต์ผ่าน แล้วชี้ชื่อผู้ได้รางวัลรอบ 1 ที่หมดสิทธิ์ ชวนคู่เจ้าของโค้ดบอกว่าเคสไหนทำให้มั่นใจ จากนั้นกด «สุ่มรอบ 2» ให้ผลขึ้นบนจอเวที</aside>
     </section>
-<section id="takeaways" data-position="Programming · 11 / 11" class="slide has-visual" aria-labelledby="title-takeaways" hidden>
+<section id="takeaways" data-position="Programming · 11 / 12" class="slide has-visual" aria-labelledby="title-takeaways" hidden>
       <div class="slide-inner"><div><p class="kicker">Programming · 14:27–14:30</p><h2 id="title-takeaways">ครั้งหน้าจะเริ่มงานกับ AI ยังไง?</h2></div><div class="visual"><ol class="summary"><li><strong>สเปกมาก่อนโค้ด</strong> เขียนให้ชัดว่าผลแบบไหนถึงจะถูก</li><li><strong>เขียนเทสต์จากสเปก</strong> ระบุผลที่คาดไว้ก่อนดูโค้ดของเพื่อน</li><li><strong>รันให้เห็นกับตา</strong> ดูว่าเคสจับบั๊กได้ และโค้ดใหม่ผ่านกติกาหรือยัง</li><li><strong>ถ้ากติกาเปลี่ยน</strong> อัปเดตสเปก เพิ่มเคส แล้วรันทั้งหมดอีกครั้ง</li></ol></div></div>
       <aside class="notes" hidden><strong>โน้ตผู้สอน</strong>โยงกลับไปที่บั๊กต้นคาบ เราเขียนสเปกก่อนให้ AI ช่วยลงมือ แนวนี้เรียกว่า Spec-Driven Development ในคาบเราแยกคนแก้โค้ดกับคนเขียนเทสต์ แล้วดูผลกับโค้ดเก่าและโค้ดใหม่ด้วยกัน ถ้ารันเทสต์ให้เห็นว่าตกก่อนแก้ แล้วแก้ให้ผ่านและเก็บโค้ดให้เรียบร้อย นั่นคือจังหวะของ TDD ปิดด้วยการให้แต่ละคู่บอกว่าครั้งหน้าจะทำอะไรต่างไปหนึ่งอย่าง</aside>
     </section>
-<section id="five-sec" data-position="Vibe Design · 1 / 10" class="slide" aria-labelledby="title-five-sec" hidden>
-      <div class="slide-inner"><div><p class="kicker">Vibe Design · 14:45–14:50</p><h2 id="title-five-sec">มีเวลา 5 วินาที อ่านผลทันไหม?</h2><p class="lead">ถ้าเพิ่งเงยหน้าจากท้ายห้อง เราอยากเห็นสองอย่างทันทีว่าใครได้รางวัล และได้อะไร</p></div></div>
-      <aside class="notes" hidden><strong>โน้ตผู้สอน</strong>เชื่อมจากคาบแรก เมื่อระบบสุ่มได้คนแล้ว จอเป็นคนบอกผลกับทั้งห้อง ชวนคิดถึงคนที่นั่งไกลหรือเพิ่งเงยหน้า ให้ทุกคนเตรียมดูภาพถัดไปโดยยังไม่บอกชื่อหรือรางวัล</aside>
-    </section>
-<section id="vote" data-position="Vibe Design · 2 / 10" class="slide" aria-labelledby="title-vote" hidden>
-      <div class="slide-inner"><div><p class="kicker">Vibe Design · 14:50–14:55</p><h2 id="title-vote">จอไหนอ่านไว จอไหนทำให้อยากปรบมือ?</h2><p class="lead">ดูทีละจอ 5 วินาที แล้วจดว่าสายตามองอะไรเป็นอย่างแรก</p><div class="actions"><button class="action main" type="button" data-poster="a">ฉาย A · 5 วินาที</button><button class="action" type="button" data-poster="b">ฉาย B · 5 วินาที</button></div></div></div>
-      <aside class="notes" hidden><strong>โน้ตผู้สอน</strong>ฉาย A และ B ทีละจอ จอจะปิดเองหลังห้าวินาที ให้ยกมือแยกสองคำถามว่าอ่านจอไหนทันกว่าและชอบบรรยากาศจอไหน ขอเหตุผลจากสองฝั่ง เช่น ชื่อใหญ่ รางวัลอยู่ใกล้ชื่อ หรือแสงทำให้รู้สึกตื่นเต้น</aside>
-    </section>
-<section id="menn" data-position="Vibe Design · 3 / 10" class="slide" aria-labelledby="title-menn" hidden>
-      <div class="slide-inner"><div><p class="kicker">Vibe Design · 14:55–15:00</p><h2 id="title-menn">พอ AI ใส่มาเยอะ ผมเลือกเก็บอะไรไว้?</h2><p class="lead">ผมเริ่มจากถามว่าคนดูต้องเห็นอะไรก่อน แล้วตัดคำซ้ำที่แย่งสายตาไปจากชื่อกับรางวัล</p></div></div>
-      <aside class="notes" hidden><strong>โน้ตผู้สอน</strong>เล่าจากงานชิ้นเดียวของพี่เม่นให้เห็นตั้งแต่ภาพอ้างอิงถึงหน้าเว็บ เล่าว่าใช้ Midjourney หาแสงและบรรยากาศ ใช้ ChatGPT ช่วยร่างภาพและแบบใน Figma แล้วส่งแบบที่เลือกให้ Claude ทำเว็บ ชี้ตัวอย่างหนึ่งจุดที่ตัดคำซ้ำหรือขยับระยะ และบอกว่าคนดูเห็นอะไรชัดขึ้น</aside>
-    </section>
-<section id="baseline" data-position="Vibe Design · 4 / 10" class="slide has-visual" aria-labelledby="title-baseline" hidden>
-      <div class="slide-inner"><div><p class="kicker">Vibe Design · 15:00–15:03</p><h2 id="title-baseline">อ่านจอนิ่งให้ทันก่อนใส่เอฟเฟกต์</h2><p class="lead">เริ่มจากชื่อกับรางวัลบนพื้นเรียบ ลองอ่านจากท้ายห้องแล้วเก็บภาพนี้ไว้เทียบตอนปรับจอ</p></div><div class="visual"><div class="sample"><strong>มะลิ</strong><p>บัตรของขวัญ</p></div></div></div>
-      <aside class="notes" hidden><strong>โน้ตผู้สอน</strong>ใช้ข้อมูลเดียวกันทั้งห้อง คือ มะลิ ได้บัตรของขวัญ ให้คนท้ายห้องอ่านให้ฟัง ถ้าต้องเพ่ง ลองขยายชื่อหรือขยับรางวัลเข้ามาใกล้ แล้วถามคนเดิมอีกครั้งว่าชัดขึ้นไหม</aside>
-    </section>
-<section id="motion" data-position="Vibe Design · 5 / 10" class="slide" aria-labelledby="title-motion" hidden>
-      <div class="slide-inner"><div><p class="kicker">Vibe Design · 15:03–15:15</p><h2 id="title-motion">การขยับช่วยพาสายตาไปตรงไหน?</h2><p class="lead">ลองให้ชื่อเข้ามาก่อน ตามด้วยรางวัล แล้วค้างจอไว้นานพอให้คนอ่านทั้งสองอย่าง</p><div class="actions"><button class="action main" type="button" id="open-motion">เล่นเดโมจังหวะ</button><a class="action" href="https://gsap.com/docs/v3/Plugins/SplitText/masks/" target="_blank" rel="noopener">ดูเรฟ SplitText ↗</a></div></div></div>
-      <aside class="notes" hidden><strong>โน้ตผู้สอน</strong>เปิดตัวอย่างแล้วชี้ว่าอะไรเริ่มขยับก่อน อะไรตามมา และหยุดเมื่อไร ลองบอก AI ให้ชื่อมะลิลอยขึ้นนิดเดียว ตามด้วยบัตรของขวัญ และให้ประกายอยู่ด้านหลัง ขอเป็นไฟล์ HTML ที่เปิดในเบราว์เซอร์และเล่นซ้ำได้ ถ้าคนดูมองแต่ประกาย ลองลดแสงแล้วเทียบอีกครั้ง</aside>
-    </section>
-<section id="try" data-position="Vibe Design · 6 / 10" class="slide" aria-labelledby="title-try" hidden>
-      <div class="slide-inner"><div><p class="kicker">Vibe Design · 15:15–15:27</p><h2 id="title-try">แต่ละคู่จะให้จอรู้สึกแบบไหน?</h2><p class="lead">เลือกสองคำ เช่น «อบอุ่น» กับ «ตื่นเต้น» แล้วใช้ AI ที่มีช่วยทำจอให้เพื่อนลองเปิดได้</p></div></div>
-      <aside class="notes" hidden><strong>โน้ตผู้สอน</strong>ให้เวลาเลือกภาพอ้างอิงถึง 15:19 แล้วทำจอถึง 15:27 คนหนึ่งคุมภาพ อีกคนคุยกับ AI ถ้าส่งภาพได้ให้ส่งคลิปหรือภาพตัวอย่าง ถ้าใช้ข้อความ ให้บอกว่าจอเริ่มยังไง อะไรขยับก่อน และหยุดตรงไหน เก็บภาพเดิมไว้เทียบ ถ้าทำไม่ทันให้เลือกจังหวะจากเดโมแล้วจดว่าจะเปลี่ยนอะไร</aside>
-    </section>
-<section id="test" data-position="Vibe Design · 7 / 10" class="slide" aria-labelledby="title-test" hidden>
-      <div class="slide-inner"><div><p class="kicker">Vibe Design · 15:27–15:32</p><h2 id="title-test">ให้เพื่อนดู แล้วฟังว่าเขาเห็นอะไร</h2><p class="lead">เปิดจอให้คู่ข้าง ๆ ดู 5 วินาทีแล้วปิด จากนั้นถามว่าใครได้รางวัล ได้อะไร และจอให้ความรู้สึกยังไง</p></div></div>
-      <aside class="notes" hidden><strong>โน้ตผู้สอน</strong>ให้เพื่อนตอบตามที่เห็นก่อนค่อยเฉลยว่าเราตั้งใจให้อารมณ์แบบไหน จดคำตอบที่เขาพูด ถ้าเขาต้องดูเพิ่ม ให้จดว่าอะไรอ่านทันในห้าวินาทีและอะไรต้องใช้เวลาเพิ่ม จากนั้นสลับกันทดสอบ</aside>
-    </section>
-<section id="tweak" data-position="Vibe Design · 8 / 10" class="slide" aria-labelledby="title-tweak" hidden>
-      <div class="slide-inner"><div><p class="kicker">Vibe Design · 15:32–15:35</p><h2 id="title-tweak">เพื่อนเห็นชื่อ แต่พลาดรางวัล</h2><p class="lead">เลือกแก้แค่จุดเดียวจากที่เพื่อนบอก เช่น ย้ายรางวัลให้ใกล้ชื่อ แล้วให้เพื่อนลองดูอีกครั้ง</p></div></div>
-      <aside class="notes" hidden><strong>โน้ตผู้สอน</strong>ให้คนที่ยังไม่ได้คุมจอเป็นคนลองแก้ ถ้าปัญหาของคู่นั้นเป็นอย่างอื่น ให้ใช้คำที่เพื่อนพูดเลือกจุดแก้ เก็บภาพหลังแก้ไว้เทียบและจดว่าคำตอบที่ได้เปลี่ยนไปยังไง</aside>
-    </section>
-<section id="show" data-position="Vibe Design · 9 / 10" class="slide" aria-labelledby="title-show" hidden>
-      <div class="slide-inner"><div><p class="kicker">Vibe Design · 15:35–15:42</p><h2 id="title-show">จอเปลี่ยนไปยังไงหลังฟังคนดู?</h2><p class="lead">เปิดจอก่อนและหลังให้ห้องดู แล้วเล่าว่าเพื่อนเห็นอะไร เราแก้ตรงไหน และครั้งที่สองเขาอ่านอะไรได้เพิ่ม</p></div></div>
-      <aside class="notes" hidden><strong>โน้ตผู้สอน</strong>เลือกสองถึงสามคู่ จอแต่ละแบบเปิดห้าวินาที ให้คู่ละประมาณครึ่งนาทีเล่าจุดที่แก้ ถ้าขึ้นจอช้าให้เปิดภาพที่เก็บไว้ แล้วบอกว่าตอนลองกับเพื่อนเกิดอะไรขึ้น</aside>
-    </section>
-<section id="exit" data-position="Vibe Design · 10 / 10" class="slide" aria-labelledby="title-exit" hidden>
-      <div class="slide-inner"><div><p class="kicker">Vibe Design · 15:42–15:45</p><h2 id="title-exit">ครั้งหน้าจะขอให้ AI ปรับอะไร?</h2><p class="lead">เขียนคำสั่งหนึ่งประโยค แล้วบอกว่าจะให้ใครลองดู และจะเช็กจากคำตอบอะไร</p></div></div>
-      <aside class="notes" hidden><strong>โน้ตผู้สอน</strong>ให้ทุกคนจดของตัวเอง ชวนหนึ่งคนอ่านให้ฟังและถามว่าผลแบบไหนที่จะทำให้เขาบอกว่าจอดีขึ้น แล้วจบคาบ</aside>
+    <section id="closing" data-position="Programming · 12 / 12" class="slide closing" aria-labelledby="title-closing" hidden>
+      <div class="slide-inner"><div>
+        <h2 id="title-closing">จบเวิร์กช็อป Programming</h2>
+        <p class="lead">ขอบคุณทุกคู่ที่ช่วยกันแก้บั๊กให้จุ่มให้</p>
+      </div></div>
+      <aside class="notes" hidden><strong>โน้ตผู้สอน</strong>ขอบคุณทุกคู่ แล้วค้างหน้านี้ไว้ระหว่างตอบคำถามท้ายคาบ</aside>
     </section>
 </main>
 <footer class="footer wrap">
-  <span class="position" id="position" aria-live="polite">เลือกคาบ</span>
+  <span class="position" id="position" aria-live="polite">Programming</span>
   <div class="controls">
     <button class="control" type="button" id="previous">← ก่อนหน้า</button>
     <button class="control main" type="button" id="next">ถัดไป →</button>
   </div>
 </footer>
 <dialog id="outline" aria-labelledby="outline-title">
-  <div class="dialog-head"><h2 id="outline-title">สารบัญสองคาบ</h2><form method="dialog"><button class="control" type="submit">ปิด</button></form></div>
-  <div class="outline"><section><h3>Programming</h3><ol><li><a href="#open"><time>13:00–13:08</time>ระบบจุ่มผู้โชคดีที่ยังมีบั๊กนิดหน่อย</a></li><li><a href="#pair"><time>13:08–13:12</time>จับคู่ แล้วเปิดเว็บของคู่ตัวเอง</a></li><li><a href="#spec"><time>13:12–13:27</time>ตกลงก่อนว่าใครควรมีสิทธิ์ลุ้น</a></li><li><a href="#split"><time>13:27–13:42</time>สเปกเดียวกัน แยกกันทำสองงาน</a></li><li><a href="#run"><time>13:42–13:50</time>เราแก้บั๊กนี้ได้หรือยัง?</a></li><li><a href="#new-rule"><time>13:50–13:53</time>ถ้ารอบ 1 มีผู้ได้รางวัลสองคน?</a></li><li><a href="#retest"><time>13:53–14:05</time>กติกาเปลี่ยนแล้ว ต้องลองเคสไหนเพิ่ม?</a></li><li><a href="#review"><time>14:05–14:16</time>ให้ AI ช่วยรีวิวงานของคู่เรา</a></li><li><a href="#ship"><time>14:16–14:20</time>งานที่ผ่านรีวิวขึ้นเว็บของคู่ได้เลย</a></li><li><a href="#real-draw"><time>14:20–14:27</time>ถึงเวลาลองโค้ดที่แก้กับรางวัลรอบ 2</a></li><li><a href="#takeaways"><time>14:27–14:30</time>ครั้งหน้าจะเริ่มงานกับ AI ยังไง?</a></li></ol></section><section><h3>Vibe Design</h3><ol><li><a href="#five-sec"><time>14:45–14:50</time>มีเวลา 5 วินาที อ่านผลทันไหม?</a></li><li><a href="#vote"><time>14:50–14:55</time>จอไหนอ่านไว จอไหนทำให้อยากปรบมือ?</a></li><li><a href="#menn"><time>14:55–15:00</time>พอ AI ใส่มาเยอะ ผมเลือกเก็บอะไรไว้?</a></li><li><a href="#baseline"><time>15:00–15:03</time>อ่านจอนิ่งให้ทันก่อนใส่เอฟเฟกต์</a></li><li><a href="#motion"><time>15:03–15:15</time>การขยับช่วยพาสายตาไปตรงไหน?</a></li><li><a href="#try"><time>15:15–15:27</time>แต่ละคู่จะให้จอรู้สึกแบบไหน?</a></li><li><a href="#test"><time>15:27–15:32</time>ให้เพื่อนดู แล้วฟังว่าเขาเห็นอะไร</a></li><li><a href="#tweak"><time>15:32–15:35</time>เพื่อนเห็นชื่อ แต่พลาดรางวัล</a></li><li><a href="#show"><time>15:35–15:42</time>จอเปลี่ยนไปยังไงหลังฟังคนดู?</a></li><li><a href="#exit"><time>15:42–15:45</time>ครั้งหน้าจะขอให้ AI ปรับอะไร?</a></li></ol></section></div>
-</dialog>
-<dialog id="poster" aria-labelledby="poster-title">
-  <div class="dialog-head"><h2 id="poster-title">ภาพสำหรับทดสอบ 5 วินาที</h2><form method="dialog"><button class="control" type="submit">ปิดภาพ</button></form></div>
-  <img id="poster-img" alt="">
-</dialog>
-<dialog id="motion-demo" aria-labelledby="motion-title">
-  <div class="dialog-head"><h2 id="motion-title">เดโมจังหวะประกาศผล</h2><form method="dialog"><button class="control" type="submit">ปิดเดโม</button></form></div>
-  <iframe title="จอประกาศผล มะลิ · บัตรของขวัญ" sandbox="allow-scripts" allow="fullscreen" allowfullscreen></iframe>
+  <div class="dialog-head"><h2 id="outline-title">สารบัญ Programming</h2><form method="dialog"><button class="control" type="submit">ปิด</button></form></div>
+  <div class="outline"><ol><li><a href="#open"><time>13:00–13:08</time>ระบบจุ่มผู้โชคดีที่ยังมีบั๊กนิดหน่อย</a></li><li><a href="#pair"><time>13:08–13:12</time>จับคู่ แล้วเปิดเว็บของคู่ตัวเอง</a></li><li><a href="#spec"><time>13:12–13:27</time>ตกลงก่อนว่าใครควรมีสิทธิ์ลุ้น</a></li><li><a href="#split"><time>13:27–13:42</time>สเปกเดียวกัน แยกกันทำสองงาน</a></li><li><a href="#run"><time>13:42–13:50</time>เราแก้บั๊กนี้ได้หรือยัง?</a></li><li><a href="#new-rule"><time>13:50–13:53</time>ถ้ารอบ 1 มีผู้ได้รางวัลสองคน?</a></li><li><a href="#retest"><time>13:53–14:05</time>กติกาเปลี่ยนแล้ว ต้องลองเคสไหนเพิ่ม?</a></li><li><a href="#review"><time>14:05–14:16</time>ให้ AI ช่วยรีวิวงานของคู่เรา</a></li><li><a href="#ship"><time>14:16–14:20</time>งานที่ผ่านรีวิวขึ้นเว็บของคู่ได้เลย</a></li><li><a href="#real-draw"><time>14:20–14:27</time>ถึงเวลาลองโค้ดที่แก้กับรางวัลรอบ 2</a></li><li><a href="#takeaways"><time>14:27–14:30</time>ครั้งหน้าจะเริ่มงานกับ AI ยังไง?</a></li><li><a href="#closing">จบเวิร์กช็อป Programming</a></li></ol></div>
 </dialog>
 <dialog id="materials" aria-labelledby="materials-title">
   <div class="dialog-head"><h2 id="materials-title">เอกสารประกอบ</h2><form method="dialog"><button class="control" type="submit">ปิด</button></form></div>

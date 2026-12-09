@@ -53,8 +53,8 @@ const SERVED = [
   "src/workshop-files.js",
   "present.html",
   "presentation/present.js",
-  "presentation/motion.html",
-  "presentation/poster-festival.webp",
+  "presentation/present.css",
+  "presentation/runner-example.webp",
 ];
 
 test(".assetsignore: ไฟล์ที่ไม่ใช่หน้าเว็บถูกตัดออก ไฟล์หน้าเว็บยังอยู่", () => {
@@ -105,7 +105,7 @@ test("เซิร์ฟเวอร์ในเครื่อง: ขอไฟ
 });
 
 test("เซิร์ฟเวอร์ในเครื่อง: พาธที่ไม่มี → หน้า 404.html สถานะ 404 ส่วน /api/* ที่ไม่มียังตอบ JSON 404", async () => {
-  for (const path of ["/nope", "/a/b/c", "/nope/", "/src/nope.js", "/cases/nope.json", "/index.html/x"]) {
+  for (const path of ["/nope", "/a/b/c", "/nope/", "/src/nope.js", "/cases/nope.json", "/presentation/motion", "/index.html/x"]) {
     const res = await fetch(`${base}${path}`);
     assert.equal(res.status, 404, path);
     assert.equal(res.headers.get("content-type"), "text/html; charset=utf-8", path);

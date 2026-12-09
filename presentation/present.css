@@ -33,23 +33,17 @@ h1,.slide h2 { font:400 clamp(2rem,5.1vw,4.7rem)/1.21 var(--display); color:var(
 #title-open { line-height:1.4; }
 .intro h1 { max-width:17ch; }
 .intro p.lead { font-size:clamp(1.05rem,2.1vw,1.45rem); max-width:55ch; margin-top:1rem; }
-.courses { margin-block-start:clamp(1.5rem,4vh,2.7rem); display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:1rem; }
-.course { display:flex; flex-direction:column; align-items:flex-start; padding:clamp(1rem,2.6vw,2rem); border:1px solid var(--edge); border-inline-start:3px solid var(--gold); border-radius:1rem; background:var(--deep); }
-.course h2 { color:var(--gold); font:400 clamp(1.35rem,2.55vw,2.1rem)/1.4 var(--display); }
-.course p:not(.kicker) { color:var(--mist); margin:.4rem 0 1.15rem; }
-.course .action { margin-top:auto; }
 .slide-inner { display:grid; gap:clamp(1.4rem,4vw,4rem); align-items:center; min-height:clamp(12rem,55svh,34rem); }
 .slide.has-visual .slide-inner { grid-template-columns:minmax(0,.9fr) minmax(0,1fr); }
 .slide.has-visual h2 { font-size:clamp(2rem,4.3vw,4.05rem); }
 .slide .lead { font-size:clamp(1.25rem,2.4vw,2.05rem); line-height:1.45; max-width:35ch; margin-block-start:1.25rem; }
 .slide-support { color:var(--mist); font-size:clamp(1rem,1.65vw,1.4rem); max-width:48ch; margin-block-start:.5rem; }
-.slide .actions { margin-block-start:1.4rem; }
+.intro .actions, .slide .actions { margin-block-start:1.4rem; }
+.closing .slide-inner { text-align:center; }
+.closing .lead { margin-inline:auto; }
 code { font:.8em ui-monospace,monospace; overflow-wrap:anywhere; color:var(--soft-gold); }
 .visual figure img { display:block; width:100%; height:auto; border:1px solid var(--edge); border-radius:.8rem; }
 .visual figcaption { color:var(--mist); margin-block-start:.45rem; font-size:.9rem; }
-.sample { aspect-ratio:16/9; display:grid; place-content:center; justify-items:center; text-align:center; background:#fcfcfc; color:#12203d; border-radius:1rem; padding:1rem; }
-.sample strong { font-size:clamp(3.5rem,8.5vw,9rem); line-height:1.03; }
-.sample p { font-size:clamp(1rem,2.6vw,2.5rem); }
 .path, .summary { margin:0; padding:0; list-style:none; }
 .path li, .summary li { padding:.75rem 1rem; border-block-end:1px solid var(--edge); color:var(--mist); font-size:clamp(1rem,1.7vw,1.45rem); }
 .path li:first-child,.summary li:first-child { border-block-start:1px solid var(--edge); }
@@ -62,22 +56,15 @@ dialog { color:var(--paper); background:var(--deep); border:1px solid var(--edge
 dialog::backdrop { background:#01040ce8; }
 .dialog-head { display:flex; justify-content:space-between; align-items:center; gap:.75rem; margin-bottom:1rem; }
 .dialog-head h2 { font:400 clamp(1.25rem,3vw,1.85rem)/1.35 var(--display); color:var(--gold); }
-.outline { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:1.15rem; }
-.outline h3 { margin-bottom:.4rem; color:var(--soft-gold); }
 .outline ol { list-style:none; padding:0; margin:0; }
 .outline a { display:block; color:var(--paper); text-decoration:none; border-bottom:1px solid var(--edge); padding:.45rem 0; }
 .outline a:hover,.outline a[aria-current] { color:var(--gold); }
 .outline time { display:block; font-size:.8rem; color:var(--mist); }
-#poster { max-width:min(90rem,calc(100% - 2rem)); padding:.8rem; }
-#poster .dialog-head { margin-bottom:.65rem; }
-#poster img { display:block; width:100%; max-height:73svh; object-fit:contain; }
-#motion-demo { max-width:min(77rem,calc(100% - 2rem)); }
-#motion-demo iframe { display:block; width:100%; height:min(73svh,49rem); border:0; border-radius:.65rem; }
 @media (max-width:760px) {
   .header { gap:.55rem; }
   .header .controls { gap:.32rem; justify-content:flex-end; }
   .header .control { padding-inline:.53rem; }
-  .courses,.slide.has-visual .slide-inner,.outline { grid-template-columns:minmax(0,1fr); }
+  .slide.has-visual .slide-inner { grid-template-columns:minmax(0,1fr); }
   .slide-inner { min-height:50svh; }
   .slide.has-visual .slide-inner { min-height:0; gap:1.35rem; }
   .slide h2,.slide.has-visual h2 { font-size:clamp(1.8rem,7.7vw,3rem); }

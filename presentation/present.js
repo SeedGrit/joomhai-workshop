@@ -4,12 +4,9 @@ const outline = document.querySelector('#outline');
 const previous = document.querySelector('#previous');
 const next = document.querySelector('#next');
 const position = document.querySelector('#position');
-const poster = document.querySelector('#poster');
-const motion = document.querySelector('#motion-demo');
 const fullscreen = document.querySelector('#fullscreen');
 let index = 0;
 let showNotes = false;
-let posterTimer;
 function render() {
   if (location.hash === '#criteria') history.replaceState(history.state, '', '#spec');
   const target = location.hash.slice(1);
@@ -21,7 +18,7 @@ function render() {
     if (note) note.hidden = !showNotes;
   }
   const active = pages[index];
-  position.textContent = active.dataset.position || 'เลือกคาบ';
+  position.textContent = active.dataset.position || 'Programming';
   notesButton.disabled = index === 0;
   previous.disabled = index === 0;
   next.disabled = index === pages.length - 1;
@@ -55,27 +52,6 @@ fullscreen.addEventListener('click', async () => {
   }
 });
 document.addEventListener('fullscreenchange', () => { fullscreen.textContent = document.fullscreenElement ? 'ออกจากเต็มจอ' : 'เต็มจอ'; });
-const posterData = {"a": {"src": "/presentation/poster-festival.webp", "title": "A · เทศกาลครีเอทีฟ", "alt": "จอประกาศผลแบบเทศกาลครีเอทีฟ มะลิได้บัตรของขวัญ"}, "b": {"src": "/presentation/poster-awards.webp", "title": "B · เวทีประกาศรางวัล", "alt": "จอประกาศผลแบบเวทีประกาศรางวัล มะลิได้บัตรของขวัญ"}};
-const posterImage = document.querySelector('#poster-img');
-const posterTitle = document.querySelector('#poster-title');
-for (const button of document.querySelectorAll('[data-poster]')) {
-  button.addEventListener('click', async () => {
-    const detail = posterData[button.dataset.poster];
-    posterImage.src = detail.src;
-    posterImage.alt = detail.alt;
-    posterTitle.textContent = detail.title;
-    try { await posterImage.decode(); } catch { return; }
-    if (poster.open) return;
-    poster.showModal();
-    posterTimer = setTimeout(() => poster.close(), 5000);
-  });
-}
-poster.addEventListener('close', () => clearTimeout(posterTimer));
-const motionFrame = motion.querySelector('iframe');
-document.querySelector('#open-motion').addEventListener('click', () => {
-  if (!motionFrame.hasAttribute('src')) motionFrame.src = '/presentation/motion';
-  motion.showModal();
-});
 document.addEventListener('keydown', event => {
   if (event.altKey || event.metaKey || event.ctrlKey || event.defaultPrevented || document.querySelector('dialog[open]')) return;
   if (event.key === 'ArrowLeft') { event.preventDefault(); go(-1); }
