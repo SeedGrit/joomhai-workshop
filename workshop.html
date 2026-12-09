@@ -22,12 +22,29 @@
   <main class="shell">
     <section class="brief" aria-labelledby="workshop-title">
       <div>
+        <p class="session-time">Programming · <time datetime="2026-12-10T13:00:00+07:00">10 ธ.ค. 2569 · 13:00–14:30 น.</time></p>
         <h1 id="workshop-title">ใครมีสิทธิ์ลุ้น<wbr><span class="next-round">รอบถัดไป</span></h1>
-        <p class="lead">ฝึกทำซอฟต์แวร์กับ AI ให้ครบวงจร ตั้งแต่ตกลงเกณฑ์ แก้โค้ด เขียนเทสต์ รีวิว จนขึ้นเว็บจริง ด้วยฟังก์ชันเดียวของเว็บจับรางวัล</p>
+        <p class="lead">จับคู่แก้บั๊กเว็บจับรางวัลกับ AI แล้วใช้เทสต์เช็กว่ากติกาที่ตกลงกันทำงานจริง</p>
+        <a class="start-link" href="#start">เริ่มที่นี่ <span aria-hidden="true">↓</span></a>
       </div>
       <aside class="bug" aria-labelledby="bug-label">
         <span class="bug-label" id="bug-label">บั๊กของโจทย์</span>
         <p><span>คนที่ได้รางวัลไปแล้ว</span> <span>ยังมีสิทธิ์ลุ้นรอบถัดไป</span></p>
+      </aside>
+    </section>
+
+    <section class="section start" id="start" aria-labelledby="start-title">
+      <div>
+        <h2 id="start-title">ก่อนเข้าคาบ</h2>
+        <ol class="checklist">
+          <li>สมัครหรือเข้าสู่ระบบ GitHub แล้วส่ง <strong>GitHub username</strong> ให้พี่เม่น เพื่อรับคำเชิญเข้าโปรเจกต์</li>
+          <li>เปิด <a href="https://github.com/settings/emails">GitHub Settings → Emails</a> แล้วติ๊ก <strong lang="en">Keep my email addresses private</strong> และ <strong lang="en">Block command line pushes that expose my email</strong></li>
+          <li>เมื่อได้อีเมลเชิญจาก GitHub ให้กด <strong lang="en">Accept invitation</strong></li>
+        </ol>
+      </div>
+      <aside class="no-invite" aria-labelledby="no-invite-title">
+        <h3 id="no-invite-title">ยังไม่ได้รับคำเชิญ?</h3>
+        <p>เริ่มทำโจทย์ได้เลย คัดลอก <a href="/src/eligibility.js">โค้ดตั้งต้น</a> ไปแก้กับ AI แล้ววางใน <a href="/runner">หน้ารันเคส</a> กด <strong>คัดลอกลิงก์แชร์</strong> เพื่อส่งให้เพื่อนลองรัน</p>
       </aside>
     </section>
 
@@ -36,17 +53,29 @@
       <ol class="steps">
         <li><span class="step-number" aria-hidden="true">1</span><div><h3>ตกลงเกณฑ์กับคู่</h3><p>ใครควรมีสิทธิ์ ใครไม่ควร</p></div></li>
         <li><span class="step-number" aria-hidden="true">2</span><div><h3>แก้ฟังก์ชัน <code>eligibleEntries</code></h3><p>แก้ไฟล์ <code>src/eligibility.js</code> ไฟล์เดียว</p></div></li>
-        <li><span class="step-number" aria-hidden="true">3</span><div><h3>รันเคสทดสอบ</h3><p>ให้ผ่านแล้ว push ขึ้นเว็บของทีม</p></div></li>
+        <li><span class="step-number" aria-hidden="true">3</span><div><h3>รันเคสทดสอบ</h3><p>ส่งลิงก์ให้เพื่อนลองรัน พอรีวิวผ่านและรับคำเชิญแล้ว จึง push เข้า branch ของคู่</p></div></li>
       </ol>
     </section>
 
+    <section class="section" aria-labelledby="pair-title">
+      <h2 id="pair-title">เปิดงานของคู่</h2>
+      <p class="pair-hint">ใช้เลขคู่ที่วิทยากรแจ้ง เช่น คู่ 07 ใช้ <code>team-07</code> ถ้ายังไม่มีเลข ทำใน <a href="/runner">หน้ารันเคส</a> ไปก่อนได้</p>
+      <div id="workshop-pair" class="pair-picker" hidden>
+        <label for="workshop-pair-select">เลขคู่</label>
+        <select id="workshop-pair-select">
+          <option value="">เลือกเลขคู่</option>
+        </select>
+        <a id="workshop-pair-branch" hidden>เปิด branch ใน GitHub <span aria-hidden="true">↗</span></a>
+        <a id="workshop-pair-site" hidden>เปิดเว็บของคู่ <span aria-hidden="true">↗</span></a>
+      </div>
+    </section>
+
     <nav class="section" aria-labelledby="pages-title">
-      <h2 id="pages-title">ไปที่หน้า</h2>
+      <h2 id="pages-title">เครื่องมือในคาบ</h2>
       <ul class="pages">
-        <li><a class="page-link page-link-main" href="/draw"><strong>จับรางวัล</strong><span class="link-arrow" aria-hidden="true">→</span><span>กดสุ่มแล้วดูว่าใครยังมีสิทธิ์</span></a></li>
-        <li><a class="page-link" href="/runner"><strong>รันเคสทดสอบ</strong><span class="link-arrow" aria-hidden="true">→</span><span>วางโค้ดที่แก้ แล้วเทียบผลกับโค้ดเดิม</span></a></li>
+        <li><a class="page-link page-link-main" href="/runner"><strong>รันเคสทดสอบ</strong><span class="link-arrow" aria-hidden="true">→</span><span>วางโค้ดที่แก้ แล้วเทียบผลกับโค้ดเดิม</span></a></li>
+        <li><a class="page-link" href="/draw"><strong>ลองจับรางวัล</strong><span class="link-arrow" aria-hidden="true">→</span><span>กดสุ่มแล้วดูว่าใครยังมีสิทธิ์</span></a></li>
         <li><a class="page-link" href="/join"><strong>เข้าร่วมลุ้นรางวัล</strong><span class="link-arrow" aria-hidden="true">→</span><span>พิมพ์ชื่อเล่น แล้วดูผลที่จอหน้าห้อง</span></a></li>
-        <li><a class="page-link" href="/stage"><strong>จอเวที (QR)</strong><span class="link-arrow" aria-hidden="true">→</span><span>สแกน QR และดูรายชื่อที่เข้ามาสด ๆ</span></a></li>
       </ul>
     </nav>
 
@@ -57,10 +86,10 @@
       </div>
       <ul class="files">
         <li data-file="src/eligibility.js"><code>src/eligibility.js</code><span>ไฟล์เดียวที่ต้องแก้</span><a aria-label="เปิดใน GitHub · src/eligibility.js">เปิดใน GitHub ↗</a></li>
-        <li data-file="cases/example.json"><code>cases/example.json</code><span>เคสทดสอบตัวอย่าง เพิ่มเคสของทีมได้ที่นี่</span><a aria-label="เปิดใน GitHub · cases/example.json">เปิดใน GitHub ↗</a></li>
+        <li data-file="cases/example.json"><code>cases/example.json</code><span>เคสทดสอบตัวอย่าง เพิ่มไฟล์เคสของคู่ในโฟลเดอร์นี้</span><a aria-label="เปิดใน GitHub · cases/example.json">เปิดใน GitHub ↗</a></li>
         <li data-file="docs/criteria-template.md"><code>docs/criteria-template.md</code><span>แบบฟอร์มตกลงเกณฑ์</span><a aria-label="เปิดใน GitHub · docs/criteria-template.md">เปิดใน GitHub ↗</a></li>
         <li data-file="docs/prompts" data-kind="directory"><code>docs/prompts/</code><span>Prompt 5 ขั้น ตั้งแต่ตกลงเกณฑ์จนขึ้นเว็บ</span><a aria-label="เปิดใน GitHub · docs/prompts">เปิดใน GitHub ↗</a></li>
-        <li data-file="docs/deploy-guide.md"><code>docs/deploy-guide.md</code><span>วิธี push ขึ้นเว็บของทีม</span><a aria-label="เปิดใน GitHub · docs/deploy-guide.md">เปิดใน GitHub ↗</a></li>
+        <li data-file="docs/deploy-guide.md"><code>docs/deploy-guide.md</code><span>วิธี push ขึ้นเว็บของคู่</span><a aria-label="เปิดใน GitHub · docs/deploy-guide.md">เปิดใน GitHub ↗</a></li>
         <li data-file="README.md" data-kind="repository"><code>README.md</code><span>ภาพรวมและวิธีรันในเครื่อง</span><a aria-label="เปิด repo · README.md">เปิด repo ↗</a></li>
       </ul>
     </section>
@@ -68,7 +97,10 @@
 
   <footer class="site-footer shell">
     <p>จุ่มให้ · YWC21 · Programming</p>
-    <a id="workshop-repository" hidden>GitHub <span aria-hidden="true">↗</span></a>
+    <nav aria-label="ลิงก์ท้ายหน้า">
+      <a href="/stage">จอเวทีสำหรับวิทยากร</a>
+      <a id="workshop-repository" hidden>GitHub <span aria-hidden="true">↗</span></a>
+    </nav>
   </footer>
 </body>
 </html>

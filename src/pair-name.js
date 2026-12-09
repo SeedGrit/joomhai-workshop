@@ -12,6 +12,22 @@ export const PAIR_NAMES = Object.freeze(
   Array.from({ length: 30 }, (_, i) => `team-${String(i + 1).padStart(2, "0")}`),
 );
 
+export function pairSiteUrl(template, team) {
+  if (!isPairName(team) || typeof template !== "string" || !template.includes("{team}")) return null;
+  let url;
+  try {
+    url = new URL(template.trim().replaceAll("{team}", team));
+  } catch {
+    return null;
+  }
+  const host = url.hostname;
+  const loopback = host === "localhost" || host === "127.0.0.1" || host === "[::1]" || host.endsWith(".localhost");
+  const okProtocol = url.protocol === "https:" || (url.protocol === "http:" && loopback);
+  if (!okProtocol || url.username || url.password || url.search || url.hash) return null;
+  url.pathname = url.pathname.replace(/\/+$/, "") + "/";
+  return url.href;
+}
+
 // Worker ของคู่เสิร์ฟที่ team-XX.<subdomain>.workers.dev และไม่มีหน้าเข้าร่วม/จอเวที
 const PAIR_HOST_RE = /^team-\d\d\./;
 

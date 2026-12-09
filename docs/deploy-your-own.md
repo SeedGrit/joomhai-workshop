@@ -28,8 +28,9 @@ npx wrangler@4.171.0 deploy --config wrangler.pair.jsonc --name team-01
 1. **สร้าง API token:** Cloudflare → My Profile หรือ Manage Account → **Account API Tokens** → Create Token
    ใช้แม่แบบ **Edit Cloudflare Workers** จำกัดให้ใช้ได้กับบัญชีนี้บัญชีเดียว
 2. **หา Account ID:** กด Ctrl+K (Cmd+K) ในแดชบอร์ดแล้วพิมพ์ "Copy account ID"
-3. **เก็บเป็น secret ของ fork:** GitHub → fork ของเรา → **Settings** → **Secrets and variables** → **Actions** → New repository secret
-   สร้าง `CLOUDFLARE_API_TOKEN` และ `CLOUDFLARE_ACCOUNT_ID` ห้ามใส่ค่าเหล่านี้ลงไฟล์ใน repo
+3. **ตั้ง environment ของ fork:** GitHub → fork ของเรา → **Settings** → **Environments** → `workshop-pairs`
+   ใน **Deployment branches and tags** ให้เลือก **Selected branches and tags** และเพิ่มเฉพาะ branch `main`
+   ใน **Environment secrets** สร้าง `CLOUDFLARE_API_TOKEN` และ `CLOUDFLARE_ACCOUNT_ID` ห้ามใส่ค่าเหล่านี้ลงไฟล์ใน repo
 4. **เปิด Actions บน fork:** แท็บ **Actions** → กดยอมให้ workflow รัน (fork ปิดไว้ตอนแรก)
 5. **สร้าง branch ชื่อ `team-01`** (workflow ทำงานเฉพาะ `team-01` ถึง `team-30`) แล้ว push
 
@@ -40,7 +41,7 @@ git push -u origin team-01
 
 ดูผลที่แท็บ Actions ทุก push ต่อจากนี้เข้า `team-01` จะรันเทสต์ก่อน ผ่านแล้วจึงขึ้นเว็บ
 
-ถ้า fork นี้มีคนอื่นช่วยด้วย จำไว้ว่าทุกคนที่มีสิทธิ์ write อ่าน secret ได้ผ่านการแก้ workflow ใช้ token ที่จำกัดสิทธิ์ไว้แค่ Workers ของบัญชีนี้
+ถ้า fork นี้มีคนอื่นช่วยด้วย ให้ป้องกัน branch `main` เพื่อจำกัดสิทธิ์แก้ workflow ที่ขึ้นเว็บ และใช้ token ที่จำกัดไว้แค่ Workers ในบัญชีนี้
 
 ## 4. Worker กลาง (จอเวทีและหน้าเข้าร่วม)
 

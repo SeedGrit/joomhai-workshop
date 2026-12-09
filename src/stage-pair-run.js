@@ -5,7 +5,7 @@
 // - ส่งเข้ากล่องปิดเฉพาะฟิลด์ของ Entry/Round (toSandboxInput) ไม่มีกุญแจหรือโทเคน
 // - ผลที่ได้กลับมาเป็นแค่รายการ id ตรวจว่าอยู่ในรายชื่อสดทุกตัว แล้วคืนออบเจกต์ของหน้าเอง
 // - ดึงไฟล์ของคู่เฉพาะชื่อ team-01..team-30 ไม่ส่งคุกกี้ ไม่ส่ง referrer ไม่ใช้แคช จำกัดขนาด
-import { isPairName } from "./pair-name.js";
+import { isPairName, pairSiteUrl } from "./pair-name.js";
 import { prepareCode, buildWorkerSource, outcomesFromJob, sanitizeOutcome, TIMEOUT_MESSAGE } from "./run-cases.js";
 import { ORIGINAL_CODE, codeInUse, setCodeInUse } from "./stage-code.js";
 
@@ -17,7 +17,6 @@ const FETCH_TIMEOUT_MS = 8000;
 const PASTE_HINT = "ลองวางโค้ดในช่องวางโค้ดด้านล่างแทน";
 const NAME_MESSAGE = "ชื่อคู่ต้องเป็น team-01 ถึง team-30";
 const NOT_CONFIGURED = `ยังไม่ได้ตั้งที่อยู่ Worker ของคู่ (PAIR_URL_TEMPLATE) ${PASTE_HINT}`;
-const LOOPBACK = (host) => host === "localhost" || host === "127.0.0.1" || host === "[::1]" || host.endsWith(".localhost");
 
 /**
  * @typedef {import("./stage-code.js").Entry} Entry
@@ -36,18 +35,9 @@ const LOOPBACK = (host) => host === "localhost" || host === "127.0.0.1" || host 
 export function pairCodeUrl(template, team) {
   if (!isPairName(team)) throw new Error(NAME_MESSAGE);
   if (typeof template !== "string" || template.trim() === "") throw new Error(NOT_CONFIGURED);
-  const bad = new Error(`ที่อยู่ Worker ของคู่ที่ตั้งไว้ (PAIR_URL_TEMPLATE) ไม่ถูกรูปแบบ ${PASTE_HINT}`);
-  if (!template.includes("{team}")) throw bad;
-  let url;
-  try {
-    url = new URL(template.trim().replaceAll("{team}", team));
-  } catch {
-    throw bad;
-  }
-  const okProtocol = url.protocol === "https:" || (url.protocol === "http:" && LOOPBACK(url.hostname));
-  if (!okProtocol || url.username || url.password || url.search || url.hash) throw bad;
-  url.pathname = url.pathname.replace(/\/+$/, "") + PAIR_FILE_PATH;
-  return url.href;
+  const site = pairSiteUrl(template, team);
+  if (!site) throw new Error(`ที่อยู่ Worker ของคู่ที่ตั้งไว้ (PAIR_URL_TEMPLATE) ไม่ถูกรูปแบบ ${PASTE_HINT}`);
+  return site.slice(0, -1) + PAIR_FILE_PATH;
 }
 
 async function readCapped(res, max) {

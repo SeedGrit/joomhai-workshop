@@ -156,8 +156,8 @@ test("รันจริง: ตรวจเฉพาะ origin/main..HEAD ไ�
 // ---- workflow ----
 test("workflow: งานเทสต์ checkout ประวัติเต็มแล้วรันตัวตรวจอีเมลก่อน node --test และงาน deploy รอผลงานเทสต์", () => {
   const wf = readFileSync(new URL("../.github/workflows/pair-deploy.yml", import.meta.url), "utf8");
-  const testJob = wf.slice(wf.indexOf("\n  test:\n"), wf.indexOf("\n  deploy:\n"));
-  const deployJob = wf.slice(wf.indexOf("\n  deploy:\n"));
+  const testJob = wf.slice(wf.indexOf("\n  test:\n"));
+  const deployJob = readFileSync(new URL("../.github/workflows/pair-publish.yml", import.meta.url), "utf8");
   assert.ok(testJob.length > 0 && deployJob.length > 0);
   const checkout = testJob.indexOf("uses: actions/checkout@");
   const depth = testJob.search(/^ {10}fetch-depth: 0$/m);
@@ -165,6 +165,6 @@ test("workflow: งานเทสต์ checkout ประวัติเต็
   const tests = testJob.search(/run: node --test$/m);
   assert.ok(checkout >= 0 && depth > checkout && check > depth && tests > check, "ลำดับ: checkout (fetch-depth 0) → ตรวจอีเมล → เทสต์");
   assert.match(testJob, /persist-credentials: false/);
-  assert.match(deployJob, /^ {4}needs: test$/m);
+  assert.match(deployJob, /workflow_run\.conclusion == 'success'/);
   assert.ok(!deployJob.includes("check-commit-emails"), "ตัวตรวจอยู่ในงานเทสต์ที่เดียว");
 });

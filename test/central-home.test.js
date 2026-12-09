@@ -161,19 +161,23 @@ test("หน้าแรก: ถ้อยคำทั้งหมดอยู่
   assert.doesNotMatch(code, /[฀-๿]/);
 });
 
-test("หน้าแรก: การ์ดสี่ใบชี้ /draw /runner /join /stage (ไม่มีกุญแจ) ไม่โหลดจากเน็ต ไม่มีอีเมลหรือเฉลย", () => {
+test("หน้าแรก: เครื่องมือผู้เรียนและลิงก์จอเวทีแยกกัน ไม่มีกุญแจ อีเมล หรือเฉลย", () => {
   const cards = [...HOME.matchAll(/<a class="page-link[^"]*" href="([^"]+)">/g)].map(([, href]) => href);
-  assert.deepEqual(cards, ["/draw", "/runner", "/join", "/stage"]);
+  assert.deepEqual(cards, ["/runner", "/draw", "/join"]);
+  assert.match(HOME.split("<footer")[1], /href="\/stage"/);
+  assert.match(HOME, /href="#start"/);
+  assert.match(HOME, /<section [^>]*id="start"/);
+  assert.match(HOME, /href="https:\/\/github\.com\/settings\/emails"/);
   assert.equal((HOME.match(/page-link-main/g) ?? []).length, 1, "การ์ดทองใบเดียว");
   assert.doesNotMatch(HOME, /#key|key=|HOST_KEY/);
-  assert.doesNotMatch(HOME, /(href|src)=["'](https?:)?\/\//);
+  assert.doesNotMatch(HOME.replace('href="https://github.com/settings/emails"', ""), /(href|src)=["'](https?:)?\/\//);
   assert.doesNotMatch(HOME, /[\w.+-]+@(?:[\w-]+\.)+[A-Za-z]{2,}/);
   assert.doesNotMatch(HOME, /_solution|winnerId|"withdrawn"|"rehearsal"/);
   for (const [, raw] of read("src/workshop-home.css").matchAll(/url\(\s*["']?([^"')]+)["']?\s*\)/g)) {
     assert.doesNotMatch(raw, /^(https?:)?\/\//, raw);
     assert.ok(existsSync(join(root, "src", raw)), `ไม่มีไฟล์ ${raw}`);
   }
-  assert.doesNotMatch(read("src/workshop-files.js"), /fetch\(|import\(|XMLHttpRequest/);
+  assert.deepEqual([...read("src/workshop-files.js").matchAll(/fetch\("([^"]+)"/g)].map(([, href]) => href), ["/api/pair-config"]);
   const head = HOME.split("</head>")[0];
   assert.match(head, /<link rel="icon" type="image\/svg\+xml" href="\/favicon\.svg">/);
   assert.match(head, /<meta name="theme-color" content="#030818">/);

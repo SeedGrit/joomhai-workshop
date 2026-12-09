@@ -1,6 +1,7 @@
 // หน้าแรกเวิร์กชอป (workshop.html): เปิดลิงก์ GitHub จากค่า data-repository ที่เดียว
 // ไฟล์นี้ไม่มีข้อความบนหน้า ถ้อยคำทั้งหมดอยู่ใน workshop.html ส่วนนี้ใส่แค่ href แล้วเลิกซ่อน
 // ค่าว่างหรือรูปแบบไม่ถูก = ไม่ทำอะไร ส่วน "ดูไฟล์ใน GitHub" และลิงก์ท้ายหน้าซ่อนอยู่แล้วใน HTML (ไม่มี JS ก็ซ่อน)
+import { isPairName, PAIR_NAMES, pairSiteUrl } from "./pair-name.js";
 
 // รับเฉพาะ https://github.com/<owner>/<repo> (มี / ท้ายได้หนึ่งตัว) คืน URL ที่ตัด / ท้ายแล้ว หรือ null
 // owner: ตัวอักษร ตัวเลข ขีด ไม่ขึ้นต้นด้วยขีด ยาวไม่เกิน 39 · repo: ตัวอักษร ตัวเลข . _ - ไม่ใช่ "." หรือ ".."
@@ -36,4 +37,42 @@ export function showRepositoryLinks(doc) {
   return true;
 }
 
-if (typeof document !== "undefined") showRepositoryLinks(document);
+function setLink(link, url) {
+  link.hidden = !url;
+  if (url) link.href = url;
+  else link.removeAttribute("href");
+}
+
+async function showPairPicker(doc) {
+  const picker = doc.querySelector("#workshop-pair");
+  const select = doc.querySelector("#workshop-pair-select");
+  const branch = doc.querySelector("#workshop-pair-branch");
+  const site = doc.querySelector("#workshop-pair-site");
+  const repository = repositoryUrl(doc.querySelector("#workshop-files")?.dataset.repository);
+  let template = null;
+
+  function update() {
+    const team = select.value;
+    setLink(branch, repository && isPairName(team) ? `${repository}/tree/${team}` : null);
+    setLink(site, pairSiteUrl(template, team));
+  }
+
+  select.append(...PAIR_NAMES.map((team) => new Option(team, team)));
+  select.addEventListener("change", update);
+  update();
+  picker.hidden = !repository;
+  try {
+    const response = await fetch("/api/pair-config", { signal: AbortSignal.timeout(4000) });
+    if (!response.ok) return;
+    template = (await response.json()).pairUrlTemplate;
+    if (pairSiteUrl(template, PAIR_NAMES[0])) picker.hidden = false;
+    update();
+  } catch {
+    // Keep GitHub links available if site configuration is unavailable.
+  }
+}
+
+if (typeof document !== "undefined") {
+  showRepositoryLinks(document);
+  showPairPicker(document);
+}

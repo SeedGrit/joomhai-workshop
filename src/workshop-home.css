@@ -60,6 +60,7 @@
   text-underline-offset: .25em;
 }
 .workshop-home .presentation-link:hover { color: var(--paper); }
+.workshop-home .session-time { margin-block-end: .45rem; color: var(--gold-soft); font-weight: 600; }
 
 .workshop-home .brief {
   display: grid;
@@ -81,6 +82,20 @@
   color: var(--paper);
   font-size: clamp(1.0625rem, 1.45vw, 1.375rem);
 }
+.workshop-home .start-link {
+  display: inline-flex;
+  align-items: center;
+  gap: .6rem;
+  min-height: 44px;
+  margin-block-start: 1.15rem;
+  padding: .45rem .95rem;
+  border-radius: .55rem;
+  background: var(--gold);
+  color: var(--on-gold);
+  text-decoration: none;
+  font-weight: 700;
+}
+.workshop-home .start-link:hover { background: var(--gold-soft); }
 .workshop-home .bug {
   padding: clamp(1rem, 2.3vw, 1.75rem);
   border: 1px solid var(--hairline);
@@ -94,6 +109,36 @@
 
 .workshop-home .section + .section { margin-block-start: clamp(1.75rem, 3.2vw, 3rem); }
 .workshop-home .section h2 { color: var(--gold-soft); font-size: clamp(1.25rem, 1.9vw, 1.7rem); font-weight: 700; }
+.workshop-home .start {
+  display: grid;
+  grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
+  align-items: start;
+  gap: clamp(1.15rem, 3vw, 2.5rem);
+  scroll-margin-top: 1rem;
+  padding: clamp(1rem, 2.5vw, 1.7rem);
+  border: 1px solid var(--panel-edge);
+  border-radius: 14px;
+  background: var(--deep);
+}
+.workshop-home .checklist { list-style: decimal; padding-inline-start: 1.4rem; margin-block-start: .65rem; }
+.workshop-home .checklist li + li { margin-block-start: .48rem; }
+.workshop-home .checklist li::marker { color: var(--gold); font-weight: 700; }
+.workshop-home :is(.start, .pair-hint, .pair-picker) a { color: var(--gold-soft); text-underline-offset: .22em; }
+.workshop-home :is(.start, .pair-hint, .pair-picker) a:hover { color: var(--paper); }
+.workshop-home .no-invite { padding-inline-start: clamp(1rem, 2.5vw, 1.6rem); border-inline-start: 1px solid var(--panel-edge); }
+.workshop-home .no-invite h3 { color: var(--gold-soft); font-size: 1.125rem; }
+.workshop-home .no-invite p, .workshop-home .pair-hint { margin-block-start: .3rem; color: var(--mist); }
+.workshop-home .pair-picker { display: flex; align-items: center; flex-wrap: wrap; gap: .35rem .8rem; margin-block-start: .65rem; }
+.workshop-home .pair-picker select {
+  min-height: 44px;
+  padding: .4rem .65rem;
+  border: 1px solid var(--control-edge);
+  border-radius: .55rem;
+  background: var(--soft);
+  color: var(--paper);
+  font: inherit;
+}
+.workshop-home .pair-picker a { display: inline-flex; align-items: center; gap: .35rem; min-height: 44px; font-weight: 700; }
 .workshop-home .steps {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -163,11 +208,14 @@
 .workshop-home .files a, .workshop-home .site-footer a:not([hidden]) { display: inline-flex; align-items: center; gap: .3em; min-height: 44px; color: var(--gold-soft); font-weight: 700; text-underline-offset: .2em; }
 .workshop-home .files a:hover, .workshop-home .site-footer a:hover { color: var(--paper); }
 .workshop-home .site-footer { margin-block-start: 2.75rem; padding-block: 1rem 1.5rem; border-top: 1px solid var(--hairline); color: var(--mist); }
+.workshop-home .site-footer nav { display: flex; flex-wrap: wrap; gap: .25rem 1rem; }
 
 @media (max-width: 760px) {
   .workshop-home .brief { grid-template-columns: minmax(0, 1fr); padding-block: 1.55rem; }
   .workshop-home .brief h1 { text-wrap: wrap; }
   .workshop-home .bug p { max-width: none; }
+  .workshop-home .start { grid-template-columns: minmax(0, 1fr); }
+  .workshop-home .no-invite { padding: .95rem 0 0; border-inline-start: 0; border-top: 1px solid var(--panel-edge); }
   .workshop-home .steps { display: block; }
   .workshop-home .steps li + li { border-inline-start: 0; border-top: 1px solid var(--panel-edge); }
   .workshop-home .files li { grid-template-columns: minmax(0, 1fr); padding: .6rem .8rem; }

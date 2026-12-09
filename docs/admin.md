@@ -40,7 +40,7 @@
    ส่งลิงก์ให้วิทยากรคนเดียวทางช่องส่วนตัว ไม่ใส่ในสไลด์หรือแชตของห้อง กุญแจอยู่หลัง `#` จึงไม่ถูกส่งไปเซิร์ฟเวอร์ และจอลบออกจากแถบที่อยู่หลังเปิด
    **เปิดจอเวทีแท็บเดียวบนเครื่องเดียว** สองแท็บที่ใช้ลิงก์วิทยากรพร้อมกันกดสุ่มแล้วบันทึกรอบซ้อนกันได้ ถ้าลิงก์หลุด เปลี่ยนกุญแจด้วย `secret put HOST_KEY` อีกครั้ง ลิงก์เก่าใช้ไม่ได้ทันที
 
-5. **GitHub:** ตั้ง secret `CLOUDFLARE_API_TOKEN` และ `CLOUDFLARE_ACCOUNT_ID` ของ repo และป้องกัน `main` กับ `solution` (ตาราง "สิ่งที่ต้องมี") ต้องทำก่อนขั้นถัดไป
+5. **GitHub:** ป้องกัน `main` กับ `solution` แล้วสร้าง environment `workshop-pairs` จำกัดให้ใช้ได้จาก branch `main` เท่านั้น ก่อนตั้งสอง secret ของ Cloudflare ใน environment นี้ (ตาราง "สิ่งที่ต้องมี")
 
 6. **สร้าง branch และ Worker ของคู่ทั้ง 30 ชุด:** `node tools/setup-pairs.mjs --dry-run` แล้ว `node tools/setup-pairs.mjs` (หัวข้อ "สคริปต์")
    ตรวจ: `https://team-01.<subdomain>.workers.dev/` เปิดได้ และ `curl -sI https://team-01.<subdomain>.workers.dev/src/eligibility.js` มี `access-control-allow-origin: *`
@@ -61,12 +61,12 @@
 
 ### ทำงานอย่างไร
 
-- push เข้า branch `team-01`…`team-30` → [`.github/workflows/pair-deploy.yml`](../.github/workflows/pair-deploy.yml)
+- push เข้า branch `team-01`…`team-30` → [`pair-test`](../.github/workflows/pair-deploy.yml)
   1. งาน `test` (ไม่มี secret): checkout ด้วย `fetch-depth: 0` แล้ว `node tools/check-commit-emails.mjs` ตรวจว่าทุก commit ใน `origin/main..HEAD`
      มีอีเมลผู้เขียนและ committer ลงท้าย `@users.noreply.github.com` (committer web-flow ของ GitHub ที่ commit บนหน้าเว็บใช้ได้) ไม่ผ่านแล้วหยุดก่อน `node --test`
      log บอกแค่ SHA สั้นกับช่องที่ตก ไม่พิมพ์อีเมล commit บน `main` เป็นของบัญชีกลางจึงไม่ถูกตรวจ
-  2. งาน `deploy` (`needs: test`): `node tools/pair-deploy.mjs deploy "$BRANCH"` ตรวจชื่อ branch ให้เป็น `team-01`..`team-30` ตรงตัว,
-     สร้าง `.pair-site/` จากรายการไฟล์ที่อนุญาต (`index.html`, `runner.html`, `404.html`, `favicon.svg`, `src/**`, `cases/*.json` และ `_headers`),
+  2. เมื่อเทสต์ผ่าน [`pair-deploy`](../.github/workflows/pair-publish.yml) รันจาก `main` ตรวจชื่อคู่ หัว branch และตรวจว่า workflow เครื่องมือ เทสต์ของระบบ และ config ไม่ถูกแก้ใน branch ของคู่
+     จากนั้นอ่านไฟล์ของคู่เพื่อสร้าง `.pair-site/` ด้วยเครื่องมือจาก `main` (`index.html`, `runner.html`, `404.html`, `favicon.svg`, ไฟล์ที่อนุญาตใน `src/`, `cases/*.json` และ `_headers`),
      แล้วรัน `npx --yes wrangler@4.171.0 deploy --config wrangler.pair.jsonc --name team-NN`
 - Worker ของคู่เป็นไฟล์นิ่งล้วน ไม่มีโค้ดฝั่งเซิร์ฟเวอร์ ไม่มี docs, test, tools, `_solution`, ไฟล์ซ่อน, หน้าเข้าร่วม หรือจอเวที
   พาธที่ไม่มีไฟล์ได้หน้า `404.html` พร้อม HTTP 404 (`assets.not_found_handling: "404-page"` ใน `wrangler.pair.jsonc` เหมือน Worker กลาง)
@@ -76,19 +76,13 @@
 
 ### ความเสี่ยงที่ยอมรับ
 
-ผู้เรียนเป็น collaborator สิทธิ์ write จึงแก้ workflow หรือ `tools/pair-deploy.mjs` บน branch ของตัวเองแล้วอ่าน secret ได้
-GitHub ระบุไว้ตรง ๆ ว่าคนที่มีสิทธิ์ write อ่าน secret ทุกตัวของ repo ได้ ตัวตรวจชื่อกันความผิดพลาดและการต่อสตริงเข้า shell ไม่ได้กันคนตั้งใจ
-ดังนั้น token ต้องเป็นของบัญชี Cloudflare ฟรีที่สมัครใหม่สำหรับเวิร์กชอปและไม่มีอะไรอื่น และต้องลบ token เมื่อจบค่าย
-ผู้เรียนแก้ branch ของคู่อื่นได้เช่นกัน อาศัยกติกาในห้อง
+เก็บ token ไว้ใน environment ที่อนุญาตเฉพาะ `main` ใช้ token ของบัญชี Cloudflare สำหรับเวิร์กชอปและลบเมื่อจบค่าย
+ผู้เรียนที่มีสิทธิ์ write ยังแก้ branch ของคู่อื่นได้ อาศัยกติกาในห้อง
 
-ตัวตรวจอีเมลใน commit ก็เหมือนกัน: ผู้เรียนแก้ workflow หรือ `tools/check-commit-emails.mjs` บน branch ของตัวเองได้ ด่านนี้จึงกันความพลาด ไม่กันความตั้งใจ
-และมันรันหลัง push อีเมลที่ตกจึงขึ้น GitHub ไปแล้ว ด่านแรกคือผู้เรียนติ๊ก **Block command line pushes that expose my email** และตรวจเองก่อน push ตาม [`deploy-guide.md`](deploy-guide.md)
+ตัวตรวจอีเมลใน commit รันหลัง push อีเมลที่ตกจึงขึ้น GitHub ไปแล้ว ด่านแรกคือผู้เรียนติ๊ก **Block command line pushes that expose my email** และตรวจเองก่อน push ตาม [`deploy-guide.md`](deploy-guide.md)
 ถ้าคู่ไหนแดงที่ขั้นนี้ ให้คู่นั้นแก้แล้ว `git push --force-with-lease` commit เดิมยังเปิดได้จาก SHA ถ้าต้องลบให้หมดต้องขอ GitHub Support
 
-ทุกไฟล์บน branch ของคู่อยู่ในมือผู้เรียน ไม่ใช่แค่ workflow:
-
-- `wrangler.pair.jsonc`: ใส่ `main` ได้ แล้ว Worker ของคู่จะรันโค้ดฝั่งเซิร์ฟเวอร์บนบัญชีเวิร์กชอป (ขัดกับ "โค้ดผู้เรียนรันในเบราว์เซอร์เท่านั้น") หรือชี้ `assets.directory` ไปที่อื่นเพื่อเสิร์ฟทั้ง repo
-- `test/` และ `cases/`: ลบหรือแก้เทสต์ได้ ด่าน "เทสต์ไม่ผ่านไม่ขึ้นเว็บ" จึงกันความพลาดของคนตั้งใจดีเท่านั้น
+- `cases/`: คู่เขียนและแก้เคสเองได้ ผลเทสต์ขึ้นอยู่กับคุณภาพเคสที่เขียนและการตรวจของคู่ข้าง ๆ
 - `index.html`, `runner.html`, `404.html`, `src/**`: เนื้อหาอะไรก็ได้ขึ้นที่ `team-NN.<subdomain>.workers.dev` ของบัญชีเวิร์กชอป ถ้ามีคนเอาไปทำหน้าหลอกหรือของผิดกติกา บัญชีอาจถูก Cloudflare ระงับ ให้ลบ Worker ตัวนั้นด้วย `npx wrangler@4.171.0 delete --config wrangler.pair.jsonc --name team-NN`
 - `cases/*.json` ถูกเสิร์ฟสาธารณะโดยตั้งใจ (หน้ารันเคสโหลด `cases/example.json`) repo เป็น public อยู่แล้ว เคสต้องใช้รายชื่อสมมติเท่านั้น
 - `_headers`, `_redirects` หรือไฟล์ที่ขึ้นต้นด้วย `.` หรือ `_` บน branch ไม่ถูกคัดลอก `_headers` ถูกเขียนใหม่ทุกครั้ง symlink ถูกข้าม ไฟล์ใหญ่เกินเพดาน Cloudflare (25 MiB ต่อไฟล์) ทำให้ deploy ล้มเท่านั้น
@@ -101,7 +95,8 @@ GitHub ระบุไว้ตรง ๆ ว่าคนที่มีสิ�
 | บัญชี Cloudflare ฟรีของเวิร์กชอป | เจ้าของสมัคร | แผนฟรีมีเพดาน 100 Worker ต่อบัญชี เราใช้ 31 (30 คู่ + Worker กลาง) |
 | subdomain `workers.dev` | แดชบอร์ด Workers & Pages | URL ของคู่คือ `team-NN.<subdomain>.workers.dev` ไม่เขียน subdomain จริงลง repo |
 | API token | Account API Tokens → แม่แบบ **Edit Cloudflare Workers** จำกัดบัญชีเวิร์กชอปบัญชีเดียว | |
-| secret `CLOUDFLARE_API_TOKEN` | repo → Settings → Secrets and variables → Actions | ค่า token |
+| environment `workshop-pairs` | repo → Settings → Environments | Deployment branches and tags → Selected branches and tags → เพิ่ม branch `main` |
+| secret `CLOUDFLARE_API_TOKEN` | Environment secrets ของ `workshop-pairs` | ค่า token |
 | secret `CLOUDFLARE_ACCOUNT_ID` | ที่เดียวกัน | Ctrl/Cmd+K ในแดชบอร์ด → "Copy account ID" |
 | ป้องกัน `main` และ `solution` | Settings → Branches/Rulesets | ห้าม push ตรง (ADR 0003) |
 | เชิญผู้เรียน | Settings → Collaborators สิทธิ์ write | GitHub จำกัด 50 คำเชิญต่อ repo ต่อ 24 ชั่วโมง เชิญก่อนวันคาบอย่างน้อยหนึ่งวัน |
@@ -152,7 +147,7 @@ read -rs CLOUDFLARE_API_TOKEN && export CLOUDFLARE_API_TOKEN     # วาง tok
 read -rs CLOUDFLARE_ACCOUNT_ID && export CLOUDFLARE_ACCOUNT_ID
 ```
 
-**สร้าง branch และ Worker เริ่มต้น** (ก่อนวันคาบ หลังเจ้าของสั่ง และหลังตั้ง secret ทั้งสองตัวใน GitHub แล้ว เพราะการสร้าง branch ทำให้ workflow รัน):
+**สร้าง branch และ Worker เริ่มต้น** (ก่อนวันคาบ หลังเจ้าของสั่ง และหลังตั้ง environment ใน GitHub แล้ว เพราะการสร้าง branch ทำให้ workflow รัน):
 
 ```sh
 git switch main && git pull
@@ -186,7 +181,7 @@ node tools/delete-pairs.mjs          # หลังตั้งตัวแป�
 3. `node tools/delete-pairs.mjs` ลบ Worker ของคู่
 4. จอเวที: กด "ล้างทั้งห้อง" (ไม่ต้องรอ 24 ชั่วโมง) ถ้าเจ้าของไม่ใช้ Worker กลางต่อ ลบด้วย `npx --yes wrangler@4.171.0 delete` จาก checkout ของ `main` (ใช้ `wrangler.jsonc` ลบทั้ง Worker กลางและห้อง) ทำก่อนลบ token
 5. Cloudflare: ลบ API token (และบัญชีเวิร์กชอปถ้าไม่ใช้แล้ว)
-6. GitHub: ลบ secret `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`
+6. GitHub: ลบ secret `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` จาก environment `workshop-pairs`
 7. ลบหรือเก็บ branch `team-NN` ตามที่เจ้าของตัดสิน (สคริปต์ไม่ลบ branch)
 8. ถ้าไม่ได้ลบ Worker กลาง รายชื่อสดที่เหลือลบตามกติกาของ Worker กลาง
 

@@ -356,6 +356,7 @@ test("คำสั่ง deploy ของ CI: ชื่อ branch ไม่ผ�
 
 // ---- workflow (อ่านไฟล์ตรง ๆ ไม่ใช้ตัวอ่าน YAML เพราะ repo ไม่มี dependency) ----
 const workflow = readFileSync(new URL("../.github/workflows/pair-deploy.yml", import.meta.url), "utf8");
+const publishWorkflow = readFileSync(new URL("../.github/workflows/pair-publish.yml", import.meta.url), "utf8");
 const wfLines = workflow.split("\n");
 
 // ตัดบล็อกของคีย์ที่ระดับเยื้อง indent ออกมาเป็นข้อความ
@@ -372,7 +373,7 @@ function block(lines, key, indent) {
 }
 const jobs = block(wfLines, "jobs", 0);
 const testJob = block(jobs, "test", 2).join("\n");
-const deployJob = block(jobs, "deploy", 2).join("\n");
+const deployJob = block(block(publishWorkflow.split("\n"), "jobs", 0), "deploy", 2).join("\n");
 
 // แปลง glob ของ GitHub (ใช้แค่ตัวอักษรตรงตัวกับ [...]) เป็น regex
 // "-" นอกวงเล็บเป็นตัวอักษรตรงตัวใน regex อยู่แล้ว จึงหนีแค่ "."
@@ -390,20 +391,23 @@ test("workflow: ทำงานเฉพาะ push เข้า branch รู�
 });
 
 test("workflow: งาน deploy ต้องพึ่งงานเทสต์ และงานเทสต์ไม่มี secret", () => {
-  assert.match(deployJob, /^ {4}needs: test$/m);
-  assert.ok(!/secrets\./.test(testJob), "งานเทสต์ห้ามแตะ secrets");
+  assert.match(publishWorkflow, /workflow_run:\n\s+workflows: \[pair-test\]\n\s+types: \[completed\]/);
+  assert.match(deployJob, /workflow_run\.conclusion == 'success'/);
+  assert.match(deployJob, /head_repository\.full_name == github\.repository/);
+  assert.match(deployJob, /environment: workshop-pairs/);
+  assert.doesNotMatch(workflow, /secrets\./);
   assert.match(testJob, /run: node --test/);
   assert.match(deployJob, /CLOUDFLARE_API_TOKEN: \$\{\{ secrets\.CLOUDFLARE_API_TOKEN \}\}/);
   assert.match(deployJob, /CLOUDFLARE_ACCOUNT_ID: \$\{\{ secrets\.CLOUDFLARE_ACCOUNT_ID \}\}/);
   // secret อยู่ในงาน deploy เท่านั้น
-  assert.equal((workflow.match(/secrets\./g) || []).length, 2);
+  assert.equal((publishWorkflow.match(/secrets\./g) || []).length, 2);
 });
 
 test("workflow: ชื่อ branch เข้า shell ผ่าน env และตัวตรวจเท่านั้น สิทธิ์น้อยที่สุด action ปัก SHA", () => {
   // ไม่มี ${{ }} ในบรรทัด run: หรือในสคริปต์หลายบรรทัดใต้ run
   let inRun = false;
   let runIndent = 0;
-  for (const l of wfLines) {
+  for (const l of [...wfLines, ...publishWorkflow.split("\n")]) {
     const ind = l.length - l.trimStart().length;
     if (inRun && l.trim() !== "" && ind <= runIndent) inRun = false;
     const m = l.match(/^(\s*)(- )?run:(.*)$/);
@@ -415,14 +419,15 @@ test("workflow: ชื่อ branch เข้า shell ผ่าน env แล�
     }
     if (inRun) assert.ok(!l.includes("${{"), `ห้ามใส่ expression ในสคริปต์: ${l}`);
   }
-  assert.match(deployJob, /BRANCH: \$\{\{ github\.ref_name \}\}/);
-  assert.match(deployJob, /run: node tools\/pair-deploy\.mjs deploy "\$BRANCH"/);
+  assert.match(deployJob, /PAIR_BRANCH: \$\{\{ github\.event\.workflow_run\.head_branch \}\}/);
+  assert.match(deployJob, /git diff --quiet "HEAD\.\.\.\$PAIR_SHA" -- \.github tools test package\.json wrangler\.pair\.jsonc/);
+  assert.match(deployJob, /buildPairSite\(\{ root: join\(process\.env\.RUNNER_TEMP, "pair-source"\), out: "\.pair-site" \}\)/);
+  assert.match(deployJob, /run: npx --yes wrangler@[\d.]+ deploy --config wrangler\.pair\.jsonc --name "\$PAIR_BRANCH"/);
   assert.match(workflow, /^permissions: \{\}$/m);
-  for (const job of [testJob, deployJob]) {
-    assert.match(job, /permissions:\n\s+contents: read/);
-    assert.match(job, /persist-credentials: false/);
-  }
-  const uses = wfLines.filter((l) => /^\s+(- )?uses:/.test(l));
+  assert.match(testJob, /permissions:\n\s+contents: read/);
+  assert.match(publishWorkflow, /^permissions:\n\s+contents: read$/m);
+  for (const job of [testJob, deployJob]) assert.match(job, /persist-credentials: false/);
+  const uses = [...wfLines, ...publishWorkflow.split("\n")].filter((l) => /^\s+(- )?uses:/.test(l));
   assert.ok(uses.length >= 4);
   for (const l of uses) assert.match(l, /uses: [\w-]+\/[\w-]+@[0-9a-f]{40} # v\d/, `ต้องปัก SHA: ${l}`);
 });

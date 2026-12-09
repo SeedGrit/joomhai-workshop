@@ -1,0 +1,65 @@
+# GitHub รัน workflow นี้จาก main เมื่อ pair-test ของคู่ผ่าน
+# อ่านไฟล์นิ่งของคู่ เครื่องมือ deploy และ config มาจาก main
+name: pair-deploy
+run-name: ขึ้นเว็บ ${{ github.event.workflow_run.head_branch }}
+
+on:
+  workflow_run:
+    workflows: [pair-test]
+    types: [completed]
+    branches: ['team-[0-3][0-9]']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pair-deploy-${{ github.event.workflow_run.head_branch }}
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: workshop-pairs
+    env:
+      PAIR_BRANCH: ${{ github.event.workflow_run.head_branch }}
+      PAIR_SHA: ${{ github.event.workflow_run.head_sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          package-manager-cache: false
+      - name: ตรวจ commit และเตรียมไฟล์เว็บ
+        id: prepare
+        run: |
+          [[ "$PAIR_BRANCH" =~ ^team-(0[1-9]|[12][0-9]|30)$ ]]
+          [[ "$PAIR_SHA" =~ ^[a-f0-9]{40}$ ]]
+          if [[ "$(git rev-parse "refs/remotes/origin/$PAIR_BRANCH")" != "$PAIR_SHA" ]]; then
+            echo "ข้าม commit เก่า"
+            exit 0
+          fi
+          if ! git diff --quiet "HEAD...$PAIR_SHA" -- .github tools test package.json wrangler.pair.jsonc; then
+            echo "Branch ของคู่มีการแก้ workflow เครื่องมือ เทสต์ของระบบ หรือ config"
+            exit 1
+          fi
+          git worktree add --detach "$RUNNER_TEMP/pair-source" "$PAIR_SHA"
+          node --input-type=module <<'JS'
+          import { buildPairSite } from "./tools/pair-deploy.mjs";
+          import { join } from "node:path";
+          buildPairSite({ root: join(process.env.RUNNER_TEMP, "pair-source"), out: ".pair-site" });
+          JS
+          echo "ready=true" >> "$GITHUB_OUTPUT"
+      - name: ขึ้นเว็บของคู่
+        if: steps.prepare.outputs.ready == 'true'
+        run: npx --yes wrangler@4.171.0 deploy --config wrangler.pair.jsonc --name "$PAIR_BRANCH"
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
