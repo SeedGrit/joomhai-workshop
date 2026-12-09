@@ -90,15 +90,3 @@ for (const button of document.querySelectorAll('[data-material]')) {
     materials.showModal();
   });
 }
-
-const joinLink = document.querySelector("#join-link");
-const joinQr = document.querySelector("#join-qr");
-if (joinLink && joinQr) {
-  joinLink.textContent = joinLink.href.replace(/^https?:\/\//, "");
-  import("../src/qr.js").then(({ qrMatrix, qrSvgPath }) => {
-    const { d, viewSize } = qrSvgPath(qrMatrix(joinLink.href));
-    joinQr.setAttribute("viewBox", `0 0 ${viewSize} ${viewSize}`);
-    joinQr.querySelector("path").setAttribute("d", d);
-    joinQr.removeAttribute("hidden");
-  }).catch(error => console.warn("Unable to render the join QR code", error));
-}
