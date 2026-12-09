@@ -32,6 +32,15 @@ test("validateCases: รับเคสที่ถูกต้อง ทั้�
   assert.equal(validateCases([baseCase]).ok, true);
 });
 
+test("validateCases: เคสใหม่ละประเภทได้ และยังอ่านประวัติจากเคสเก่าได้", () => {
+  const previousDraw = { roundNo: 1, winnerId: "P001" };
+  const legacyDraw = { roundNo: 2, kind: "rehearsal", winnerId: "P002" };
+  const result = validateCases([{ ...baseCase, history: [previousDraw, legacyDraw] }]);
+  assert.ok(result.ok);
+  assert.deepEqual(result.cases[0].history, [{ ...previousDraw, kind: "real" }, legacyDraw]);
+  assert.ok(!Object.hasOwn(previousDraw, "kind"));
+});
+
 test("validateCases: JSON พัง / ไม่ใช่อาร์เรย์ / ว่าง", () => {
   assert.match(validateCases("[{").errors[0], /JSON อ่านไม่ได้/);
   assert.match(validateCases("{}").errors[0], /อาร์เรย์/);
