@@ -231,7 +231,6 @@
 .stage-show[hidden] { display: none; }
 .stage-intro { grid-area: 1 / 1; align-self: end; }
 .workshop { margin: 0 0 6px; color: var(--gold-soft); font-weight: 500; font-size: max(16px, calc(var(--u) * 1.75)); }
-.workshop span { margin-left: 0.4em; color: var(--mist); font-size: 0.75em; }
 .stage-intro h1 { margin: 0; color: var(--gold); font-size: max(28px, calc(var(--u) * 3.625)); line-height: 1.27; }
 .stage-page .stage-count { margin: 10px 0 0; font-size: max(16px, calc(var(--u) * 1.55)); font-weight: 400; color: var(--mist); }
 .stage-count strong { color: var(--gold-soft); font-weight: 700; font-variant-numeric: tabular-nums; }
@@ -483,7 +482,6 @@
   to { opacity: 1; transform: none; }
 }
 .draw-kicker { margin: 0 0 6px; color: var(--gold-soft); font-weight: 500; font-size: max(15px, calc(var(--u) * 1.75)); }
-.draw-kicker span { margin-left: 0.4em; color: var(--mist); font-size: 0.75em; }
 .stage-page .winner .draw-title {
   margin: 0; color: var(--gold); font: 400 max(24px, calc(var(--u) * 3.3))/1.35 var(--display);
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;

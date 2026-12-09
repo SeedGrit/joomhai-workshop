@@ -139,9 +139,7 @@ export async function playRun(box, { entries, eligible, winner, winners = [winne
 
   const title = el("h2", "draw-title", `กำลังสุ่มรอบ ${roundNo}`);
   const intro = el("div", "draw-intro");
-  const kicker = el("p", "draw-kicker", "เวิร์กชอปจุ่มให้ ");
-  kicker.append(el("span", "", "Joomhai"));
-  kicker.lastChild.lang = "en";
+  const kicker = el("p", "draw-kicker", "เวิร์กชอปจุ่มให้");
   intro.append(kicker, title);
   const list = el("ul", "draw-names");
   list.style.setProperty("--cols", String(cols));
