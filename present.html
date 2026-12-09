@@ -53,7 +53,7 @@
       <aside class="notes" hidden><strong>โน้ตผู้สอน</strong>ให้แต่ละคู่เปิดเว็บตามเลขสองหลักของตัวเอง เช่น คู่ 03 ใช้ team-03 เปิดแล้วจะเห็นข้อมูลตัวอย่างทันที ชวนมองสามส่วนจากซ้ายไปขวา ได้แก่ รายชื่อทั้งหมด ประวัติ และคนที่ยังมีสิทธิ์ ลองหาภูมิ P002 กับบอส P003 ในสองคอลัมน์ท้าย แล้วถามว่าทำไมจึงยังมีชื่ออยู่</aside>
     </section>
 <section id="spec" data-position="Programming · 3 / 11" class="slide" aria-labelledby="title-spec" hidden>
-      <div class="slide-inner"><div><p class="kicker">Programming · 13:12–13:27</p><h2 id="title-spec">ตกลงก่อนว่าใครควรมีสิทธิ์ลุ้น</h2><p class="lead">คัดลอกพรอมต์ไปใส่ในแชต AI ช่วยกันตอบคำถามเป็นชุด แล้วบันทึกกติกาที่ตกลงกันเป็นสเปกของคู่ใน <code>SPEC.md</code></p><div class="actions"><button class="action" type="button" data-material="spec">พรอมต์เขียนสเปก</button></div></div></div>
+      <div class="slide-inner"><div><p class="kicker">Programming · 13:12–13:27</p><h2 id="title-spec">ตกลงก่อนว่าใครควรมีสิทธิ์ลุ้น</h2><p class="lead">กติกาตั้งต้นคือมีผู้ได้รางวัลรอบละ 1 คน ใช้พรอมต์ช่วยกันตกลงกติกาที่เหลือ แล้วบันทึกเป็น <code>SPEC.md</code> ฉบับ 1</p><div class="actions"><button class="action" type="button" data-material="spec">พรอมต์เขียนสเปก</button></div></div></div>
       <aside class="notes" hidden><strong>โน้ตผู้สอน</strong>ให้ AI ถามทีละชุด ชุดละไม่เกิน 5 ข้อ ชวนทั้งคู่คุยแล้วส่งคำตอบตามเลขข้อในข้อความเดียว ถ้าตอบเองไม่ได้ให้ยกมือถามผม ภายใน 13:27 ทั้งคู่ควรมีสเปกฉบับเดียวกันที่ตรวจได้ นี่คือสเปก (spec) ของสิ่งที่เรากำลังจะทำ</aside>
     </section>
 <section id="split" data-position="Programming · 4 / 11" class="slide has-visual" aria-labelledby="title-split" hidden>
@@ -66,11 +66,11 @@
     </section>
 <section id="new-rule" data-position="Programming · 6 / 11" class="slide" aria-labelledby="title-new-rule" hidden>
       <div class="slide-inner"><div><p class="kicker">Programming · 13:50–13:53</p><h2 id="title-new-rule">ถ้ารอบ 1 มีผู้ได้รางวัลสองคน?</h2><p class="lead">รอบ 2 ทั้งคู่ต้องหมดสิทธิ์ลุ้นรางวัลแล้ว</p></div></div>
-      <aside class="notes" hidden><strong>โน้ตผู้สอน</strong>ถามว่าเคสเดิมเคยลองให้มีผู้ได้รางวัลพร้อมกันไหม ถ้าโค้ดเช็กแค่คนแรก บอสยังจะอยู่ในรายชื่อหรือเปล่า ตอนเขียนเคสให้เก็บผู้ได้รางวัลคนละรายการ แล้วใช้เลขรอบ <code>roundNo</code> เดียวกัน</aside>
+      <aside class="notes" hidden><strong>โน้ตผู้สอน</strong>ประกาศกติกาใหม่ จากรอบละ 1 คน เป็นรอบเดียวมีผู้ได้รางวัลหลายคนได้ ให้ทุกคู่กลับไปแก้ข้อนี้ในสเปกฉบับ 1 ตอนเขียนเคสให้เก็บผู้ได้รางวัลคนละรายการ แล้วใช้เลขรอบ <code>roundNo</code> เดียวกัน</aside>
     </section>
 <section id="retest" data-position="Programming · 7 / 11" class="slide" aria-labelledby="title-retest" hidden>
-      <div class="slide-inner"><div><p class="kicker">Programming · 13:53–14:05</p><h2 id="title-retest">กติกาเปลี่ยนแล้ว ต้องลองเคสไหนเพิ่ม?</h2><p class="lead">เติมกรณีผู้ได้รางวัลหลายคนลงในสเปก เพิ่มเคสนั้น แล้วรันทั้งเคสเดิมและเคสใหม่ก่อนแชร์ผล</p><div class="actions"><a class="action main" href="/runner" target="_blank" rel="noopener">รันเคสอีกครั้ง ↗</a></div></div></div>
-      <aside class="notes" hidden><strong>โน้ตผู้สอน</strong>ถึง 14:05 ขอสเปกฉบับที่สองและลิงก์ผลรัน ให้แต่ละคู่ชี้ว่าผลที่คาดคือชื่อใครต้องหาย ถ้าเสร็จก่อน ลองกรณีคนชื่อบอสสองคนแต่คนละรหัส แล้วอธิบายว่าอีกคนยังลุ้นได้เพราะอะไร</aside>
+      <div class="slide-inner"><div><p class="kicker">Programming · 13:53–14:05</p><h2 id="title-retest">กติกาเปลี่ยนแล้ว ต้องลองเคสไหนเพิ่ม?</h2><p class="lead">แก้ <code>SPEC.md</code> เป็นฉบับ 2 ให้รอบเดียวมีผู้ได้รางวัลหลายคนได้ เพิ่มเคสนี้ แล้วรันทั้งชุดก่อนแชร์ผล</p><div class="actions"><a class="action main" href="/runner" target="_blank" rel="noopener">รันเคสอีกครั้ง ↗</a></div></div></div>
+      <aside class="notes" hidden><strong>โน้ตผู้สอน</strong>ถึง 14:05 ขอสเปกฉบับ 2 และลิงก์ผลรัน ให้แต่ละคู่ชี้ว่าผลที่คาดคือชื่อใครต้องหาย ถ้าเคสใหม่ตก ให้ดูว่าโค้ดอ่านผู้ได้รางวัลครบทุกคนไหม ถ้าผ่านทั้งหมด ใช้โค้ดเดิมได้ ถ้าเสร็จก่อน ลองกรณีคนชื่อบอสสองคนแต่คนละรหัส</aside>
     </section>
 <section id="review" data-position="Programming · 8 / 11" class="slide" aria-labelledby="title-review" hidden>
       <div class="slide-inner"><div><p class="kicker">Programming · 14:05–14:16</p><h2 id="title-review">ลองให้คู่อื่นตรวจงานของเรา</h2><p class="lead">แลกสเปกกับลิงก์ผลรัน ลองเพิ่มเคสอีกหนึ่งข้อ แล้วบอกเพื่อนว่าพร้อมขึ้นเว็บหรือควรกลับไปแก้อะไร</p><div class="actions"><button class="action" type="button" data-material="review">พรอมต์รีวิว</button></div></div></div>
@@ -154,6 +154,8 @@
   <section data-sheet="spec" hidden><h3>พรอมต์เขียนสเปก</h3><p>ให้คู่ช่วยกันตอบคำถามของ AI แล้วเก็บคำตอบไว้ใน SPEC.md</p><pre>ช่วยฉันตกลงว่าใครมีสิทธิ์ลุ้นรางวัลรอบถัดไป คนที่ได้รางวัลแล้วต้องหมดสิทธิ์ ฉันมีรายชื่อพร้อมรหัสและสถานะ กับประวัติว่าใครได้รางวัล
 
 ในข้อมูลของโจทย์ รหัสผู้ร่วมสนุกไม่ซ้ำกัน ชื่อเล่นซ้ำได้ และประวัติทุกรายการมีรหัสผู้ได้รางวัล
+
+ให้ระบุในสเปกฉบับ 1 ว่ามีผู้ได้รางวัลรอบละ 1 คน และประวัติมีหนึ่งรายการต่อรอบที่จับไปแล้ว
 
 ถามเป็นชุด ชุดละไม่เกิน 5 ข้อ เริ่มจากเรื่องที่มีผลกับกติกามากที่สุด ใส่เลขข้อและเสนอคำตอบสั้น ๆ ให้ฉันพิจารณา ส่งทั้งชุดในข้อความเดียวแล้วรอฉันตอบ ถ้ายังมีเรื่องสำคัญที่ต้องตกลง ค่อยถามชุดถัดไป เรื่องที่ยังตกลงไม่ได้ให้จดไว้ถามผู้จัด
 
