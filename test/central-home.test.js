@@ -150,7 +150,7 @@ test("หน้ารันเคส: ลิงก์กลับไปหน้
 
 test("หน้าแรก: ถ้อยคำทั้งหมดอยู่ใน workshop.html สคริปต์ไม่มีข้อความไทยนอกคอมเมนต์", () => {
   assert.match(HOME.split("<html")[0], /แก้ถ้อยคำของหน้าแรกที่ไฟล์นี้ที่เดียว/);
-  for (const words of ["ใครมีสิทธิ์ลุ้น", "รอบถัดไป", "ตกลงเกณฑ์กับคู่", "รันเคสทดสอบ", "ไฟล์เดียวที่ต้องแก้", "เปิดใน GitHub ↗", "เปิด repo ↗", "จุ่มให้ · YWC21 · Programming"]) {
+  for (const words of ["ใครมีสิทธิ์ลุ้น", "รอบถัดไป", "เขียนสเปกกับคู่", "รันเคสทดสอบ", "ไฟล์เดียวที่ต้องแก้", "เปิดใน GitHub ↗", "เปิด repo ↗", "จุ่มให้ · YWC21 · Programming"]) {
     assert.ok(HOME.includes(words), words);
   }
   const code = read("src/workshop-files.js").replace(/\/\/.*$/gm, "");
@@ -258,7 +258,7 @@ test("GitHub: ค่าว่างหรือผิดรูป = ไม่เ
   assert.deepEqual(rows.map((r) => r.link.href), [
     "https://github.com/owner/repo/blob/main/src/eligibility.js",
     "https://github.com/owner/repo/blob/main/cases/example.json",
-    "https://github.com/owner/repo/blob/main/docs/criteria-template.md",
+    "https://github.com/owner/repo/blob/main/docs/spec-template.md",
     "https://github.com/owner/repo/tree/main/docs/prompts",
     "https://github.com/owner/repo/blob/main/docs/deploy-guide.md",
     "https://github.com/owner/repo",

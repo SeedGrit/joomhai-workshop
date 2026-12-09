@@ -149,11 +149,11 @@ function showPairWork() {
     : "ใช้ฟังก์ชันที่แก้แล้ว";
   const team = location.hostname.split(".")[0];
   if (!isPairName(team)) {
-    $("criteria-status").textContent = "ดูไฟล์ที่เว็บของคู่";
+    $("spec-status").textContent = "ดูไฟล์ที่เว็บของคู่";
     $("cases-status").textContent = "ดูเคสที่เว็บของคู่";
     return;
   }
-  showPublishedFile("criteria", "CRITERIA.md", async (response) =>
+  showPublishedFile("spec", "SPEC.md", async (response) =>
     (await response.text()).trim() ? "ส่งไฟล์แล้ว" : "ไฟล์ยังว่าง");
   showPublishedFile("cases", `cases/${team}.json`, describeCases);
 }

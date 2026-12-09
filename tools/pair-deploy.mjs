@@ -14,7 +14,7 @@ export const REPO_ROOT = fileURLToPath(new URL("..", import.meta.url));
 // ---- ไฟล์ที่ Worker ของคู่เสิร์ฟ (รายการอนุญาต) ----
 // อะไรที่ไม่ตรงกติกาข้างล่างไม่ถูกเสิร์ฟ รวมถึงหน้าที่จะเพิ่มทีหลัง (join.html, stage.html, worker/**)
 // 404.html = หน้าไม่พบหน้า (not_found_handling "404-page" ใน wrangler.pair.jsonc) favicon.svg = ไอคอนแท็บที่ทุกหน้าอ้างด้วย /favicon.svg
-const ROOT_ASSETS = new Set(["index.html", "runner.html", "404.html", "favicon.svg", "CRITERIA.md"]);
+const ROOT_ASSETS = new Set(["index.html", "runner.html", "404.html", "favicon.svg", "SPEC.md"]);
 const SRC_EXT = /\.(js|css|json|svg|png|webp|ico|woff2|txt)$/; // txt = สัญญาอนุญาตฟอนต์ข้างไฟล์ฟอนต์
 const LATER_PAGES = /^(join|stage)([.\-_]|$)/; // โค้ดของหน้าเข้าร่วม/จอเวที ถ้าวางไว้ใน src/
 // หน้าแรกเวิร์กชอป (workshop.html ไม่อยู่ใน PAGES) เป็นของ Worker กลางเท่านั้น: CSS/JS ของหน้านี้ใน src/ ก็ไม่ขึ้นเว็บของคู่
@@ -47,7 +47,7 @@ export function pairSiteFiles(paths) {
 export const PAIR_HEADERS = `/src/eligibility.js
   Access-Control-Allow-Origin: *
   Cache-Control: no-store
-/CRITERIA.md
+/SPEC.md
   Content-Type: text/plain; charset=utf-8
 /*
   X-Content-Type-Options: nosniff
@@ -82,7 +82,8 @@ export function buildPairSite({ root, out }) {
     }
     rmSync(out, { recursive: true, force: true });
   }
-  const files = pairSiteFiles(listFiles(root, out));
+  const sources = listFiles(root, out);
+  const files = pairSiteFiles(sources);
   for (const file of files) {
     const src = join(root, file);
     if (!lstatSync(src).isFile()) continue;
@@ -91,6 +92,11 @@ export function buildPairSite({ root, out }) {
     cpSync(src, dest);
   }
   mkdirSync(out, { recursive: true });
+  if (!files.includes("SPEC.md") && sources.includes("CRITERIA.md")) {
+    cpSync(join(root, "CRITERIA.md"), join(out, "SPEC.md"));
+    files.push("SPEC.md");
+    files.sort();
+  }
   writeFileSync(join(out, "_headers"), PAIR_HEADERS);
   return files;
 }
