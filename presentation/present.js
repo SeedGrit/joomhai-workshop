@@ -1,5 +1,3 @@
-import { qrMatrix, qrSvgPath } from "../src/qr.js";
-
 const pages = [...document.querySelectorAll('main > section')];
 const notesButton = document.querySelector('#show-notes');
 const outline = document.querySelector('#outline');
@@ -95,8 +93,12 @@ for (const button of document.querySelectorAll('[data-material]')) {
 
 const joinLink = document.querySelector("#join-link");
 const joinQr = document.querySelector("#join-qr");
-const { d, viewSize } = qrSvgPath(qrMatrix(joinLink.href));
-joinQr.setAttribute("viewBox", `0 0 ${viewSize} ${viewSize}`);
-joinQr.querySelector("path").setAttribute("d", d);
-joinQr.removeAttribute("hidden");
-joinLink.textContent = joinLink.href.replace(/^https?:\/\//, "");
+if (joinLink && joinQr) {
+  joinLink.textContent = joinLink.href.replace(/^https?:\/\//, "");
+  import("../src/qr.js").then(({ qrMatrix, qrSvgPath }) => {
+    const { d, viewSize } = qrSvgPath(qrMatrix(joinLink.href));
+    joinQr.setAttribute("viewBox", `0 0 ${viewSize} ${viewSize}`);
+    joinQr.querySelector("path").setAttribute("d", d);
+    joinQr.removeAttribute("hidden");
+  }).catch(error => console.warn("Unable to render the join QR code", error));
+}
