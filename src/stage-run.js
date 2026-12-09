@@ -128,15 +128,16 @@ const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
  * วิ่งไฮไลต์ในกล่องผลจนหยุดที่ผู้ได้รางวัล resolve เสมอ (ไม่ reject) ภายใน RUN_LIMIT_MS
  * แท็บถูกซ่อนระหว่างวิ่ง: ข้ามไปที่ผู้ได้รางวัลทันที
  * @param {HTMLElement} box  กล่องผล (#winner)
- * @param {{entries: {id: string, name: string}[], eligible: {id: string, name: string}[], winner: {id: string, name: string}, winners?: {id: string, name: string}[]}} reveal
+ * @param {{entries: {id: string, name: string}[], eligible: {id: string, name: string}[], winner: {id: string, name: string}, winners?: {id: string, name: string}[], kind: string}} reveal
+ * @param {AbortSignal} signal
  */
-export async function playRun(box, { entries, eligible, winner, winners = [winner] }) {
+export async function playRun(box, { entries, eligible, winner, winners = [winner], kind }, signal) {
   const cells = drawCells(entries, eligible, winner);
   const steps = highlightSteps(cells, winner.id);
   const narrow = typeof matchMedia === "function" && matchMedia("(max-width: 760px)").matches;
   const { cols, rows } = gridShape(cells.length, { narrow });
 
-  const title = el("h2", "draw-title", "กำลังลุ้นรางวัล");
+  const title = el("h2", "draw-title", kind === "rehearsal" ? "กำลังลุ้นรางวัล · รอบซ้อม" : "กำลังลุ้นรางวัล");
   const intro = el("div", "draw-intro");
   const kicker = el("p", "draw-kicker", "เวิร์กชอปจุ่มให้ ");
   kicker.append(el("span", "", "Joomhai"));
@@ -158,11 +159,15 @@ export async function playRun(box, { entries, eligible, winner, winners = [winne
   box.setAttribute("aria-busy", "true");
   box.replaceChildren(run);
 
-  let stopHidden = () => {};
-  const hidden = new Promise((resolve) => {
+  let stopListening = () => {};
+  const interrupted = new Promise((resolve) => {
     const onChange = () => document.hidden && resolve();
     document.addEventListener("visibilitychange", onChange);
-    stopHidden = () => document.removeEventListener("visibilitychange", onChange);
+    signal.addEventListener("abort", resolve, { once: true });
+    stopListening = () => {
+      document.removeEventListener("visibilitychange", onChange);
+      signal.removeEventListener("abort", resolve);
+    };
   });
 
   let lit = -1;
@@ -187,10 +192,12 @@ export async function playRun(box, { entries, eligible, winner, winners = [winne
   });
 
   try {
-    await settleWithin(Promise.race([animate, hidden]), RUN_LIMIT_MS);
+    await settleWithin(Promise.race([animate, interrupted]), RUN_LIMIT_MS);
   } finally {
     done = true;
-    stopHidden();
+    stopListening();
+  }
+  if (!signal.aborted && box.contains(run)) {
     // หยุดที่ผู้ได้รางวัลเสมอ ไม่ว่าจะวิ่งครบหรือถูกตัด
     const winnerIds = new Set(winners.map(({ id }) => String(id)));
     if (lit >= 0) items[lit].classList.remove("is-lit");
@@ -200,6 +207,6 @@ export async function playRun(box, { entries, eligible, winner, winners = [winne
     title.textContent = winners.length === 1 ? `ผู้ได้รางวัลคือ ${winner.name}` : `ได้ผู้โชคดีครบ ${winners.length} คนแล้ว`;
     box.removeAttribute("aria-busy");
   }
-  if (!document.hidden) await wait(RUN_HOLD_MS);
-  box.classList.remove("is-running");
+  if (!signal.aborted && !document.hidden) await wait(RUN_HOLD_MS);
+  if (box.contains(run)) box.classList.remove("is-running");
 }

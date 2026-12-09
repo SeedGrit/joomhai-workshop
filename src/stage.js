@@ -1,11 +1,12 @@
 // จอเวที สภาพ "รอ": QR ไปหน้าเข้าร่วม ตัวนับ และชื่อล่าสุด ถามสถานะซ้ำทุก 2 วินาที
-// ใครเปิดก็เห็นชื่อเล่นสด (api/state) ปุ่มควบคุมทั้งหมดต้องใช้ลิงก์วิทยากร (เจ้าของสั่ง 7 ธ.ค. Q16 แก้)
+// จอสาธารณะเห็นชื่อเล่นสดและประกาศผล ส่วนปุ่มควบคุมต้องใช้ลิงก์วิทยากร
 // ลิงก์วิทยากรคือ /stage#key=<กุญแจวิทยากร> (fragment ไม่ถูกส่งไปเซิร์ฟเวอร์และไม่อยู่ใน QR)
 import { qrMatrix, qrSvgPath } from "./qr.js";
 import { initModeration, renderModeration } from "./stage-moderation.js";
 import { initDraw } from "./stage-draw.js";
 import { initPairCode } from "./stage-pair-code.js";
 import { createNameGrid } from "./stage-names.js";
+import { initStageReveal } from "./stage-reveal.js";
 import { checkJoinUrl } from "./join-url.js";
 
 const $ = (id) => document.getElementById(id);
@@ -106,10 +107,14 @@ function renderStage(state) {
   nameGrid.render(state.entries);
 }
 
-/** จอสาธารณะ (ไม่มีกุญแจ): ตัวนับและชื่อล่าสุดเท่านั้น ถามทีละครั้งตามลำดับ จึงไม่ต้องเช็กรุ่น */
+const stageReveal = initStageReveal($("winner"));
+
+/** จอสาธารณะถามทีละครั้งตามลำดับ จึงไม่ต้องเช็กรุ่น */
 function renderPublic(state) {
+  const entries = Array.isArray(state.entries) ? state.entries : [];
   $("count").textContent = String(state.count);
-  nameGrid.render(Array.isArray(state.entries) ? state.entries : []);
+  nameGrid.render(entries);
+  stageReveal.update(state.reveal, entries);
 }
 
 let hostKey = takeHostKey();

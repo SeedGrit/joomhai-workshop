@@ -10,7 +10,6 @@
   <link rel="stylesheet" href="src/style.css">
   <link rel="stylesheet" href="src/live.css">
   <script type="module" src="src/stage.js"></script>
-  <script type="module" src="src/stage-reveal.js"></script>
 </head>
 <body class="stage-page">
   <!-- ลายพื้นหลัง (ดีไซน์ YWC21): ดาว เส้นขอบฟ้า และกรอบเส้นทอง อยู่หลังทุกอย่าง ไม่รับการคลิก -->
@@ -18,7 +17,7 @@
 
   <header class="topbar">
     <p class="camp" lang="en">YWC21 <span>·</span> Programming</p>
-    <!-- ticket 05: ป้ายโค้ดที่ใช้คัดผู้มีสิทธิ์ เห็นตลอดเมื่อเปิดด้วยลิงก์วิทยากร (รวมตอนวงล้อและการ์ดผู้ได้รางวัลเต็มจอ) -->
+    <!-- ป้ายโค้ดที่ใช้คัดผู้มีสิทธิ์ แสดงในโหมดวิทยากร -->
     <p class="stage-code-badge" id="stage-code-badge">กำลังใช้: <b id="stage-code-badge-label">โค้ดเดิม</b></p>
     <p class="stage-connection" id="stage-connection" role="status"></p>
   </header>
@@ -34,7 +33,7 @@
     <div class="stage-show">
       <section class="stage-intro" aria-labelledby="count-title">
         <p class="workshop">เวิร์กชอปจุ่มให้ <span lang="en">Joomhai</span></p>
-        <h1>สแกนเพื่อลุ้นรางวัล</h1>
+        <h1 tabindex="-1">สแกนเพื่อลุ้นรางวัล</h1>
         <h2 id="count-title" class="stage-count">ผู้ร่วมสนุก <strong id="count">0</strong> คน</h2>
       </section>
 
@@ -53,6 +52,8 @@
         <p class="stage-url" id="join-url"></p>
       </section>
     </div>
+
+    <div class="winner" id="winner" aria-live="polite" hidden></div>
 
     <!-- ticket 03: สุ่มจากรายชื่อสด ผู้มีสิทธิ์ ประวัติ และรอบจำลอง (แสดงเฉพาะเมื่อเปิดด้วยลิงก์วิทยากร) -->
     <div class="stage-draw-area" id="draw-area" hidden>
@@ -75,10 +76,11 @@
           <button type="button" class="btn-secondary" id="btn-simulate">ลองจำลอง 20 รอบ</button>
           <button type="button" class="btn-secondary" id="btn-reset">เริ่มใหม่</button>
         </form>
-        <p class="draw-message" id="draw-message" role="status"></p>
-        <div class="winner" id="winner" aria-live="polite">
-          <p class="winner-hint">กด “สุ่ม” เพื่อจับรางวัล</p>
+        <div class="controls stage-display-controls">
+          <a href="/stage" target="_blank" rel="noopener" class="btn-secondary">เปิดจอเวที ↗</a>
+          <button type="button" class="btn-secondary" id="btn-dismiss" disabled>คืนจอเวทีไปหน้า QR</button>
         </div>
+        <p class="draw-message" id="draw-message" role="status"></p>
         <div class="sim-result" id="sim-result" aria-live="polite" hidden>
           <p class="sim-label">จำลอง ไม่ใช่รางวัลจริง</p>
           <p class="sim-summary" id="sim-summary"></p>

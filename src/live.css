@@ -438,12 +438,13 @@
   display: inline-block; color: #fff; background: #A1141BE6; border-radius: 8px; padding: 0.25em 0.8em;
 }
 
-/* กล่องผลในแผง (รอ / ผลล่าสุดหลังปิดการแสดงเต็มจอ) */
-.stage-page .winner {
-  min-height: 8em; background: #FFFFFF08; border: 1px dashed var(--hairline); border-radius: 14px; color: var(--paper);
+.stage-page .stage-display-controls { margin-top: 0.75rem; }
+.stage-page .stage-display-controls a {
+  border: 1px solid #ECD38B82; border-radius: 8px; background: #192851; color: var(--gold-soft);
+  padding: 0.55rem 0.9rem; font-weight: 600; text-decoration: none;
 }
-.stage-page .winner-hint { color: var(--mist); }
-.stage-page .winner.has-winner { background: #0B1C46; border: 1px solid var(--gold); color: var(--paper); box-shadow: none; }
+.stage-page .stage-display-controls a:hover { background: #213263; border-color: var(--gold); }
+.stage-page .winner[hidden] { display: none; }
 .stage-page .winner-label { color: var(--paper); font-weight: 500; }
 .stage-page .winner-name { font-family: var(--display); font-weight: 400; color: var(--gold); line-height: 1.45; }
 .winner-prize { margin: 0; font-weight: 500; font-size: 1.3em; }

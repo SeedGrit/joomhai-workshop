@@ -68,6 +68,37 @@ test("บันทึกผู้ได้รางวัลหลายคน�
   assert.deepEqual((await stage()).history, [first.json.round, group.json.round, single.json.round]);
 });
 
+test("จอเวทีเห็นเฉพาะผลที่กำลังฉาย และวิทยากรคืนไปหน้า QR ได้โดยเก็บประวัติ", async () => {
+  const { call, record, stage } = await setup();
+  const publicState = async () => (await call("GET", "/api/state", { key: null })).json;
+  await record({ kind: "rehearsal", prize: "ลูกอม", winnerId: "L001" });
+  const draw = await record({ kind: "real", prize: "เสื้อ", winnerIds: ["L003", "L002"], eligibleIds: ["L002", "L003", "L004", "L999"] });
+  assert.deepEqual((await publicState()).reveal, {
+    id: draw.json.version, roundNo: 2, kind: "real", prize: "เสื้อ",
+    winners: [{ id: "L003", name: "ดาวเรือง" }, { id: "L002", name: "กุหลาบ" }],
+    eligibleIds: ["L002", "L003", "L004"],
+  });
+  assert.equal((await call("DELETE", "/api/reveal", { key: null })).status, 401);
+  assert.equal((await stage()).revealing, true);
+  await call("POST", "/api/remove-entry", { body: { id: "L003" } });
+  assert.deepEqual((await publicState()).reveal.winners, [{ id: "L002", name: "กุหลาบ" }]);
+  assert.equal((await call("DELETE", "/api/reveal")).status, 200);
+  assert.equal((await publicState()).reveal, undefined);
+  assert.equal((await stage()).revealing, undefined);
+  assert.deepEqual((await stage()).history.at(-1), draw.json.round);
+});
+
+test("เริ่มใหม่แล้วจับรอบที่ 1 อีกครั้ง จอเวทีได้หมายเลขการแสดงใหม่", async () => {
+  const { call, record, clear } = await setup();
+  const first = await record({ kind: "real", prize: "เสื้อ", winnerId: "L003" });
+  await clear();
+  assert.equal((await call("GET", "/api/state", { key: null })).json.reveal, undefined);
+  const next = await record({ kind: "real", prize: "ปากกา", winnerId: "L002" });
+  assert.equal(next.json.round.roundNo, 1);
+  assert.ok(next.json.version > first.json.version);
+  assert.equal((await call("GET", "/api/state", { key: null })).json.reveal.id, next.json.version);
+});
+
 test("กลุ่มว่าง มีคนซ้ำ หรือมีหมายเลขหายไปแม้คนเดียว → ไม่บันทึกทั้งรอบ", async () => {
   const { record, stage } = await setup();
   const before = await stage();

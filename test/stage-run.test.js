@@ -137,9 +137,11 @@ test("จอสุ่มไม่เลือกผู้ได้รางว�
   const js = read("src/stage-run.js");
   assert.doesNotMatch(js, /pickWinner|cryptoRandomInt|fetch\(|api\//);
   assert.doesNotMatch(js, /innerHTML|insertAdjacentHTML|outerHTML/);
-  // การ์ดและไฮไลต์ใช้ผู้ได้รางวัลที่ stage-draw.js เลือกและบันทึกไว้แล้ว (ส่งผ่าน reveal hook)
+  // จอเวทีรับผู้ได้รางวัลที่บันทึกแล้วจากสถานะสาธารณะ
   const reveal = read("src/stage-reveal.js");
-  assert.match(reveal, /winner: reveal\.winner/);
+  assert.match(reveal, /winner: result\.winners\[0\]/);
+  assert.doesNotMatch(reveal, /pickWinner|cryptoRandomInt|innerHTML|insertAdjacentHTML|outerHTML/);
+  assert.match(read("src/stage.js"), /stageReveal\.update\(state\.reveal, entries\)/);
   const draw = read("src/stage-draw.js");
-  assert.match(draw, /pickWinners\(eligible, count\)[\s\S]*await api\("POST",[\s\S]*const savedWinners = roundWinners\(saved\.round\)[\s\S]*await revealHook\(/);
+  assert.match(draw, /pickWinners\(eligible, count\)[\s\S]*await api\("POST",[\s\S]*winnerIds: winners\.map/);
 });

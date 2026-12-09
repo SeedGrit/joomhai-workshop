@@ -6,7 +6,7 @@
 //
 // สัญญา API (JSON ทั้งหมด)
 //   POST /api/join   {name, token}  → 200 {id, name}  | 400/409/413 {error}
-//   GET  /api/state                 → 200 {count, entries: {id, name}[]}  (ใครก็อ่านได้: จอ QR โชว์ชื่อเล่นสด
+//   GET  /api/state                 → 200 {count, entries: {id, name}[], reveal?}  (ใครก็อ่านได้: จอ QR โชว์ชื่อเล่นสด
 //                                     ไม่มีโทเคนเครื่องหรือเวลาเข้าร่วม · เจ้าของสั่ง 7 ธ.ค. Q16 แก้)
 //   GET  /api/stage  (Authorization: Bearer <กุญแจวิทยากร>)
 //                                   → 200 {version, count, entries: Entry[], history: Round[]} | 401 {error}
@@ -14,10 +14,11 @@
 // ticket ถัดไปเพิ่มเส้นทางใน ROUTES (บันทึกรอบ ลบชื่อ ล้างประวัติ ล้างห้อง) และ alarm ลบอัตโนมัติ
 
 import { checkNickname } from "../src/nickname.js";
-import { makeRound } from "../src/round.js";
+import { makeRound, roundWinners } from "../src/round.js";
 
 export const MAX_ENTRIES = 200;
 const MAX_BODY_BYTES = 2048;
+const MAX_ROUND_BODY_BYTES = 4096;
 const STATE_KEY = "room";
 const TOKEN_PATTERN = /^[A-Za-z0-9_-]{16,64}$/;
 
@@ -46,6 +47,7 @@ const MESSAGES = {
  * @property {number|null} firstJoinAt  เวลาเข้าร่วมครั้งแรกของห้อง (ใช้ลบอัตโนมัติ 24 ชั่วโมง)
  * @property {StoredEntry[]} entries  เรียงตามหมายเลข
  * @property {Object[]} history    รอบคนเดียวเหมือน Round ของโจทย์ รอบหลายคนใช้ winners
+ * @property {{id: number, eligibleIds: string[]}|null} [reveal] ผลรอบล่าสุดที่กำลังแสดงบนจอเวที
  */
 
 /** @returns {RoomState} */
@@ -85,16 +87,29 @@ function idsAndNames(state) {
     .map(({ id, name }) => ({ id, name }));
 }
 
-/** สถานะสาธารณะ: จำนวนและชื่อเล่นสด {id, name} ให้จอ QR ที่ไม่มีกุญแจโชว์ชื่อได้ ปุ่มควบคุมยังต้องใช้กุญแจ */
+function currentReveal(state) {
+  const round = state.history.at(-1);
+  if (!state.reveal || !round) return null;
+  const entries = new Map(state.entries.map(({ id, name }) => [id, { id, name }]));
+  const winners = roundWinners(round).map(({ id }) => entries.get(id)).filter(Boolean);
+  if (!winners.length) return null;
+  const { id, eligibleIds } = state.reveal;
+  const { kind, prize, roundNo } = round;
+  return { id, kind, prize, roundNo, winners, eligibleIds: eligibleIds.filter((id) => entries.has(id)) };
+}
+
+/** สถานะสาธารณะ: รายชื่อสดและผลที่กำลังขึ้นเวที */
 export function publicView(state) {
   const entries = idsAndNames(state);
-  return { count: entries.length, entries };
+  const reveal = currentReveal(state);
+  return { count: entries.length, entries, ...(reveal ? { reveal } : {}) };
 }
 
 /** สถานะจอเวที: รายการรูปเดียวกับ Entry ของโจทย์ ไม่มีโทเคน */
 export function stageView(state) {
   const entries = idsAndNames(state).map((entry) => ({ ...entry, status: "active" }));
-  return { version: state.version, count: entries.length, entries, history: state.history.map((r) => ({ ...r })) };
+  const reveal = currentReveal(state);
+  return { version: state.version, count: entries.length, entries, history: state.history.map((r) => ({ ...r })), ...(reveal ? { revealing: true } : {}) };
 }
 
 // ---- บันทึกรอบและล้างประวัติ (ticket 03) ----
@@ -104,6 +119,7 @@ export function stageView(state) {
 //          เซิร์ฟเวอร์ตรวจหมายเลขทุกคนในรายชื่อสด แล้วเติมเลขรอบและชื่อเอง
 //   DELETE /api/rounds  (กุญแจวิทยากร) "เริ่มใหม่": ล้างประวัติ คงรายชื่อสด
 //                       → 200 {version, history: []} | 401 {error}
+//   DELETE /api/reveal  (กุญแจวิทยากร) คืนจอเวทีสู่หน้า QR และคงประวัติรอบ
 
 export const MAX_PRIZE_CHARS = 60;
 export const MAX_ROUNDS = 500;
@@ -114,11 +130,12 @@ const ROUND_MESSAGES = {
   badPrize: `ชื่อรางวัลต้องยาว 1–${MAX_PRIZE_CHARS} ตัวอักษร`,
   badWinner: "ไม่พบหมายเลขผู้ได้รางวัลในรายชื่อสด (อาจถูกลบไปแล้ว) ลองสุ่มใหม่",
   badWinnerList: "ต้องส่งหมายเลขผู้ได้รางวัลอย่างน้อยหนึ่งคนและไม่ซ้ำกัน",
+  badEligibleList: "รายชื่อผู้มีสิทธิ์สำหรับแสดงบนจอเวทีไม่ถูกต้อง",
   tooManyRounds: `บันทึกรอบได้ไม่เกิน ${MAX_ROUNDS} รอบ กด "เริ่มใหม่" เพื่อล้างประวัติ`,
 };
 
 /** บันทึกรอบ: คืน {state, status, body} โดยไม่แก้สถานะเดิม */
-export function recordRound(state, { kind, prize, winnerId, winnerIds }) {
+export function recordRound(state, { kind, prize, winnerId, winnerIds, eligibleIds }) {
   const reject = (status, error) => ({ state, status, body: { error } });
   if (!ROUND_KINDS.includes(kind)) return reject(400, ROUND_MESSAGES.badKind);
   const cleanPrize = typeof prize === "string" ? prize.trim() : "";
@@ -131,17 +148,22 @@ export function recordRound(state, { kind, prize, winnerId, winnerIds }) {
   const entriesById = new Map(state.entries.map((entry) => [entry.id, entry]));
   const winners = ids.map((id) => entriesById.get(id));
   if (winners.some((winner) => !winner)) return reject(400, ROUND_MESSAGES.badWinner);
+  if (eligibleIds !== undefined && (!Array.isArray(eligibleIds) || eligibleIds.length > MAX_ENTRIES || eligibleIds.some((id) => typeof id !== "string"))) {
+    return reject(400, ROUND_MESSAGES.badEligibleList);
+  }
   if (state.history.length >= MAX_ROUNDS) return reject(409, ROUND_MESSAGES.tooManyRounds);
 
   const roundNo = state.history.reduce((max, r) => Math.max(max, r.roundNo), 0) + 1;
   const round = makeRound(roundNo, kind, cleanPrize, winners);
-  const next = { ...state, version: state.version + 1, history: [...state.history, round] };
+  const version = state.version + 1;
+  const pool = [...new Set([...(eligibleIds ?? []), ...ids])].filter((id) => entriesById.has(id));
+  const next = { ...state, version, history: [...state.history, round], reveal: { id: version, eligibleIds: pool } };
   return { state: next, status: 200, body: { version: next.version, round: { ...round } } };
 }
 
 /** ล้างประวัติ ("เริ่มใหม่"): รายชื่อสดอยู่ครบ รุ่นเพิ่มเสมอ */
 export function clearHistory(state) {
-  const next = { ...state, version: state.version + 1, history: [] };
+  const next = { ...state, version: state.version + 1, history: [], reveal: null };
   return { state: next, status: 200, body: { version: next.version, history: [] } };
 }
 
@@ -159,13 +181,22 @@ function roundRoutes({ exclusive, load, save, isHost }) {
     "/api/rounds": {
       POST: async (request) => {
         if (!(await isHost(request))) return unauthorized();
-        const body = await readJson(request);
+        const body = await readJson(request, MAX_ROUND_BODY_BYTES);
         if (body.error) return body.error;
         return mutate((state) => recordRound(state, body.value));
       },
       DELETE: async (request) => {
         if (!(await isHost(request))) return unauthorized();
         return mutate(clearHistory);
+      },
+    },
+    "/api/reveal": {
+      DELETE: async (request) => {
+        if (!(await isHost(request))) return unauthorized();
+        return mutate((state) => {
+          const next = state.reveal ? { ...state, version: state.version + 1, reveal: null } : state;
+          return { state: next, status: 200, body: { version: next.version } };
+        });
       },
     },
   };
@@ -239,10 +270,10 @@ async function readLimited(request, limit) {
   return bytes;
 }
 
-async function readJson(request) {
+async function readJson(request, limit = MAX_BODY_BYTES) {
   const declared = Number(request.headers.get("content-length"));
-  if (declared > MAX_BODY_BYTES) return { error: json(413, { error: MESSAGES.tooLarge }) };
-  const bytes = await readLimited(request, MAX_BODY_BYTES);
+  if (declared > limit) return { error: json(413, { error: MESSAGES.tooLarge }) };
+  const bytes = await readLimited(request, limit);
   if (bytes === null) return { error: json(413, { error: MESSAGES.tooLarge }) };
   try {
     const value = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
