@@ -26,7 +26,9 @@
     "not_found_handling": "404-page"
   },
   "durable_objects": {
-    "bindings": [{ "name": "ROOM", "class_name": "Room" }]
+    "bindings": [{ "name": "ROOM", "class_name": "Room" }],
+    // ให้หน้าจอเวทีและห้องใช้สัญญา API รุ่นเดียวกันทันทีหลัง deploy
+    "code_update_strategy": { "mode": "immediate" }
   },
   // Durable Object แบบ SQLite (แผนฟรีใช้ได้เฉพาะแบบนี้) ประกาศด้วย exports ตามที่เอกสารแนะนำสำหรับ Worker ใหม่
   "exports": {
