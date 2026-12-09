@@ -1,4 +1,4 @@
-// หน้าแรกเวิร์กชอป (v13): Worker กลางเสิร์ฟ workshop.html ที่ / และหน้าจับรางวัล index.html ที่ /draw
+// Worker กลางเสิร์ฟหน้าเวิร์กชอป ส่วน /draw ใช้ซ้อมในเครื่อง
 // Worker ของคู่ไม่เปลี่ยน (/ ยังเป็น index.html และไม่มี workshop.html) ลิงก์ GitHub ตั้งที่ data-repository ที่เดียว
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
@@ -26,11 +26,11 @@ function walk(dir) {
 
 // ---- ตารางทางเข้าและ wrangler.jsonc ----
 
-test("ทางเข้าหน้า: / = หน้าแรก /draw = หน้าจับรางวัล ทางอื่น redirect ไปสองพาธนี้ /api/* และพาธอื่นไม่เกี่ยว", () => {
+test("เว็บกลาง: / เป็นหน้าแรก และลิงก์เก่าส่งกลับหน้าแรก", () => {
   assert.deepEqual(centralRoute("/"), { rewrite: "/workshop" });
-  assert.deepEqual(centralRoute("/draw"), { rewrite: "/" });
-  for (const path of ["/draw/", "/index", "/index.html"]) assert.deepEqual(centralRoute(path), { redirect: "/draw" }, path);
-  for (const path of ["/workshop", "/workshop.html"]) assert.deepEqual(centralRoute(path), { redirect: "/" }, path);
+  for (const path of ["/draw", "/draw/", "/index", "/index.html", "/workshop", "/workshop.html"]) {
+    assert.deepEqual(centralRoute(path), { redirect: "/" }, path);
+  }
   for (const path of ["/api/state", "/api/join", "/join", "/stage", "/runner", "/runner.html", "/404", "/nope", "/drawx", "/src/app.js", "/constructor", "/__proto__"]) {
     assert.equal(centralRoute(path), null, path);
   }
@@ -51,7 +51,6 @@ test("Worker กลาง: ใช้ตารางทางเข้าหล�
   assert.ok(index.indexOf('pathname.startsWith("/api/")') < index.indexOf("centralRoute(pathname)"), "/api/* ต้องมาก่อน");
   assert.match(index, /status: 307, headers: \{ location: route\.redirect \+ url\.search \}/);
   assert.match(index, /url\.pathname = route\.rewrite;\s*return env\.ASSETS\.fetch\(new Request\(url, request\)\);/);
-  assert.match(read("tools/serve.mjs"), /centralRoute\(target\.pathname\)/);
 });
 
 // ---- เซิร์ฟเวอร์ในเครื่อง (เลียน Worker กลาง) ----
@@ -62,7 +61,7 @@ before(async () => {
 });
 after(() => new Promise((done) => server.close(done)));
 
-test("เซิร์ฟเวอร์ในเครื่อง: / ได้หน้าแรกใหม่ /draw ได้ index.html ตรงไบต์ สถานะ 200 ไม่ redirect", async () => {
+test("เซิร์ฟเวอร์ในเครื่อง: / เป็นหน้าแรก และ /draw เปิดหน้าซ้อม", async () => {
   const home = await fetch(`${base}/`, { redirect: "manual" });
   assert.equal(home.status, 200);
   assert.equal(home.headers.get("content-type"), "text/html; charset=utf-8");
@@ -77,12 +76,12 @@ test("เซิร์ฟเวอร์ในเครื่อง: / ได้�
   assert.equal(await head.text(), "");
 });
 
-test("เซิร์ฟเวอร์ในเครื่อง: /draw/ /index /index.html → 307 /draw · /workshop /workshop.html → 307 / (เก็บ ?query)", async () => {
+test("เซิร์ฟเวอร์ในเครื่อง: ลิงก์เก่าส่งกลับหน้าแรกและเก็บ query", async () => {
   const cases = {
-    "/draw/": "/draw",
-    "/index": "/draw",
-    "/index.html": "/draw",
-    "/index.html?a=1": "/draw?a=1",
+    "/draw/": "/",
+    "/index": "/",
+    "/index.html": "/",
+    "/index.html?a=1": "/?a=1",
     "/workshop": "/",
     "/workshop.html": "/",
   };
@@ -143,11 +142,8 @@ test("Worker ของคู่: ไม่มี workshop.html และ CSS/JS 
 
 // ---- ลิงก์กลับจากหน้ารันเคส ----
 
-test("หน้ารันเคส: ลิงก์กลับยังเป็น index.html ไม่มี JS ก็ไปถึงหน้าจับรางวัลทั้งสองแบบ", () => {
-  // Worker กลาง: /index.html → 307 /draw (ตารางทางเข้า) · Worker ของคู่: html_handling เดิม /index.html → 307 / = index.html
-  assert.match(read("runner.html"), /<a href="index\.html">← หน้าจับรางวัล<\/a>/);
-  assert.deepEqual(centralRoute(new URL("index.html", "https://central.example/runner").pathname), { redirect: "/draw" });
-  assert.deepEqual(centralRoute(new URL("index.html", "https://central.example/runner.html").pathname), { redirect: "/draw" });
+test("หน้ารันเคส: ลิงก์กลับไปหน้าหลักของเว็บที่เปิดอยู่", () => {
+  assert.match(read("runner.html"), /<a href="\.\/">← กลับหน้าหลัก<\/a>/);
 });
 
 // ---- หน้าแรก: ถ้อยคำที่เดียว ไม่มีของต้องห้าม ----
@@ -163,7 +159,8 @@ test("หน้าแรก: ถ้อยคำทั้งหมดอยู่
 
 test("หน้าแรก: เครื่องมือผู้เรียนและลิงก์จอเวทีแยกกัน ไม่มีกุญแจ อีเมล หรือเฉลย", () => {
   const cards = [...HOME.matchAll(/<a class="page-link[^"]*" href="([^"]+)">/g)].map(([, href]) => href);
-  assert.deepEqual(cards, ["/runner", "/draw", "/join"]);
+  assert.deepEqual(cards, ["/runner", "/join"]);
+  assert.doesNotMatch(read("present.html"), /href="\/draw(?:[/"?#])/);
   assert.match(HOME.split("<footer")[1], /href="\/stage"/);
   assert.match(HOME, /href="#start"/);
   assert.match(HOME, /<section [^>]*id="start"/);

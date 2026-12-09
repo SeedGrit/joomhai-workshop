@@ -167,9 +167,8 @@ export async function startServer({
       if (pathname.startsWith("/api/")) return await handleApi(room, req, res);
       if (req.method !== "GET" && req.method !== "HEAD") return send(res, 405, "Method Not Allowed", { allow: "GET, HEAD" });
 
-      // หน้าแรกเวิร์กชอปที่ / และหน้าจับรางวัลที่ /draw ตารางเดียวกับ Worker กลาง (worker/central-routes.js)
-      // จับคู่กับพาธดิบแบบเดียวกับ Worker (ไม่ถอดรหัส %xx)
-      const route = centralRoute(target.pathname);
+      // /draw เป็นหน้าซ้อมด้วยรายชื่อสมมติสำหรับรันในเครื่อง
+      const route = target.pathname === "/draw" ? { rewrite: "/" } : centralRoute(target.pathname);
       if (route?.redirect) return send(res, 307, "", { location: route.redirect + target.search });
       if (route?.rewrite) pathname = route.rewrite;
 

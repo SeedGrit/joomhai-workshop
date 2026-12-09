@@ -11,7 +11,6 @@ URL ในแผนนี้ใช้ตัวแทน เพราะชื่
 | ที่ | URL |
 | --- | --- |
 | เว็บของเวิร์กชอป (Worker กลาง) | `https://<worker-กลาง>.<subdomain>.workers.dev` (หน้าแรก) |
-| หน้าจับรางวัลบนเว็บกลาง | `https://<worker-กลาง>.<subdomain>.workers.dev/draw` |
 | หน้าเข้าร่วม | `https://<worker-กลาง>.<subdomain>.workers.dev/join` (QR บนจอเวทีชี้ที่นี่ และที่อยู่นี้ขึ้นใต้ QR) |
 | จอเวที (ลิงก์วิทยากร) | `https://<worker-กลาง>.<subdomain>.workers.dev/stage#key=<กุญแจวิทยากร>` |
 | Worker ของคู่ | `https://team-NN.<subdomain>.workers.dev` |

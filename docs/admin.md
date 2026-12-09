@@ -123,8 +123,8 @@ QR บนจอเวทีและข้อความใต้ QR ใช้ 
 
 ### หน้าแรกของ Worker กลางและลิงก์ GitHub (`data-repository`)
 
-Worker กลางเสิร์ฟหน้าแรกเวิร์กชอป (`workshop.html`) ที่ `/` และหน้าจับรางวัล (`index.html`) ที่ `/draw` ตารางทางเข้าอยู่ใน `worker/central-routes.js`
-(`/index.html` และ `/draw/` ส่งต่อไป `/draw` ส่วน `/workshop.html` ส่งต่อไป `/`) Worker ของคู่ไม่มีหน้าแรกนี้ `/` ของคู่ยังเป็นหน้าจับรางวัล
+Worker กลางเสิร์ฟหน้าแรกเวิร์กชอป (`workshop.html`) ที่ `/` และส่งลิงก์เก่าอย่าง `/draw` กับ `/index.html` กลับหน้าแรก (ดู `worker/central-routes.js`)
+หน้าจับรางวัลด้วยรายชื่อสมมติอยู่ที่ `/` ของเว็บของคู่ และที่ `/draw` เมื่อซ้อมด้วย `node tools/serve.mjs` ในเครื่อง
 
 - **ถ้อยคำบนหน้าแรก:** แก้ใน `workshop.html` ไฟล์เดียว (หัวเรื่อง สามขั้น การ์ด รายการไฟล์ ท้ายหน้า)
 - **ลิงก์ GitHub:** ตั้งที่ `data-repository="..."` ของ `<section id="workshop-files">` ใน `workshop.html` ที่เดียว เป็น URL รากของ repo เช่น `https://github.com/<owner>/<repo>`

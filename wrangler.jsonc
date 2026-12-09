@@ -19,7 +19,7 @@
     "directory": "./",
     "binding": "ASSETS",
     // API และพาธหน้าใน worker/central-routes.js ที่รัน Worker ก่อน นอกนั้นเสิร์ฟไฟล์นิ่งตรง
-    //   / = หน้าแรกเวิร์กชอป (workshop.html) /draw = หน้าจับรางวัล (index.html) ที่เหลือ redirect ไปสองพาธนี้
+    //   / = หน้าแรกเวิร์กชอป (workshop.html) พาธเก่าส่งกลับหน้าแรก
     "run_worker_first": ["/api/*", "/", "/draw", "/draw/", "/index", "/index.html", "/workshop", "/workshop.html"],
     "html_handling": "auto-trailing-slash",
     // ไม่พบไฟล์: ส่ง 404.html ที่ใกล้ที่สุดพร้อม HTTP 404 (/api/* ไม่ผ่านทางนี้ Worker ตอบ JSON 404 เอง)

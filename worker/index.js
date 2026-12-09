@@ -36,7 +36,7 @@ export default {
       return pairConfigResponse(env.PAIR_URL_TEMPLATE, env.JOIN_URL);
     }
     if (pathname.startsWith("/api/")) return env.ROOM.getByName(ROOM_NAME).fetch(request);
-    // หน้าแรกเวิร์กชอปที่ / และหน้าจับรางวัลที่ /draw (ตารางใน worker/central-routes.js)
+    // หน้าแรกเวิร์กชอปและทางเข้าจากลิงก์เก่า (ตารางใน worker/central-routes.js)
     const route = centralRoute(pathname);
     if (route?.redirect) return new Response(null, { status: 307, headers: { location: route.redirect + url.search } });
     if (route?.rewrite) {

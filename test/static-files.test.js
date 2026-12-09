@@ -188,7 +188,7 @@ test("เซิร์ฟเวอร์ในเครื่อง: ไม่เ
     symlinkSync(join(box, "outside.txt"), join(fixture, "src", "leak.txt"));
     const local = await startServer({ root: fixture, port: 0, host: "127.0.0.1", log: false });
     try {
-      // Worker กลางเสิร์ฟ index.html ที่ /draw (/index.html redirect ไปที่นั่น worker/central-routes.js)
+      // เซิร์ฟเวอร์ในเครื่องเสิร์ฟ index.html ที่ /draw สำหรับซ้อม
       assert.equal((await rawGet(local.url, "/draw")).status, 200);
       for (const path of ["/src/leak.txt", "/../outside.txt", "/src/../../outside.txt", "/%2e%2e/outside.txt", "/..%2foutside.txt", "/src%2f..%2f..%2foutside.txt"]) {
         const res = await rawGet(local.url, path);
