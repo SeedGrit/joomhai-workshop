@@ -11,6 +11,7 @@ let index = 0;
 let showNotes = false;
 let posterTimer;
 function render() {
+  if (location.hash === '#criteria') history.replaceState(history.state, '', '#spec');
   const target = location.hash.slice(1);
   if (outline.open) outline.close();
   index = Math.max(0, pages.findIndex(page => page.id === target));

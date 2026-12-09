@@ -127,12 +127,13 @@ test("README อธิบายรูปข้อมูล Entry และ Round
 
 test("พรอมต์ในสไลด์และคู่มือตรงกันและใช้ประวัติแบบไม่ระบุประเภทรอบ", () => {
   const slides = read("present.html");
-  for (const [section, file] of [["criteria", "1-criteria"], ["fix", "2-fix"], ["tests", "3-tests"]]) {
+  for (const [section, file] of [["spec", "1-spec"], ["fix", "2-fix"], ["tests", "3-tests"], ["review", "4-review"]]) {
     const slidePrompt = slides.match(new RegExp(`data-sheet="${section}"[^>]*>.*?<pre>([\\s\\S]*?)</pre>`))?.[1].replaceAll("&quot;", '"').replaceAll("&gt;", ">");
     const docPrompt = read(`docs/prompts/${file}.md`).split("\n```")[1]?.slice("text\n".length);
     assert.ok(slidePrompt && docPrompt, `ไม่มีพรอมต์ ${section}`);
     assert.equal(slidePrompt, docPrompt);
     assert.doesNotMatch(slidePrompt, /\b(?:kind|real|rehearsal)\b|รอบซ้อม|รอบจริง/);
+    assert.doesNotMatch(slidePrompt, /เรา/);
   }
   assert.ok(read("docs/prompts/2-fix.md").includes(read("src/eligibility.original.js").split("\nexport function")[1].trim()));
 });

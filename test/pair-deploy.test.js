@@ -93,20 +93,23 @@ test("สร้างโฟลเดอร์ของ Worker ของคู่
     mkdirSync(join(root, rel, ".."), { recursive: true });
     writeFileSync(join(root, rel), text);
   };
-  for (const f of ["index.html", "runner.html", "src/eligibility.js", "cases/example.json", "CRITERIA.md", "notes.md",
-    "_solution/eligibility.js", "docs/a.md", "test/x.test.js", "tools/serve.mjs", ".env", "join.html"]) put(f);
+  for (const f of ["index.html", "runner.html", "src/eligibility.js", "cases/example.json", "SPEC.md", "notes.md",
+    "CRITERIA.md", "_solution/eligibility.js", "docs/a.md", "test/x.test.js", "tools/serve.mjs", ".env", "join.html"]) put(f);
   writeFileSync(join(tmp, "outside.txt"), "ลับ");
   symlinkSync(join(tmp, "outside.txt"), join(root, "src", "leak.js"));
 
   const out = join(tmp, "out");
   const files = buildPairSite({ root, out });
-  assert.deepEqual(files, ["CRITERIA.md", "cases/example.json", "index.html", "runner.html", "src/eligibility.js"]);
-  assert.equal(readFileSync(join(out, "CRITERIA.md"), "utf8"), "CRITERIA.md");
+  assert.deepEqual(files, ["SPEC.md", "cases/example.json", "index.html", "runner.html", "src/eligibility.js"]);
+  assert.equal(readFileSync(join(out, "SPEC.md"), "utf8"), "SPEC.md");
   assert.equal(readFileSync(join(out, "src/eligibility.js"), "utf8"), "src/eligibility.js");
   assert.equal(readFileSync(join(out, "_headers"), "utf8"), PAIR_HEADERS);
-  for (const gone of ["_solution", "docs", "test", "tools", ".env", "join.html", "notes.md", "src/leak.js"]) {
+  for (const gone of ["_solution", "docs", "test", "tools", ".env", "join.html", "notes.md", "CRITERIA.md", "src/leak.js"]) {
     assert.equal(existsSync(join(out, gone)), false, `ไม่ควรมี ${gone}`);
   }
+  rmSync(join(root, "SPEC.md"));
+  assert.ok(buildPairSite({ root, out }).includes("SPEC.md"));
+  assert.equal(readFileSync(join(out, "SPEC.md"), "utf8"), "CRITERIA.md");
 });
 
 test("สร้างโฟลเดอร์จาก repo จริง: มีทุกไฟล์ที่หน้าเว็บเรียกใช้", (t) => {
