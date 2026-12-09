@@ -84,9 +84,39 @@ render();
 
 const materials = document.querySelector('#materials');
 const sheets = materials.querySelectorAll('[data-sheet]');
+const copyPrompt = document.querySelector('#copy-prompt');
+const copyStatus = document.querySelector('#copy-prompt-status');
+let activePrompt;
+
 for (const button of document.querySelectorAll('[data-material]')) {
   button.addEventListener('click', () => {
     for (const sheet of sheets) sheet.hidden = sheet.dataset.sheet !== button.dataset.material;
+    activePrompt = materials.querySelector('[data-sheet]:not([hidden]) pre');
+    copyPrompt.parentElement.hidden = !activePrompt;
+    copyStatus.textContent = '';
     materials.showModal();
   });
 }
+
+copyPrompt.addEventListener('click', async () => {
+  const prompt = activePrompt;
+  if (!prompt) return;
+  const text = prompt.textContent.trim();
+  let copied;
+  try {
+    await navigator.clipboard.writeText(text);
+    copied = true;
+  } catch {
+    if (!materials.open || prompt !== activePrompt) return;
+    const selection = window.getSelection();
+    const range = document.createRange();
+    range.selectNodeContents(prompt);
+    selection.removeAllRanges();
+    selection.addRange(range);
+    try { copied = document.execCommand('copy'); } catch { copied = false; }
+    if (copied) selection.removeAllRanges();
+  }
+  if (materials.open && prompt === activePrompt) {
+    copyStatus.textContent = copied ? 'คัดลอกแล้ว' : 'เลือกข้อความไว้แล้ว กดคัดลอกได้เลย';
+  }
+});

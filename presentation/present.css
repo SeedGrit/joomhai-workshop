@@ -91,6 +91,8 @@ dialog::backdrop { background:#01040ce8; }
   overflow-wrap: anywhere;
 }
 .materials-content a { color: var(--gold); }
+.prompt-tools { display:flex; flex-wrap:wrap; align-items:center; gap:.45rem .75rem; margin-bottom:.9rem; }
+#copy-prompt-status { color:var(--mist); }
 .materials-content pre {
   max-height: 52vh;
   padding: 1rem;

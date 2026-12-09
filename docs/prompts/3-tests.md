@@ -11,8 +11,7 @@
 
 รูปแบบข้อมูล
 - entry:   { "id": "P001", "name": "ชื่อเล่น", "status": "active" }   status เป็น "active" หรือ "withdrawn"
-- history: { "roundNo": 1, "kind": "real", "prize": "ชื่อรางวัล", "winnerId": "P001", "winnerName": "ชื่อเล่น" }
-           ข้อมูลชุดแรกใช้ kind เป็น "real"
+- history: { "roundNo": 1, "prize": "ชื่อรางวัล", "winnerId": "P001", "winnerName": "ชื่อเล่น" }
 
 รูปแบบคำตอบ: JSON array อย่างเดียว ไม่มีคำอธิบายนอก JSON แต่ละเคสเป็น
 {

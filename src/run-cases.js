@@ -67,9 +67,9 @@ export function validateCases(input) {
     } else {
       c.history.forEach((r, j) => {
         const f = `history ตัวที่ ${j + 1}`;
-        if (!isObject(r)) return err(f, "ต้องเป็นออบเจกต์ { roundNo, kind, prize, winnerId, winnerName }");
-        if (!KINDS.includes(r.kind)) {
-          err(`${f} · kind`, `ใส่ค่า "real" ตามตัวอย่าง (ตอนนี้เป็น ${show(r.kind)})`);
+        if (!isObject(r)) return err(f, "ต้องเป็นออบเจกต์ { roundNo, prize, winnerId, winnerName }");
+        if ("kind" in r && !KINDS.includes(r.kind)) {
+          err(`${f} · kind`, "เว้นช่องประเภทของรอบออกได้");
         }
         if (!isNonEmptyString(r.winnerId)) err(`${f} · winnerId`, `ต้องเป็นข้อความ (ตอนนี้เป็น ${show(r.winnerId)})`);
         if ("roundNo" in r && typeof r.roundNo !== "number") err(`${f} · roundNo`, `ต้องเป็นตัวเลข (ตอนนี้เป็น ${show(r.roundNo)})`);
@@ -97,7 +97,13 @@ export function validateCases(input) {
     errors.length = MAX_ERRORS;
     errors.push(`…และอีก ${rest} ข้อ`);
   }
-  return errors.length ? { ok: false, errors } : { ok: true, cases: data };
+  if (errors.length) return { ok: false, errors };
+  // เติมค่าเดิมให้โค้ดที่อ่าน kind ยังรันได้กับเคสที่เขียนตามโจทย์ใหม่
+  const cases = data.map((c) => ({
+    ...c,
+    history: c.history.map((round) => ("kind" in round ? round : { ...round, kind: "real" })),
+  }));
+  return { ok: true, cases };
 }
 
 /**

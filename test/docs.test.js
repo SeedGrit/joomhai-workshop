@@ -115,22 +115,25 @@ test("prompt ทั้งห้าและการ์ดทุกใบยั�
   assert.deepEqual(missing, []);
 });
 
-test("README และ prompt ยังใช้รูปข้อมูลเดิมของ Entry และ Round", () => {
+test("README อธิบายรูปข้อมูล Entry และ Round ที่โค้ดได้รับ", () => {
   const entryKeys = Object.keys(sampleEntries[0]);
   const roundKeys = Object.keys(sampleHistory[0]);
-  const prompt3 = read("docs/prompts/3-tests.md");
   const readme = read("README.md");
-  for (const text of [prompt3, readme]) {
-    for (const key of [...entryKeys, ...roundKeys, "expectEligibleIds"]) assert.ok(text.includes(key), `ไม่มี ${key}`);
-    for (const value of ['"active"', '"withdrawn"', '"real"']) assert.ok(text.includes(value), `ไม่มี ${value}`);
-    assert.doesNotMatch(text, /"rehearsal"|รอบซ้อม/);
-  }
-  const prompt1 = read("docs/prompts/1-criteria.md");
-  for (const word of ["(id)", "(name)", "(status", '"active"', '"withdrawn"', '"real"']) {
-    assert.ok(prompt1.includes(word), `Prompt 1 ไม่มี ${word}`);
-  }
-  assert.doesNotMatch(prompt1, /"rehearsal"|รอบซ้อม/);
+  for (const key of [...entryKeys, ...roundKeys, "expectEligibleIds"]) assert.ok(readme.includes(key), `ไม่มี ${key}`);
+  for (const value of ['"active"', '"withdrawn"', '"real"']) assert.ok(readme.includes(value), `ไม่มี ${value}`);
+  assert.doesNotMatch(readme, /"rehearsal"|รอบซ้อม/);
   assert.match(read("docs/cards/rule-change-multiple-winners.md"), /winnerId.*roundNo/);
+});
+
+test("พรอมต์ในสไลด์และคู่มือตรงกันและใช้ประวัติแบบไม่ระบุประเภทรอบ", () => {
+  const slides = read("present.html");
+  for (const [section, file] of [["criteria", "1-criteria"], ["tests", "3-tests"]]) {
+    const slidePrompt = slides.match(new RegExp(`data-sheet="${section}"[^>]*>.*?<pre>([\\s\\S]*?)</pre>`))?.[1].replaceAll("&quot;", '"');
+    const docPrompt = read(`docs/prompts/${file}.md`).split("\n```")[1]?.slice("text\n".length);
+    assert.ok(slidePrompt && docPrompt, `ไม่มีพรอมต์ ${section}`);
+    assert.equal(slidePrompt, docPrompt);
+    assert.doesNotMatch(slidePrompt, /\b(?:kind|real|rehearsal)\b|รอบซ้อม|รอบจริง/);
+  }
 });
 
 test("คู่มือผู้ดูแล: ลำดับงานครบและเรียงถูก deploy Worker กลาง → secret สองตัว → ลิงก์วิทยากร → สร้างคู่ → เชิญ → เก็บกวาด", () => {
