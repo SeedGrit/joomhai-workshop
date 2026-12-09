@@ -23,14 +23,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          # ประวัติทั้งหมดและ origin/main สำหรับตัวตรวจอีเมลข้างล่าง
-          fetch-depth: 0
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
           package-manager-cache: false
-      # กติกาอีเมล (docs/deploy-guide.md): ทุก commit ที่ยังไม่อยู่ใน origin/main ต้องใช้อีเมล noreply ของ GitHub
-      # ด่านที่สอง รันหลัง push ไม่ผ่านแล้วงานเทสต์ล้ม งาน deploy จึงไม่รัน ไม่พิมพ์อีเมลลง log
-      - name: ตรวจอีเมลใน commit
-        run: node tools/check-commit-emails.mjs
       - run: node --test

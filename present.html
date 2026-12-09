@@ -40,8 +40,16 @@
       <aside class="notes" hidden><strong>โน้ตผู้สอน</strong>สุ่มรอบ 1 ชวนดูว่าจำนวนคนที่มีสิทธิ์ยังเท่าเดิม แล้วกด «ลองสุ่ม 20 ครั้ง» ให้ดูผลบนจอเวที ถ้าคนเดิมได้ซ้ำ ถามห้องว่า ‘แบบนี้ผิดไหม ใครเป็นคนตัดสิน?’ ค่อยเปิดโจทย์ว่าทั้งห้องจะแก้แค่ฟังก์ชันเดียว</aside>
     </section>
 <section id="pair" data-position="Programming · 2 / 11" class="slide" aria-labelledby="title-pair" hidden>
-      <div class="slide-inner"><div><p class="kicker">Programming · 13:08–13:12</p><h2 id="title-pair">จับคู่ แล้วเปิดเว็บของคู่ตัวเอง</h2><p class="lead">จำเลขทีม เช่น <code>team-07</code> แล้วตกลงว่าใครแก้โค้ด ใครเขียนเทสต์</p><div class="actions"><a class="action main" href="/" target="_blank" rel="noopener">เปิดหน้าโจทย์ ↗</a><button class="action" type="button" data-material="files">ไฟล์โจทย์และวิธีเริ่ม</button></div></div></div>
-      <aside class="notes" hidden><strong>โน้ตผู้สอน</strong>ให้แต่ละคู่แทน NN ด้วยเลขทีมใน team-NN.mennwebs.workers.dev เปิดเว็บกลางไว้ด้วย โจทย์อยู่ที่ eligibleEntries ใน src/eligibility.js แก้ไฟล์เดียว</aside>
+      <div class="slide-inner">
+        <div>
+          <p class="kicker">Programming · 13:08–13:12</p>
+          <h2 id="title-pair">จับคู่ แล้วเปิดเว็บของคู่ตัวเอง</h2>
+          <p class="lead">ตัวอย่าง <code>team-07</code> เปิดที่<br>
+            <a href="https://team-07.mennwebs.workers.dev/" target="_blank" rel="noopener"><code>https://team-07.mennwebs.workers.dev</code></a>
+          </p>
+        </div>
+      </div>
+      <aside class="notes" hidden><strong>โน้ตผู้สอน</strong>ให้แต่ละคู่เปลี่ยน 07 ใน URL เป็นเลขสองหลักของตัวเอง เช่น คู่ 03 ใช้ team-03</aside>
     </section>
 <section id="criteria" data-position="Programming · 3 / 11" class="slide" aria-labelledby="title-criteria" hidden>
       <div class="slide-inner"><div><p class="kicker">Programming · 13:12–13:27</p><h2 id="title-criteria">ใครควรมีสิทธิ์ลุ้น?</h2><p class="lead">เปิดแชตเดียวกัน ให้ AI ถามทีละข้อ แล้วเขียนคำตอบลง <code>CRITERIA.md</code></p><div class="actions"><button class="action" type="button" data-material="criteria">พรอมต์ตั้งเกณฑ์</button></div></div></div>
@@ -229,26 +237,14 @@
 
 --- โค้ดที่แก้ ---
 (วางโค้ด)</pre></section>
-  <section data-sheet="files" hidden>
-  <h3>ไฟล์โจทย์และวิธีเริ่ม</h3>
-  <p>แจ้งชื่อผู้ใช้ GitHub ให้ทีมจัดงาน แล้วจดเลขคู่ของตัวเอง เช่น <code>team-07</code></p>
-  <ul>
-    <li><a href="https://github.com/SeedGrit/joomhai-workshop" target="_blank" rel="noopener">ไฟล์ทั้งหมดใน GitHub</a></li>
-    <li><a href="/src/eligibility.js" target="_blank" rel="noopener">ไฟล์เริ่มต้น eligibility.js</a></li>
-    <li><a href="/cases/example.json" target="_blank" rel="noopener">ตัวอย่างเคสทดสอบ</a></li>
-    <li><a href="/runner" target="_blank" rel="noopener">หน้ารันเคสทดสอบ</a></li>
-  </ul>
-  <p>ใช้ปุ่มพรอมต์ในสไลด์ถัดไปได้เลย</p>
-</section>
   <section data-sheet="ship" hidden>
   <h3>ขั้นตอนขึ้นเว็บของคู่</h3>
   <ol>
     <li>รับคำเชิญเข้า repo ของคาบ แล้วเลือก branch ของคู่ เช่น <code>team-07</code></li>
-    <li>ตั้งให้ GitHub ใช้อีเมล noreply ใน <a href="https://github.com/settings/emails" target="_blank" rel="noopener">การตั้งค่าอีเมล GitHub</a></li>
     <li>Commit โค้ดกับเคสของคู่เข้า branch เดิม แล้วดูผลในแท็บ Actions</li>
     <li>เมื่อเทสต์ผ่านและขึ้นเว็บสำเร็จ เปิดเว็บของคู่ตรวจผลอีกครั้ง</li>
   </ol>
-  <p><a href="https://github.com/SeedGrit/joomhai-workshop/blob/main/docs/deploy-guide.md" target="_blank" rel="noopener">อ่านคู่มือขึ้นเว็บและตั้งอีเมล noreply</a></p>
+  <p><a href="https://github.com/SeedGrit/joomhai-workshop/blob/main/docs/deploy-guide.md" target="_blank" rel="noopener">อ่านคู่มือขึ้นเว็บของคู่</a></p>
   <p>ถ้ายังรอคำเชิญหรือ deploy ติดขัด ให้ส่งลิงก์แชร์ผลจาก <a href="/runner" target="_blank" rel="noopener">หน้ารันเคส</a> ให้ผู้สอนได้เลย</p>
 </section>
   </div>

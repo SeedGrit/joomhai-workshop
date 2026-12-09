@@ -4,6 +4,7 @@ import { nameWidth, playRun, RUN_LIMIT_MS } from "./stage-run.js";
 import { settleWithin } from "./reel.js";
 
 const SHOWING = "is-showing";
+const SIM_STEP_MS = 260;
 const CONFETTI_COLORS = ["#F1D78D", "#EFDEB0", "#F6F8FF", "#B9C2D9", "#4686D2"];
 
 function el(tag, className, text) {
@@ -42,31 +43,83 @@ function showWinners(box, { winners, roundNo, prize }) {
   box.replaceChildren(el("p", "winner-label", label), names, el("p", "winner-prize", prize), meta);
 }
 
-function showSimulation(box, { draws, limit, repeatWinners, maxWins }, animate) {
+function showSimulation(box, { draws, limit, repeatWinners, maxWins }, animate, signal) {
   const result = el("section", "sim-result");
-  result.classList.toggle("sim-enter", animate);
-  result.append(el("h2", "sim-label", `ผลทดลองสุ่ม ${limit} ครั้ง`));
+  const heading = el("header", "sim-heading");
+  const progress = el("span", "sim-progress", `0 / ${limit}`);
+  progress.setAttribute("aria-live", "off");
+  heading.append(el("h2", "sim-label", `ทดลองสุ่ม ${limit} ครั้ง`), progress);
+
+  const list = el("ol", "sim-list");
+  list.setAttribute("role", "list");
+  list.setAttribute("aria-label", "ผลการทดลองสุ่มแต่ละครั้ง");
+  list.setAttribute("aria-live", "off");
+  list.tabIndex = 0;
+  list.hidden = draws.length === 0;
+  result.append(heading, el("p", "sim-note", "การทดลองนี้ไม่มีการแจกของ"), list);
+
   const stats = el("div", "sim-stats");
+  stats.setAttribute("aria-label", "สรุปผล นับรวมผลที่จับไปแล้ว");
   for (const [value, label] of [[`${repeatWinners} คน`, "ได้ซ้ำ"], [`${maxWins} ครั้ง`, "มากที่สุดต่อคน"]]) {
     const stat = el("p", "sim-stat");
     stat.append(el("strong", "", value), el("span", "", label));
     stats.append(stat);
   }
-  result.append(stats, el("p", "sim-note", "นับรวมผลที่จับไปแล้ว · การทดลองนี้ไม่มีการแจกของ"));
-  if (draws.length < limit) {
-    result.append(el("p", "sim-note", `ทดลองได้ ${draws.length} ครั้ง ผู้มีสิทธิ์เหลือไม่พอ`));
-  }
-  if (draws.length) {
-    const details = el("details", "sim-details");
-    const list = el("ol", "sim-list");
-    for (const winners of draws) {
-      list.append(el("li", "", winners.map(({ name, id }) => `${name} (${id})`).join(" · ") || "ลบรายชื่อแล้ว"));
-    }
-    details.append(el("summary", "", "ดูผลแต่ละครั้ง"), list);
-    result.append(details);
-  }
+  const summary = el("footer", "sim-summary");
+  if (draws.length < limit) summary.append(el("p", "sim-note", `ทดลองได้ ${draws.length} ครั้ง ผู้มีสิทธิ์เหลือไม่พอ`));
+  summary.append(stats, el("p", "sim-note", "นับรวมผลที่จับไปแล้ว"));
   box.classList.add("has-simulation");
   box.replaceChildren(result);
+
+  let shown = 0;
+  function appendDraw() {
+    const winners = draws[shown];
+    const row = el("li", "sim-row");
+    const number = el("span", "sim-number", String(++shown).padStart(2, "0"));
+    number.setAttribute("aria-hidden", "true");
+    row.append(number, el("span", "", winners.map(({ name, id }) => `${name} (${id})`).join(" · ") || "ลบรายชื่อแล้ว"));
+    list.append(row);
+    progress.textContent = `${shown} / ${limit}`;
+    return row;
+  }
+
+  if (!animate) {
+    while (shown < draws.length) appendDraw();
+    result.append(summary);
+    return;
+  }
+
+  let timer;
+  function stop() {
+    clearTimeout(timer);
+    document.removeEventListener("visibilitychange", finishWhenHidden);
+    signal.removeEventListener("abort", stop);
+  }
+
+  function finishWhenHidden() {
+    if (!document.hidden) return;
+    stop();
+    while (shown < draws.length) appendDraw();
+    result.append(summary);
+  }
+
+  function revealNext() {
+    list.lastElementChild?.classList.remove("sim-row-current");
+    if (shown === draws.length) {
+      stop();
+      summary.classList.add("sim-summary-enter");
+      result.append(summary);
+      list.scrollTop = list.scrollHeight;
+      return;
+    }
+    appendDraw().classList.add("sim-row-current");
+    list.scrollTop = list.scrollHeight;
+    timer = setTimeout(revealNext, SIM_STEP_MS);
+  }
+
+  signal.addEventListener("abort", stop, { once: true });
+  document.addEventListener("visibilitychange", finishWhenHidden);
+  revealNext();
 }
 
 export function initStageReveal(box) {
@@ -121,7 +174,9 @@ export function initStageReveal(box) {
     box.removeAttribute("aria-busy");
     displayedIds = entries.map(({ id }) => id);
     if (result.type === "simulation") {
-      showSimulation(box, result, animate);
+      const controller = new AbortController();
+      animation = controller;
+      showSimulation(box, result, animate && currentMode(result.limit).reel && result.draws.length > 0, controller.signal);
       return;
     }
     displayedWinners = result.winners.map(({ id }) => id);
