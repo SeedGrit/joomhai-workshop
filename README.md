@@ -107,7 +107,7 @@ eligibleEntries(entries, history)   // คืนรายชื่อคนท�
 2. **แยกกันทำ** คนหนึ่งแก้โค้ด → [`2-fix.md`](docs/prompts/2-fix.md) อีกคนเขียนเคสจากสเปกโดยไม่ดูโค้ด → [`3-tests.md`](docs/prompts/3-tests.md)
 3. **รันด้วยกัน** บนเว็บกลาง เคสชุดเดียวกันกับโค้ดเดิมและโค้ดที่แก้
 4. **กติกาเปลี่ยน** แก้สเปกก่อน แล้วเทสต์ แล้วโค้ด → [`docs/cards/`](docs/cards/)
-5. **รีวิว** ให้อีกคู่รันซ้ำเอง แล้วตอบว่าปล่อยหรือพักพร้อมหลักฐาน → [`4-review.md`](docs/prompts/4-review.md)
+5. **รีวิว** ให้ AI ช่วยตรวจสเปก เคส และโค้ดของคู่ตัวเอง แล้วรันทั้งชุดก่อนตัดสินว่าปล่อยหรือพัก → [`4-review.md`](docs/prompts/4-review.md)
 6. **ปล่อยขึ้นเว็บ** คู่ที่ได้ "ปล่อย" push เข้า branch ของคู่ เทสต์ผ่านแล้ว Worker ของคู่เปลี่ยน → [`docs/deploy-guide.md`](docs/deploy-guide.md) ให้ AI commit และ push → [`5-push.md`](docs/prompts/5-push.md) ถ้า push ไม่ได้ ใช้ลิงก์แชร์ของเว็บกลางแทน
 
 แผนคาบ 90 นาทีสำหรับผู้สอนอยู่ที่ [`docs/class-plan.md`](docs/class-plan.md)

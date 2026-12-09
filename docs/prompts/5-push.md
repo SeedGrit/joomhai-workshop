@@ -1,6 +1,6 @@
 # Prompt 5 · ให้ AI commit และ push เข้า branch ของคู่
 
-ใช้ตอน: หลังคู่ข้าง ๆ ตัดสินว่า "ปล่อย" และใช้ AI แบบแก้ไฟล์ในเครื่อง (coding agent) ให้เป็นคน commit และ push
+ใช้ตอน: หลังรันเคสผ่านและคู่ตัวเองตัดสินว่า "ปล่อย" ใช้ AI แบบแก้ไฟล์ในเครื่อง (coding agent) ช่วย commit และ push
 ได้อะไร: commit ของ `SPEC.md`, `src/eligibility.js` และ `cases/team-NN.json` บน branch `team-NN`
 
 commit บนหน้าเว็บ GitHub ไม่ต้องใช้ prompt นี้ ทำตาม [คู่มือ push](../deploy-guide.md) ข้อ 3–4
