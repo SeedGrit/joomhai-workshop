@@ -60,7 +60,7 @@
       <aside class="notes" hidden><strong>โน้ตผู้สอน</strong>แยกแชต หันจอออกจากกัน คนเขียนเทสต์ยังไม่ดูโค้ดที่เพื่อนแก้ ถึง 13:42 ต้องมีโค้ดที่แก้กับชุดเคสสำหรับมารันด้วยกัน</aside>
     </section>
 <section id="run" data-position="Programming · 5 / 11" class="slide has-visual" aria-labelledby="title-run" hidden>
-      <div class="slide-inner"><div><p class="kicker">Programming · 13:42–13:50</p><h2 id="title-run">ใช้เคสชุดเดียวกับโค้ดทั้งสองรุ่น</h2><p class="lead">เคสที่จับบั๊กได้ควรตกกับโค้ดเดิม และผ่านกับโค้ดที่แก้แล้ว</p><div class="actions"><a class="action main" href="/runner" target="_blank" rel="noopener">เปิดหน้ารันเคส ↗</a></div></div><div class="visual"><figure><img src="/presentation/runner-example.webp" alt="หน้ารันเคส มีช่องใส่เคส JSON และโค้ดที่แก้"><figcaption>วางเคสและโค้ด แล้วกดรัน</figcaption></figure></div></div>
+      <div class="slide-inner"><div><p class="kicker">Programming · 13:42–13:50</p><h2 id="title-run">ใช้เคสชุดเดียวกับโค้ดทั้งสองรุ่น</h2><p class="lead">ลองรันเคสที่เจอบั๊ก โค้ดเดิมควรขึ้น «ไม่ผ่าน» ส่วนโค้ดที่แก้แล้วควรขึ้น «ผ่าน»</p><div class="actions"><a class="action main" href="/runner" target="_blank" rel="noopener">เปิดหน้ารันเคส ↗</a></div></div><div class="visual"><figure><img src="/presentation/runner-example.webp" alt="หน้ารันเคส มีช่องใส่เคส JSON และโค้ดที่แก้"><figcaption>วางเคสและโค้ด แล้วกดรัน</figcaption></figure></div></div>
       <aside class="notes" hidden><strong>โน้ตผู้สอน</strong>ให้ทั้งคู่เปิดผลพร้อมกัน ถ้าผ่านทั้งคู่ เคสนั้นอาจช่วยกันของเดิมพัง ถ้าโค้ดใหม่ตก ให้ย้อนอ่านเกณฑ์ว่าต้องแก้โค้ดหรือเคส ถามว่ามีคู่ไหนที่โค้ดเดิมผ่านหมด</aside>
     </section>
 <section id="new-rule" data-position="Programming · 6 / 11" class="slide" aria-labelledby="title-new-rule" hidden>
@@ -154,12 +154,12 @@
     <button type="button" class="control main" id="copy-prompt">คัดลอกพรอมต์</button>
     <span id="copy-prompt-status" role="status"></span>
   </div>
-  <section data-sheet="criteria" hidden><h3>พรอมต์ตั้งเกณฑ์</h3><p>ให้คู่ช่วยกันตอบคำถามของ AI แล้วเก็บคำตอบไว้ใน CRITERIA.md</p><pre>ช่วยเราตกลงว่าใครมีสิทธิ์ลุ้นรางวัลรอบถัดไป คนที่ได้รางวัลแล้วต้องหมดสิทธิ์ เรามีรายชื่อพร้อมรหัสและสถานะ กับประวัติว่าใครได้รางวัล
+  <section data-sheet="criteria" hidden><h3>พรอมต์ตั้งเกณฑ์</h3><p>ให้คู่ช่วยกันตอบคำถามของ AI แล้วเก็บคำตอบไว้ใน CRITERIA.md</p><pre>ช่วยฉันตกลงว่าใครมีสิทธิ์ลุ้นรางวัลรอบถัดไป คนที่ได้รางวัลแล้วต้องหมดสิทธิ์ ฉันมีรายชื่อพร้อมรหัสและสถานะ กับประวัติว่าใครได้รางวัล
 
-ถามทีละข้อ ไม่เกิน 5 ข้อ เสนอคำตอบให้เราพิจารณา แล้วรอเราตอบ เรื่องที่ยังตกลงไม่ได้ให้จดไว้ถามผู้จัด
+ถามทีละข้อ ไม่เกิน 5 ข้อ เสนอคำตอบให้ฉันพิจารณา แล้วรอฉันตอบ เรื่องที่ยังตกลงไม่ได้ให้จดไว้ถามผู้จัด
 
 สุดท้ายสรุปเป็น CRITERIA.md ใส่เกณฑ์ C1, C2… ที่ตรวจได้ ตัวอย่างข้อละหนึ่งเคส และเรื่องที่ยังต้องถามผู้จัด ยังไม่ต้องเขียนโค้ด</pre></section>
-  <section data-sheet="fix" hidden><h3>พรอมต์แก้โค้ด</h3><p>เปิดแชตใหม่ แล้วแนบ CRITERIA.md กับ src/eligibility.js ฉบับเดิม</p><pre>ช่วยแก้ฟังก์ชัน eligibleEntries ให้ตรงกับเกณฑ์ใน CRITERIA.md ด้านล่าง
+  <section data-sheet="fix" hidden><h3>พรอมต์แก้โค้ด</h3><p>เปิดแชตใหม่ คัดลอกพรอมต์แล้ววางเกณฑ์จาก CRITERIA.md ลงไป</p><pre>ช่วยแก้ฟังก์ชัน eligibleEntries ให้ตรงกับเกณฑ์ใน CRITERIA.md ด้านล่าง
 
 ข้อกำหนด
 - แก้เฉพาะฟังก์ชันนี้ คงชื่อฟังก์ชัน พารามิเตอร์ และรูปแบบค่าที่คืนไว้เหมือนเดิม
@@ -172,7 +172,9 @@
 (วางเกณฑ์ตรงนี้)
 
 --- src/eligibility.js ---
-(วางโค้ดตรงนี้)</pre></section>
+export function eligibleEntries(entries, history) {
+  return entries.filter((entry) =&gt; entry.status === "active");
+}</pre></section>
   <section data-sheet="tests" hidden><h3>พรอมต์เขียนเทสต์</h3><p>เปิดแชตใหม่ แล้วแนบ CRITERIA.md อย่างเดียว ใช้ชื่อสมมติในเคสทดสอบ</p><pre>ช่วยออกแบบเคสทดสอบสำหรับฟังก์ชัน eligibleEntries(entries, history)
 จากเกณฑ์ใน CRITERIA.md ด้านล่างเท่านั้น คุณยังไม่เห็นโค้ด และไม่ต้องเดาว่าโค้ดเขียนอย่างไร
 
@@ -223,7 +225,7 @@
   <h3>ขั้นตอนขึ้นเว็บของคู่</h3>
   <ol>
     <li>รับคำเชิญเข้า repo ของคาบ แล้วเลือก branch ของคู่ เช่น <code>team-07</code></li>
-    <li>Commit โค้ดกับเคสของคู่เข้า branch เดิม แล้วดูผลในแท็บ Actions</li>
+    <li>Commit เกณฑ์ โค้ด และเคสของคู่เข้า branch เดิม แล้วดูผลในแท็บ Actions</li>
     <li>เมื่อเทสต์ผ่านและขึ้นเว็บสำเร็จ เปิดเว็บของคู่ตรวจผลอีกครั้ง</li>
   </ol>
   <p><a href="https://github.com/SeedGrit/joomhai-workshop/blob/main/docs/deploy-guide.md" target="_blank" rel="noopener">อ่านคู่มือขึ้นเว็บของคู่</a></p>

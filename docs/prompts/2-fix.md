@@ -3,7 +3,7 @@
 ใช้ตอน: ช่วงที่ 3 เปิด**แชตใหม่** ไม่ใช้แชตที่คุยเกณฑ์ และไม่ดูเคสทดสอบของเพื่อน
 ได้อะไร: ไฟล์ `src/eligibility.js` ฉบับแก้
 
-แนบหรือวางสองอย่างต่อท้าย prompt: เนื้อหา `CRITERIA.md` และเนื้อหา `src/eligibility.js`
+คัดลอกพรอมต์แล้ววางเกณฑ์จาก `CRITERIA.md` ลงในช่องที่เว้นไว้
 
 ```text
 ช่วยแก้ฟังก์ชัน eligibleEntries ให้ตรงกับเกณฑ์ใน CRITERIA.md ด้านล่าง
@@ -19,7 +19,9 @@
 (วางเกณฑ์ตรงนี้)
 
 --- src/eligibility.js ---
-(วางโค้ดตรงนี้)
+export function eligibleEntries(entries, history) {
+  return entries.filter((entry) => entry.status === "active");
+}
 ```
 
 ## ก่อนส่งต่อ

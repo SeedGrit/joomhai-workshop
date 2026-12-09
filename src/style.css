@@ -536,8 +536,25 @@ details dd { margin: 0 0 0.3rem; font-family: var(--mono); overflow-wrap: anywhe
 }
 
 .home-page .draw-layout {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr);
 }
+
+.home-page .work-files, .home-page .pair-columns {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem;
+}
+.home-page .work-files { padding: 0; margin: 0; list-style: none; }
+.home-page .work-files li, .home-page .pair-columns > section {
+  min-width: 0; padding: .8rem; border: 1px solid var(--panel-edge); border-radius: .65rem;
+}
+.home-page :is(.work-files, .pair-columns) h3 { margin: 0 0 .5rem; font-size: 1.05rem; }
+.home-page .work-files p { margin: 0; color: var(--mist); }
+.home-page .work-files a { display: inline-block; margin-top: .3rem; overflow-wrap: anywhere; }
+.home-page .eligibility-note { margin: 0 0 .65rem; color: var(--mist); }
+.home-page .eligibility-note:empty { display: none; }
+.home-page .eligibility-note.is-error, .home-page .prior-winner { color: var(--alert); }
+.home-page .prior-winner { display: inline-block; font-size: .85em; }
+.home-page .stage > summary { cursor: pointer; color: var(--gold-soft); }
+.home-page .stage[open] > summary { margin-bottom: 1rem; }
 
 .home-page .controls {
   display: grid;
@@ -620,10 +637,9 @@ details dd { margin: 0 0 0.3rem; font-family: var(--mono); overflow-wrap: anywhe
 }
 .home-page #entries-body td:first-child { white-space: normal; }
 .home-page #history-body td:not(:last-child) { white-space: normal; }
-.home-page .panel[aria-labelledby="entries-title"] th:first-child { width: 23%; }
-.home-page .panel[aria-labelledby="history-title"] th:nth-child(1) { width: 14%; }
-.home-page .panel[aria-labelledby="history-title"] th:nth-child(2) { width: 21%; }
-.home-page .panel[aria-labelledby="history-title"] th:nth-child(3) { width: 32%; }
+.home-page [aria-labelledby="entries-title"] th:first-child { width: 23%; }
+.home-page [aria-labelledby="history-title"] th:nth-child(1) { width: 17%; }
+.home-page [aria-labelledby="history-title"] th:nth-child(2) { width: 34%; }
 .home-page tr.muted { background: #B9C2D90A; }
 .home-page tr.muted td { color: var(--mist); }
 
@@ -657,13 +673,13 @@ details dd { margin: 0 0 0.3rem; font-family: var(--mono); overflow-wrap: anywhe
 .runner-page .results-table .ids { overflow-wrap: anywhere; }
 
 @media (max-width: 1023px) {
-  .home-page .draw-layout { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .home-page .draw-layout > .panel:last-child { grid-column: 1 / -1; }
+  .home-page .pair-columns { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .home-page .pair-columns > :last-child { grid-column: 1 / -1; }
 }
 
 @media (max-width: 640px) {
   :is(.home-page, .runner-page) .topbar h1 { text-wrap: wrap; }
-  .home-page .draw-layout { grid-template-columns: minmax(0, 1fr); }
+  .home-page .work-files, .home-page .pair-columns { grid-template-columns: minmax(0, 1fr); }
   .home-page .controls { grid-template-columns: minmax(0, 1fr) auto; }
   .home-page .controls label { grid-column: 1 / -1; }
   .home-page .controls :is(select, input) { width: 100%; }

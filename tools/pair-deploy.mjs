@@ -14,7 +14,7 @@ export const REPO_ROOT = fileURLToPath(new URL("..", import.meta.url));
 // ---- ไฟล์ที่ Worker ของคู่เสิร์ฟ (รายการอนุญาต) ----
 // อะไรที่ไม่ตรงกติกาข้างล่างไม่ถูกเสิร์ฟ รวมถึงหน้าที่จะเพิ่มทีหลัง (join.html, stage.html, worker/**)
 // 404.html = หน้าไม่พบหน้า (not_found_handling "404-page" ใน wrangler.pair.jsonc) favicon.svg = ไอคอนแท็บที่ทุกหน้าอ้างด้วย /favicon.svg
-const PAGES = new Set(["index.html", "runner.html", "404.html", "favicon.svg"]);
+const ROOT_ASSETS = new Set(["index.html", "runner.html", "404.html", "favicon.svg", "CRITERIA.md"]);
 const SRC_EXT = /\.(js|css|json|svg|png|webp|ico|woff2|txt)$/; // txt = สัญญาอนุญาตฟอนต์ข้างไฟล์ฟอนต์
 const LATER_PAGES = /^(join|stage)([.\-_]|$)/; // โค้ดของหน้าเข้าร่วม/จอเวที ถ้าวางไว้ใน src/
 // หน้าแรกเวิร์กชอป (workshop.html ไม่อยู่ใน PAGES) เป็นของ Worker กลางเท่านั้น: CSS/JS ของหน้านี้ใน src/ ก็ไม่ขึ้นเว็บของคู่
@@ -26,7 +26,7 @@ function isServed(path) {
   if (typeof path !== "string" || path.includes("\\")) return false;
   const parts = path.split("/");
   if (parts.some((p) => p === "" || p.startsWith(".") || p.startsWith("_"))) return false;
-  if (parts.length === 1) return PAGES.has(path);
+  if (parts.length === 1) return ROOT_ASSETS.has(path);
   const [top, ...rest] = parts;
   const file = rest.at(-1);
   if (top === "src") {
@@ -47,6 +47,8 @@ export function pairSiteFiles(paths) {
 export const PAIR_HEADERS = `/src/eligibility.js
   Access-Control-Allow-Origin: *
   Cache-Control: no-store
+/CRITERIA.md
+  Content-Type: text/plain; charset=utf-8
 /*
   X-Content-Type-Options: nosniff
 `;

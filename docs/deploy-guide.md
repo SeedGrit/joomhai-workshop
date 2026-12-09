@@ -20,6 +20,7 @@ commit เข้า branch นี้แล้ว GitHub รันเทสต์
 
 ใน branch ของคู่:
 
+- **เกณฑ์:** สร้างไฟล์ `CRITERIA.md` ที่หน้าหลักของ branch แล้ววางเกณฑ์ฉบับล่าสุด
 - **โค้ด:** เปิด `src/eligibility.js` กดรูปดินสอ (Edit) วางโค้ดที่แก้แล้วแทนของเดิม
   ต้องยังเป็น `export function eligibleEntries(entries, history)` เหมือนเดิม
 - **เคสทดสอบ:** เข้าโฟลเดอร์ `cases/` กด **Add file** → **Create new file**
@@ -29,9 +30,8 @@ commit เข้า branch นี้แล้ว GitHub รันเทสต์
 
 ## 4. Commit
 
-
 กด **Commit changes...** เขียนสั้น ๆ ว่าแก้อะไร เลือก **Commit directly to the `team-07` branch** แล้วกดยืนยัน
-แก้สองไฟล์ก็ commit สองครั้งได้ ทุกครั้งที่ commit เทสต์รันใหม่
+แก้ทีละไฟล์ได้ ทุกครั้งที่ commit เทสต์รันใหม่
 
 ## 5. ดูผลที่ Actions
 
@@ -50,7 +50,8 @@ commit เข้า branch นี้แล้ว GitHub รันเทสต์
 
 กลับไป [หน้าแรกเวิร์กชอป](https://ywc21.menn.me/#pair-title) เลือกเลขคู่ แล้วกด **เปิดเว็บของคู่**
 
-- หน้าแรกคือหน้าจับรางวัลที่ใช้โค้ดของคู่เรา กดสุ่มหลายครั้งแล้วดูว่าคนที่ได้รางวัลแล้วยังโผล่ไหม
+- เปิดดูเกณฑ์ เคส และโค้ดของคู่จากส่วน **ผลงานของคู่**
+- เทียบ **ประวัติรอบที่ผ่านมา** กับ **ผู้มีสิทธิ์ลุ้นรอบถัดไป** จากข้อมูลตัวอย่าง ถ้ายังมีผู้ได้รางวัลอยู่ หน้าจอจะแสดงป้ายกำกับคนนั้น
 - หน้ารันเคสอยู่ที่ `/runner`
 - โค้ดของคู่อยู่ที่ `/src/eligibility.js` จอเวทีจะดึงไฟล์นี้ไปรันกับรายชื่อสด
 
@@ -70,9 +71,9 @@ commit เข้า branch นี้แล้ว GitHub รันเทสต์
 git clone <ลิงก์ repo>
 cd <ชื่อ repo>
 git switch team-07
-# แก้ src/eligibility.js และเพิ่ม cases/team-07.json
+# บันทึก CRITERIA.md แก้ src/eligibility.js และเพิ่ม cases/team-07.json
 node --test            # ควรผ่านก่อน push
-git add src/eligibility.js cases/team-07.json
+git add CRITERIA.md src/eligibility.js cases/team-07.json
 git commit -m "แก้ให้คนที่ได้รางวัลแล้วไม่มีสิทธิ์ลุ้นซ้ำ"
 git push
 ```
