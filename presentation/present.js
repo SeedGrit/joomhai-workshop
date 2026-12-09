@@ -13,7 +13,7 @@ let posterTimer;
 function render() {
   if (location.hash === '#criteria') history.replaceState(history.state, '', '#spec');
   const target = location.hash.slice(1);
-  if (outline.open) outline.close();
+  for (const dialog of document.querySelectorAll('dialog[open]')) dialog.close();
   index = Math.max(0, pages.findIndex(page => page.id === target));
   for (const [pageIndex, page] of pages.entries()) {
     page.hidden = pageIndex !== index;
