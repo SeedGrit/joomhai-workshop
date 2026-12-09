@@ -576,37 +576,54 @@
 td.is-removed { color: var(--mist); font-style: italic; }
 
 /* ผลทดลองสุ่มบนจอเวที */
+.stage-page:has(.winner.has-simulation) .show-close {
+  bottom: 0.75rem; right: max(4vw, 1rem); font-size: 15px;
+}
 .sim-result {
-  position: relative; overflow: auto; width: min(90vw, 52rem);
-  max-height: calc(100dvh - 8rem); padding: clamp(1rem, 3vw, 2.5rem);
+  display: flex; flex-direction: column; width: min(92vw, 58rem);
+  height: min(46rem, calc(100dvh - 7rem)); padding: clamp(0.8rem, 2.5vw, 2rem);
   border: 1px solid #ECD38BAA; border-radius: 22px;
   background: radial-gradient(ellipse at 50% 0%, #234477, #0B1C46 70%); color: var(--paper);
   box-shadow: 0 16px 60px #03081880;
 }
-.sim-label { margin: 0; color: var(--gold); font-size: clamp(24px, 5vw, 48px); line-height: 1.4; }
-.sim-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 0.7em 0; }
-.sim-stat { margin: 0; padding: 0.4em 0.15em; display: grid; gap: 0.15em; place-items: center; }
-.sim-stat + .sim-stat { border-inline-start: 1px solid var(--hairline); }
-.sim-stat strong { color: var(--gold-soft); font-size: clamp(24px, 6vw, 64px); line-height: 1.25; }
-.sim-stat span { color: var(--paper); }
-.sim-note { margin: 0.4em 0; color: var(--mist); }
-.sim-details { margin-top: 0.8em; }
-.sim-details summary { cursor: pointer; width: fit-content; margin: 0 auto; color: var(--gold-soft); }
-.sim-list { text-align: start; overflow-wrap: anywhere; }
-.sim-enter { animation: sim-enter 400ms ease-out both; }
-.sim-enter::before {
-  content: ""; position: absolute; inset: 0; pointer-events: none;
-  background: radial-gradient(ellipse at 50% 0%, #FFD98636 0, transparent 68%);
-  animation: sim-glow 400ms ease-out both;
+.sim-result:has(.sim-list[hidden]) { height: auto; }
+.sim-heading { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.25rem 1rem; }
+.sim-label { margin: 0; color: var(--gold); font-size: clamp(20px, 4vw, 44px); line-height: 1.4; }
+.sim-progress {
+  color: var(--gold-soft); font-size: clamp(16px, 3vw, 30px); font-weight: 700;
+  font-variant-numeric: tabular-nums; white-space: nowrap;
 }
-@keyframes sim-enter {
-  from { opacity: 0.4; transform: translateY(8px); }
+.sim-note { margin: 0.25rem 0; color: var(--mist); font-size: clamp(13px, 1.7vw, 19px); }
+.sim-heading + .sim-note { text-align: start; }
+.sim-list {
+  flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain;
+  scrollbar-gutter: stable; padding: 0.25rem; margin: 0.55rem 0 0; list-style: none; text-align: start;
+}
+.sim-row {
+  display: grid; grid-template-columns: 2ch minmax(0, 1fr); gap: 0.9em; align-items: baseline;
+  padding: 0.35em 0.65em; border-radius: 6px; border: 1px solid transparent; background: #06102755;
+  overflow-wrap: anywhere; font-size: clamp(16px, 2.8vw, 32px); line-height: 1.35;
+}
+.sim-row + .sim-row { margin-top: 0.25rem; }
+.sim-number { color: var(--gold-soft); font-weight: 700; font-variant-numeric: tabular-nums; }
+.sim-row-current {
+  border-color: #ECD38B82; background: #ECD38B22;
+  animation: sim-row-enter 210ms ease-out both;
+}
+@keyframes sim-row-enter {
+  from { opacity: 0.5; transform: translateY(4px); }
   to { opacity: 1; transform: none; }
 }
-@keyframes sim-glow { from { opacity: 1; } to { opacity: 0; } }
+.sim-summary { padding-top: 0.45rem; border-top: 1px solid var(--hairline); }
+.sim-summary-enter { animation: sim-summary-enter 250ms ease-out both; }
+@keyframes sim-summary-enter { from { opacity: 0.4; } to { opacity: 1; } }
+.sim-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.sim-stat { margin: 0; padding: 0.15em; display: grid; gap: 0.15em; place-items: center; line-height: 1.3; }
+.sim-stat + .sim-stat { border-inline-start: 1px solid var(--hairline); }
+.sim-stat strong { color: var(--gold-soft); font-size: clamp(20px, 3vw, 40px); }
+.sim-stat span { color: var(--paper); }
 @media (prefers-reduced-motion: reduce) {
-  .sim-enter { animation: none; }
-  .sim-enter::before { content: none; }
+  .sim-row-current, .sim-summary-enter { animation: none; }
 }
 
 /* โค้ดที่ใช้คัดผู้มีสิทธิ์ (ticket 05): โค้ดเดิม = กรอบบาง, โค้ดของคู่/โค้ดที่วาง = แถบทองเด่นกว่า */
