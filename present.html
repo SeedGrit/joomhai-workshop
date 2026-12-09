@@ -53,8 +53,8 @@
       <aside class="notes" hidden><strong>โน้ตผู้สอน</strong>ให้แต่ละคู่เปิดเว็บตามเลขสองหลักของตัวเอง เช่น คู่ 03 ใช้ team-03 เปิดแล้วจะเห็นข้อมูลตัวอย่างทันที ชวนมองสามส่วนจากซ้ายไปขวา ได้แก่ รายชื่อทั้งหมด ประวัติ และคนที่ยังมีสิทธิ์ ลองหาภูมิ P002 กับบอส P003 ในสองคอลัมน์ท้าย แล้วถามว่าทำไมจึงยังมีชื่ออยู่</aside>
     </section>
 <section id="spec" data-position="Programming · 3 / 11" class="slide" aria-labelledby="title-spec" hidden>
-      <div class="slide-inner"><div><p class="kicker">Programming · 13:12–13:27</p><h2 id="title-spec">ตกลงก่อนว่าใครควรมีสิทธิ์ลุ้น</h2><p class="lead">คัดลอกพรอมต์ไปใส่ในแชต AI ช่วยกันตอบทีละข้อ แล้วบันทึกกติกาที่ตกลงกันเป็นสเปกของคู่ใน <code>SPEC.md</code></p><div class="actions"><button class="action" type="button" data-material="spec">พรอมต์เขียนสเปก</button></div></div></div>
-      <aside class="notes" hidden><strong>โน้ตผู้สอน</strong>ชวนเริ่มจากคำถามที่มีผลกับเกม เช่น คนที่ได้รางวัลไปแล้วหรือถอนตัวไปควรมีสิทธิ์ไหม ให้ AI ถามต่อทีละข้อและเสนอคำตอบได้ ถ้าตอบเองไม่ได้ให้ยกมือถามผม ภายใน 13:27 ทั้งคู่ควรมีสเปกฉบับเดียวกันที่ตรวจได้ นี่คือสเปก (spec) ของสิ่งที่เรากำลังจะทำ</aside>
+      <div class="slide-inner"><div><p class="kicker">Programming · 13:12–13:27</p><h2 id="title-spec">ตกลงก่อนว่าใครควรมีสิทธิ์ลุ้น</h2><p class="lead">คัดลอกพรอมต์ไปใส่ในแชต AI ช่วยกันตอบคำถามเป็นชุด แล้วบันทึกกติกาที่ตกลงกันเป็นสเปกของคู่ใน <code>SPEC.md</code></p><div class="actions"><button class="action" type="button" data-material="spec">พรอมต์เขียนสเปก</button></div></div></div>
+      <aside class="notes" hidden><strong>โน้ตผู้สอน</strong>ให้ AI ถามทีละชุด ชุดละไม่เกิน 5 ข้อ ชวนทั้งคู่คุยแล้วส่งคำตอบตามเลขข้อในข้อความเดียว ถ้าตอบเองไม่ได้ให้ยกมือถามผม ภายใน 13:27 ทั้งคู่ควรมีสเปกฉบับเดียวกันที่ตรวจได้ นี่คือสเปก (spec) ของสิ่งที่เรากำลังจะทำ</aside>
     </section>
 <section id="split" data-position="Programming · 4 / 11" class="slide has-visual" aria-labelledby="title-split" hidden>
       <div class="slide-inner"><div><p class="kicker">Programming · 13:27–13:42</p><h2 id="title-split">สเปกเดียวกัน แยกกันทำสองงาน</h2><p class="lead">คนหนึ่งแก้โค้ด อีกคนเขียนตัวอย่างสำหรับทดสอบ พร้อมระบุว่าแต่ละตัวอย่างควรเหลือใครลุ้นได้</p><div class="actions"><button class="action" type="button" data-material="fix">พรอมต์แก้โค้ด</button><button class="action" type="button" data-material="tests">พรอมต์เขียนเทสต์</button></div></div><div class="visual"><ol class="path"><li><strong>ใช้สเปกฉบับเดียวกัน</strong> <code>SPEC.md</code></li><li>คนแก้โค้ดได้ไฟล์ <code>eligibility.js</code></li><li>คนเขียนเทสต์ได้ชุดเคส JSON</li></ol></div></div>
@@ -155,7 +155,7 @@
 
 ในข้อมูลของโจทย์ รหัสผู้ร่วมสนุกไม่ซ้ำกัน ชื่อเล่นซ้ำได้ และประวัติทุกรายการมีรหัสผู้ได้รางวัล
 
-ถามทีละข้อ ไม่เกิน 5 ข้อ เสนอคำตอบให้ฉันพิจารณา แล้วรอฉันตอบ เรื่องที่ยังตกลงไม่ได้ให้จดไว้ถามผู้จัด
+ถามเป็นชุด ชุดละไม่เกิน 5 ข้อ เริ่มจากเรื่องที่มีผลกับกติกามากที่สุด ใส่เลขข้อและเสนอคำตอบสั้น ๆ ให้ฉันพิจารณา ส่งทั้งชุดในข้อความเดียวแล้วรอฉันตอบ ถ้ายังมีเรื่องสำคัญที่ต้องตกลง ค่อยถามชุดถัดไป เรื่องที่ยังตกลงไม่ได้ให้จดไว้ถามผู้จัด
 
 สุดท้ายสรุปเป็น SPEC.md ใส่กติกา C1, C2… ที่ตรวจได้ ตัวอย่างข้อละหนึ่งเคส และเรื่องที่ยังต้องถามผู้จัด ยังไม่ต้องเขียนโค้ด</pre></section>
   <section data-sheet="fix" hidden><h3>พรอมต์แก้โค้ด</h3><p>เปิดแชตใหม่ คัดลอกพรอมต์แล้ววางสเปกจาก SPEC.md ลงไป</p><pre>ช่วยแก้ฟังก์ชัน eligibleEntries ให้ตรงกับสเปกใน SPEC.md ด้านล่าง
