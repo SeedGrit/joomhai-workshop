@@ -1,0 +1,35 @@
+// Worker กลางของเวิร์กชอป: ไฟล์นิ่งทุกหน้า + API ของห้อง
+// ไม่มีรหัสบัญชี subdomain หรือ token ในไฟล์นี้: wrangler อ่านจากการ login หรือ CLOUDFLARE_ACCOUNT_ID / CLOUDFLARE_API_TOKEN
+// กุญแจวิทยากร: npx wrangler secret put HOST_KEY (ตอนรัน wrangler dev ในเครื่อง ใส่ใน .dev.vars ซึ่งไม่ถูก commit)
+// ที่อยู่ Worker ของคู่สำหรับจอเวที: npx wrangler secret put PAIR_URL_TEMPLATE ค่า https://{team}.<subdomain>.workers.dev
+//   ไม่ใส่ใน "vars" ของไฟล์นี้ เพราะ repo ต้องไม่มี subdomain จริง และ deploy จะทับค่าที่ตั้งไว้ (docs/admin.md)
+// โดเมนเองของ Worker กลางประกาศใน "routes" ข้างล่าง (ไฟล์นี้เป็นหลัก deploy แล้วโดเมนไม่หลุด) QR ชี้ไปที่ไหนตั้งด้วย secret JOIN_URL (docs/admin.md)
+// ข้อเท็จจริงที่ยืนยันกับเอกสาร Cloudflare แล้ว: notes/cloudflare-01.md ของชุด spec
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "joomhai-workshop",
+  "main": "worker/index.js",
+  "compatibility_date": "2026-12-01",
+  // โดเมนเองของ Worker กลาง ใครเอา repo ไป deploy ในบัญชีตัวเองให้ลบ "routes" ออก
+  "routes": [{ "pattern": "ywc21.menn.me", "custom_domain": true }],
+  // ต้องเขียนชัด: พอมี "routes" ค่าเริ่มต้นของ workers_dev จะกลายเป็น false แล้วที่อยู่ workers.dev ถูกปิด
+  "workers_dev": true,
+  "assets": {
+    // รากของ repo: ไฟล์ที่ไม่ใช่หน้าเว็บถูกตัดด้วย .assetsignore
+    "directory": "./",
+    "binding": "ASSETS",
+    // API และพาธหน้าใน worker/central-routes.js ที่รัน Worker ก่อน นอกนั้นเสิร์ฟไฟล์นิ่งตรง
+    //   / = หน้าแรกเวิร์กชอป (workshop.html) /draw = หน้าจับรางวัล (index.html) ที่เหลือ redirect ไปสองพาธนี้
+    "run_worker_first": ["/api/*", "/", "/draw", "/draw/", "/index", "/index.html", "/workshop", "/workshop.html"],
+    "html_handling": "auto-trailing-slash",
+    // ไม่พบไฟล์: ส่ง 404.html ที่ใกล้ที่สุดพร้อม HTTP 404 (/api/* ไม่ผ่านทางนี้ Worker ตอบ JSON 404 เอง)
+    "not_found_handling": "404-page"
+  },
+  "durable_objects": {
+    "bindings": [{ "name": "ROOM", "class_name": "Room" }]
+  },
+  // Durable Object แบบ SQLite (แผนฟรีใช้ได้เฉพาะแบบนี้) ประกาศด้วย exports ตามที่เอกสารแนะนำสำหรับ Worker ใหม่
+  "exports": {
+    "Room": { "type": "durable-object", "storage": "sqlite" }
+  }
+}

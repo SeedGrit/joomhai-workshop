@@ -1,0 +1,14 @@
+// config ของ Worker ของคู่ (team-01..team-30) ไม่ใช่ของ Worker กลาง
+// ใช้ผ่าน tools/pair-deploy.mjs เท่านั้น: wrangler deploy --config wrangler.pair.jsonc --name team-NN
+// ไม่มี name ในไฟล์โดยตั้งใจ ลืมส่ง --name แล้ว deploy ไม่ได้ แทนที่จะไปทับ Worker อื่น
+// ไฟล์นิ่งล้วน ไม่มีโค้ดฝั่งเซิร์ฟเวอร์ (ไม่มี main) โฟลเดอร์ .pair-site สร้างด้วย node tools/pair-deploy.mjs build
+{
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "assets": {
+    "directory": "./.pair-site",
+    // ไม่พบไฟล์: ส่ง 404.html (อยู่ในรายการไฟล์ของคู่) พร้อม HTTP 404
+    "not_found_handling": "404-page"
+  }
+}

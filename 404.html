@@ -1,0 +1,23 @@
+<!doctype html>
+<!-- หน้าไม่พบหน้า: Worker กลาง (wrangler.jsonc) และ Worker ของคู่ (wrangler.pair.jsonc) ส่งหน้านี้พร้อม HTTP 404 ด้วย assets.not_found_handling "404-page"
+     tools/serve.mjs ทำแบบเดียวกัน ทุกพาธในหน้านี้ขึ้นต้นด้วย / เพื่อให้ใช้ได้ที่ URL ซ้อนหลายชั้น ไม่มีสคริปต์ -->
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#030818">
+  <title>ไม่พบหน้านี้ | จุ่มให้</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="stylesheet" href="/src/style.css">
+  <link rel="stylesheet" href="/src/not-found.css">
+</head>
+<body class="not-found-page">
+  <main class="not-found-main" aria-labelledby="not-found-title">
+    <img class="not-found-mark" alt="" src="/favicon.svg" width="64" height="64">
+    <p class="not-found-code">404</p>
+    <h1 id="not-found-title">ไม่พบหน้านี้</h1>
+    <p class="not-found-copy">ลิงก์อาจเปลี่ยนแล้ว หรือที่อยู่อาจพิมพ์ผิด</p>
+    <a class="not-found-home" href="/"><span aria-hidden="true">←</span> กลับหน้าแรก</a>
+  </main>
+</body>
+</html>

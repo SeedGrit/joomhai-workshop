@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#030818">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <title>เข้าร่วมลุ้นรางวัล</title>
+  <link rel="stylesheet" href="src/style.css">
+  <link rel="stylesheet" href="src/live.css">
+  <script type="module" src="src/join.js"></script>
+</head>
+<body class="join-page">
+  <!-- ลายพื้นหลัง (ดีไซน์ YWC21) อยู่หลังทุกอย่าง ไม่รับการคลิก -->
+  <div class="scene" aria-hidden="true"><i class="scene-stars"></i><i class="scene-horizon"></i><i class="scene-frame"></i></div>
+
+  <header class="topbar">
+    <p class="wordmark">จุ่มให้</p>
+    <p class="camp" lang="en">YWC21</p>
+  </header>
+
+  <div class="join-intro">
+    <h1>เข้าร่วม<wbr>ลุ้นรางวัล</h1>
+    <p>พิมพ์ชื่อเล่น แล้วดูผลที่จอหน้าห้อง</p>
+  </div>
+
+  <p class="boot-note" id="boot-note">
+    ถ้ายังเห็นข้อความนี้ แปลว่าหน้าเว็บโหลดสคริปต์ไม่ได้ ลองโหลดหน้าใหม่อีกครั้ง
+  </p>
+
+  <main class="join-layout">
+    <section class="panel" id="join-panel" hidden>
+      <form id="join-form" novalidate>
+        <label for="nickname" class="join-label">ชื่อเล่น</label>
+        <input id="nickname" name="nickname" type="text" maxlength="100" autocomplete="nickname"
+          enterkeyhint="go" placeholder="เช่น มะลิ" required>
+        <p class="join-error" id="join-error" role="alert"></p>
+        <button type="submit" class="btn-draw join-button" id="join-button">เข้าร่วมลุ้นรางวัล</button>
+        <p class="join-privacy">ชื่อเล่นจะขึ้นจอเวทีให้ทุกคนในห้องเห็น ใช้จับรางวัลในคาบนี้เท่านั้น และลบภายใน 24 ชั่วโมง</p>
+      </form>
+    </section>
+
+    <section class="panel join-done" id="done-panel" hidden aria-live="polite">
+      <p class="join-check" aria-hidden="true">✓</p>
+      <p>หมายเลขของคุณ</p>
+      <p class="join-id" id="done-id"></p>
+      <p>ชื่อที่จะขึ้นจอ</p>
+      <p class="join-name" id="done-name"></p>
+      <p class="join-watch">ดูผลที่จอหน้าห้อง</p>
+    </section>
+
+    <p class="join-count" id="join-count" role="status"></p>
+  </main>
+</body>
+</html>

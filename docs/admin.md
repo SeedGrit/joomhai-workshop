@@ -1,0 +1,193 @@
+# คู่มือผู้ดูแล
+
+## ลำดับงานของผู้ดูแล
+
+ทำตามลำดับนี้ทีละขั้น ทุกขั้นที่แตะบัญชีจริง (deploy, ตั้ง secret, สร้างคู่, เชิญผู้เรียน, เปิด repo public) ทำเมื่อเจ้าของสั่งเท่านั้น
+รายละเอียดของแต่ละขั้นอยู่ในหัวข้อถัดไป ตัวอย่างใช้ชื่อ Worker กลาง `joomhai-workshop` ตาม `name` ใน `wrangler.jsonc`
+
+1. **เตรียม:** บัญชี Cloudflare ฟรีของเวิร์กชอป, subdomain `workers.dev`, API token แม่แบบ **Edit Cloudflare Workers** และ Account ID (ตาราง "สิ่งที่ต้องมี")
+   เครื่องที่ใช้ต้องมี Node.js 22.12 ขึ้นไป บน macOS หรือ Linux แล้วตั้งตัวแปรใน shell โดยไม่ให้ค่าค้างในประวัติ:
+
+   ```sh
+   read -rs CLOUDFLARE_API_TOKEN && export CLOUDFLARE_API_TOKEN     # วาง token แล้วกด Enter (ไม่แสดงบนจอ)
+   read -rs CLOUDFLARE_ACCOUNT_ID && export CLOUDFLARE_ACCOUNT_ID
+   ```
+
+2. **deploy Worker กลาง** จาก checkout ของ `main` ที่ไม่มีไฟล์ค้าง (ใช้ `wrangler.jsonc` ที่รากของ repo ไม่ใช่ `wrangler.pair.jsonc`):
+
+   ```sh
+   git switch main && git pull && git status --short     # ต้องไม่มีอะไรค้าง
+   npx --yes wrangler@4.171.0 deploy
+   ```
+
+   ได้ `https://joomhai-workshop.<subdomain>.workers.dev` ถ้า wrangler ไม่รู้จักฟิลด์ `exports` ใน `wrangler.jsonc` ให้เปลี่ยนเป็น
+   `"migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room"] }]` ก่อน deploy ครั้งแรกเท่านั้น (deploy ด้วย `exports` ไปแล้วเปลี่ยนกลับไม่ได้)
+   push เข้า `main` ไม่ deploy Worker กลางเอง ถ้าแก้หน้าเว็บหลังจากนี้ต้องรันคำสั่งนี้อีกครั้ง (secret ยังอยู่)
+
+3. **ตั้ง secret สองตัวของ Worker กลาง** (แต่ละคำสั่งถามค่าแล้ว deploy รุ่นใหม่ให้ทันที ไม่ต้อง deploy ซ้ำ):
+
+   ```sh
+   node -e "console.log(require('node:crypto').randomBytes(24).toString('base64url'))"   # สุ่มกุญแจวิทยากร เก็บในตัวจัดการรหัสผ่าน
+   npx --yes wrangler@4.171.0 secret put HOST_KEY             # วางกุญแจที่สุ่มได้
+   npx --yes wrangler@4.171.0 secret put PAIR_URL_TEMPLATE    # วาง https://{team}.<subdomain>.workers.dev
+   ```
+
+   ตรวจ: `https://joomhai-workshop.<subdomain>.workers.dev/api/pair-config` ต้องเห็นแม่แบบที่ตั้ง และ `/join` เปิดได้
+   ไม่บังคับ: ถ้าต้องการให้ QR บนจอเวทีชี้ไปที่อยู่อื่น (เช่นโดเมนของเวิร์กชอป) ตั้ง `JOIN_URL` ตามหัวข้อ "QR บนจอเวทีชี้ไปที่ไหน (`JOIN_URL`)"
+
+4. **สร้างลิงก์วิทยากร:** `https://joomhai-workshop.<subdomain>.workers.dev/stage#key=<HOST_KEY>`
+   เปิดแล้วต้องเห็นแผงวิทยากร ตัวนับ 0 คน และป้าย "กำลังใช้: โค้ดเดิม" บนหัวจอ ถ้าขึ้นว่ากุญแจไม่ถูกต้อง แปลว่าค่าในลิงก์ไม่ตรงกับ `HOST_KEY`
+   ส่งลิงก์ให้วิทยากรคนเดียวทางช่องส่วนตัว ไม่ใส่ในสไลด์หรือแชตของห้อง กุญแจอยู่หลัง `#` จึงไม่ถูกส่งไปเซิร์ฟเวอร์ และจอลบออกจากแถบที่อยู่หลังเปิด
+   **เปิดจอเวทีแท็บเดียวบนเครื่องเดียว** สองแท็บที่ใช้ลิงก์วิทยากรพร้อมกันกดสุ่มแล้วบันทึกรอบซ้อนกันได้ ถ้าลิงก์หลุด เปลี่ยนกุญแจด้วย `secret put HOST_KEY` อีกครั้ง ลิงก์เก่าใช้ไม่ได้ทันที
+
+5. **GitHub:** ตั้ง secret `CLOUDFLARE_API_TOKEN` และ `CLOUDFLARE_ACCOUNT_ID` ของ repo และป้องกัน `main` กับ `solution` (ตาราง "สิ่งที่ต้องมี") ต้องทำก่อนขั้นถัดไป
+
+6. **สร้าง branch และ Worker ของคู่ทั้ง 30 ชุด:** `node tools/setup-pairs.mjs --dry-run` แล้ว `node tools/setup-pairs.mjs` (หัวข้อ "สคริปต์")
+   ตรวจ: `https://team-01.<subdomain>.workers.dev/` เปิดได้ และ `curl -sI https://team-01.<subdomain>.workers.dev/src/eligibility.js` มี `access-control-allow-origin: *`
+   แล้วบนจอเวทีลอง "ใช้โค้ดของ team-01" ต้องขึ้นว่าใช้โค้ดของ team-01 แล้ว (กด "กลับไปโค้ดเดิม" หลังลอง)
+
+7. **เชิญผู้เรียน:** repo → Settings → Collaborators สิทธิ์ write อย่างน้อยหนึ่งวันก่อนคาบ (GitHub จำกัด 50 คำเชิญต่อ 24 ชั่วโมง)
+   ส่ง [`deploy-guide.md`](deploy-guide.md) ให้ผู้เรียนรับคำเชิญและทำตามกติกาอีเมลในหัวข้อแรกก่อนวันคาบ: ทุก commit ใช้อีเมล noreply ของ GitHub
+   และติ๊ก **Keep my email addresses private** กับ **Block command line pushes that expose my email** ที่หน้า Emails ของ GitHub
+
+8. **หลังซ้อม:** กด "ล้างทั้งห้อง" บนจอเวที ให้ตัวนับเป็น 0 และประวัติว่างก่อนวันคาบ
+
+9. **หลังจบค่าย:** ทำตามหัวข้อ "เก็บกวาดหลังจบค่าย" ข้างล่างตามลำดับ
+
+## Worker ของคู่ (push to deploy)
+
+ที่มา: [ADR 0003](adr/0003-push-to-deploy-per-pair.md) · คู่มือผู้เรียน: [deploy-guide.md](deploy-guide.md)
+ทุกขั้นที่แตะบัญชีจริง (deploy, เชิญผู้เรียน, เปิด repo public) ทำเมื่อเจ้าของสั่งเท่านั้น
+
+### ทำงานอย่างไร
+
+- push เข้า branch `team-01`…`team-30` → [`.github/workflows/pair-deploy.yml`](../.github/workflows/pair-deploy.yml)
+  1. งาน `test` (ไม่มี secret): checkout ด้วย `fetch-depth: 0` แล้ว `node tools/check-commit-emails.mjs` ตรวจว่าทุก commit ใน `origin/main..HEAD`
+     มีอีเมลผู้เขียนและ committer ลงท้าย `@users.noreply.github.com` (committer web-flow ของ GitHub ที่ commit บนหน้าเว็บใช้ได้) ไม่ผ่านแล้วหยุดก่อน `node --test`
+     log บอกแค่ SHA สั้นกับช่องที่ตก ไม่พิมพ์อีเมล commit บน `main` เป็นของบัญชีกลางจึงไม่ถูกตรวจ
+  2. งาน `deploy` (`needs: test`): `node tools/pair-deploy.mjs deploy "$BRANCH"` ตรวจชื่อ branch ให้เป็น `team-01`..`team-30` ตรงตัว,
+     สร้าง `.pair-site/` จากรายการไฟล์ที่อนุญาต (`index.html`, `runner.html`, `404.html`, `favicon.svg`, `src/**`, `cases/*.json` และ `_headers`),
+     แล้วรัน `npx --yes wrangler@4.171.0 deploy --config wrangler.pair.jsonc --name team-NN`
+- Worker ของคู่เป็นไฟล์นิ่งล้วน ไม่มีโค้ดฝั่งเซิร์ฟเวอร์ ไม่มี docs, test, tools, `_solution`, ไฟล์ซ่อน, หน้าเข้าร่วม หรือจอเวที
+  พาธที่ไม่มีไฟล์ได้หน้า `404.html` พร้อม HTTP 404 (`assets.not_found_handling: "404-page"` ใน `wrangler.pair.jsonc` เหมือน Worker กลาง)
+  ไฟล์ใหม่ที่ไม่ตรงกติกาใน `pairSiteFiles` ไม่ถูกเสิร์ฟจนกว่าจะเพิ่มกติกาพร้อมเทสต์
+- `src/eligibility.js` มีส่วนหัว `Access-Control-Allow-Origin: *` และ `Cache-Control: no-store` ให้จอเวทีของ Worker กลางดึงได้
+- `wrangler.pair.jsonc` เป็น config ของ Worker ของคู่เท่านั้น ไม่มี `name` ในไฟล์ ต้องส่ง `--name` ทุกครั้ง
+
+### ความเสี่ยงที่ยอมรับ
+
+ผู้เรียนเป็น collaborator สิทธิ์ write จึงแก้ workflow หรือ `tools/pair-deploy.mjs` บน branch ของตัวเองแล้วอ่าน secret ได้
+GitHub ระบุไว้ตรง ๆ ว่าคนที่มีสิทธิ์ write อ่าน secret ทุกตัวของ repo ได้ ตัวตรวจชื่อกันความผิดพลาดและการต่อสตริงเข้า shell ไม่ได้กันคนตั้งใจ
+ดังนั้น token ต้องเป็นของบัญชี Cloudflare ฟรีที่สมัครใหม่สำหรับเวิร์กชอปและไม่มีอะไรอื่น และต้องลบ token เมื่อจบค่าย
+ผู้เรียนแก้ branch ของคู่อื่นได้เช่นกัน อาศัยกติกาในห้อง
+
+ตัวตรวจอีเมลใน commit ก็เหมือนกัน: ผู้เรียนแก้ workflow หรือ `tools/check-commit-emails.mjs` บน branch ของตัวเองได้ ด่านนี้จึงกันความพลาด ไม่กันความตั้งใจ
+และมันรันหลัง push อีเมลที่ตกจึงขึ้น GitHub ไปแล้ว ด่านแรกคือผู้เรียนติ๊ก **Block command line pushes that expose my email** และตรวจเองก่อน push ตาม [`deploy-guide.md`](deploy-guide.md)
+ถ้าคู่ไหนแดงที่ขั้นนี้ ให้คู่นั้นแก้แล้ว `git push --force-with-lease` commit เดิมยังเปิดได้จาก SHA ถ้าต้องลบให้หมดต้องขอ GitHub Support
+
+ทุกไฟล์บน branch ของคู่อยู่ในมือผู้เรียน ไม่ใช่แค่ workflow:
+
+- `wrangler.pair.jsonc`: ใส่ `main` ได้ แล้ว Worker ของคู่จะรันโค้ดฝั่งเซิร์ฟเวอร์บนบัญชีเวิร์กชอป (ขัดกับ "โค้ดผู้เรียนรันในเบราว์เซอร์เท่านั้น") หรือชี้ `assets.directory` ไปที่อื่นเพื่อเสิร์ฟทั้ง repo
+- `test/` และ `cases/`: ลบหรือแก้เทสต์ได้ ด่าน "เทสต์ไม่ผ่านไม่ขึ้นเว็บ" จึงกันความพลาดของคนตั้งใจดีเท่านั้น
+- `index.html`, `runner.html`, `404.html`, `src/**`: เนื้อหาอะไรก็ได้ขึ้นที่ `team-NN.<subdomain>.workers.dev` ของบัญชีเวิร์กชอป ถ้ามีคนเอาไปทำหน้าหลอกหรือของผิดกติกา บัญชีอาจถูก Cloudflare ระงับ ให้ลบ Worker ตัวนั้นด้วย `npx wrangler@4.171.0 delete --config wrangler.pair.jsonc --name team-NN`
+- `cases/*.json` ถูกเสิร์ฟสาธารณะโดยตั้งใจ (หน้ารันเคสโหลด `cases/example.json`) repo เป็น public อยู่แล้ว เคสต้องใช้รายชื่อสมมติเท่านั้น
+- `_headers`, `_redirects` หรือไฟล์ที่ขึ้นต้นด้วย `.` หรือ `_` บน branch ไม่ถูกคัดลอก `_headers` ถูกเขียนใหม่ทุกครั้ง symlink ถูกข้าม ไฟล์ใหญ่เกินเพดาน Cloudflare (25 MiB ต่อไฟล์) ทำให้ deploy ล้มเท่านั้น
+- `wrangler@4.171.0` ถูกดึงด้วย `npx` ทุกรอบ dependency ย่อยของมันไม่ได้ล็อกเวอร์ชัน
+
+### สิ่งที่ต้องมี
+
+| อะไร | ที่ไหน | หมายเหตุ |
+| --- | --- | --- |
+| บัญชี Cloudflare ฟรีของเวิร์กชอป | เจ้าของสมัคร | แผนฟรีมีเพดาน 100 Worker ต่อบัญชี เราใช้ 31 (30 คู่ + Worker กลาง) |
+| subdomain `workers.dev` | แดชบอร์ด Workers & Pages | URL ของคู่คือ `team-NN.<subdomain>.workers.dev` ไม่เขียน subdomain จริงลง repo |
+| API token | Account API Tokens → แม่แบบ **Edit Cloudflare Workers** จำกัดบัญชีเวิร์กชอปบัญชีเดียว | |
+| secret `CLOUDFLARE_API_TOKEN` | repo → Settings → Secrets and variables → Actions | ค่า token |
+| secret `CLOUDFLARE_ACCOUNT_ID` | ที่เดียวกัน | Ctrl/Cmd+K ในแดชบอร์ด → "Copy account ID" |
+| ป้องกัน `main` และ `solution` | Settings → Branches/Rulesets | ห้าม push ตรง (ADR 0003) |
+| เชิญผู้เรียน | Settings → Collaborators สิทธิ์ write | GitHub จำกัด 50 คำเชิญต่อ repo ต่อ 24 ชั่วโมง เชิญก่อนวันคาบอย่างน้อยหนึ่งวัน |
+
+### จอเวทีใช้โค้ดของคู่ (`PAIR_URL_TEMPLATE`)
+
+ปุ่ม "ใช้โค้ดของ team-NN" บนจอเวทีดึง `src/eligibility.js` จากที่อยู่ตามแม่แบบในตัวแปร `PAIR_URL_TEMPLATE` ของ Worker กลาง (`{team}` ถูกแทนด้วย `team-01`..`team-30` ต้องเป็น `https://`) ตั้งครั้งเดียวด้วย `npx wrangler@4.171.0 secret put PAIR_URL_TEMPLATE` แล้ววาง `https://{team}.<subdomain>.workers.dev` (ใช้ secret เพราะค่าคงอยู่ข้าม deploy ค่านี้ไม่ใช่ความลับ จอเวทีอ่านได้ที่ `/api/pair-config`) ตอน `wrangler dev` ใส่ใน `.dev.vars` ส่วน `node tools/serve.mjs` อ่านจากตัวแปรแวดล้อม เช่น `PAIR_URL_TEMPLATE='http://127.0.0.1:9000/{team}'` (ในเครื่องใช้ `http://` กับ localhost ได้) ถ้าไม่ได้ตั้ง จอบอกเป็นไทยและยังใช้ช่องวางโค้ดได้
+
+### QR บนจอเวทีชี้ไปที่ไหน (`JOIN_URL`)
+
+QR บนจอเวทีและข้อความใต้ QR ใช้ `/join` ของที่อยู่ที่เปิดจอเวทีอยู่ ถ้าตั้งตัวแปร `JOIN_URL` ของ Worker กลาง (ไม่บังคับ) จะใช้ค่านั้นแทน
+จึงเลือกได้ว่า QR พาไปที่ `https://joomhai-workshop.<subdomain>.workers.dev/join` หรือ `https://<โดเมน>/join` โดยไม่ต้องแก้โค้ด ไม่ว่าจะเปิดจอเวทีจากที่อยู่ไหน
+
+- **รูปแบบ:** URL เต็มของหน้าเข้าร่วม เช่น `https://<โดเมน>/join` ต้องขึ้นต้นด้วย `https://` ไม่มีชื่อผู้ใช้หรือรหัสผ่าน ไม่มี `#` ยาวไม่เกิน 256 ตัวอักษร
+  (`http://` ใช้ได้เฉพาะ `localhost` / `127.0.0.1` ตอนลองในเครื่อง) ค่าที่ไม่ถูกรูปแบบถูกมองว่าไม่ได้ตั้ง
+- **ตั้ง:** `npx --yes wrangler@4.171.0 secret put JOIN_URL` แล้ววาง `https://<โดเมน>/join` (ใช้ secret แบบเดียวกับ `PAIR_URL_TEMPLATE` เพราะค่าคงอยู่ข้าม deploy ค่านี้ไม่ใช่ความลับ คำสั่งนี้ deploy รุ่นใหม่ให้ทันที)
+- **ตรวจ:** เปิด `https://joomhai-workshop.<subdomain>.workers.dev/api/pair-config` ต้องเห็น `"joinUrl":"https://<โดเมน>/join"` (`null` = ไม่ได้ตั้งหรือรูปแบบไม่ถูก) แล้วเปิดจอเวทีใหม่ สแกน QR ต้องไปที่อยู่นั้น
+- **เอาออก:** `npx --yes wrangler@4.171.0 secret delete JOIN_URL` แล้ว QR กลับไปใช้ `/join` ของที่อยู่ที่เปิดจอเวที
+- ในเครื่อง: `JOIN_URL='https://<โดเมน>/join' node tools/serve.mjs` ตอน `wrangler dev` ใส่ใน `.dev.vars`
+- จอเวทีวาด QR ด้วยที่อยู่ของหน้าเองก่อนทันที แล้ววาดใหม่เมื่ออ่านค่าได้ (ค่าเท่ากันไม่วาดซ้ำ) ถ้าอ่าน `/api/pair-config` ไม่สำเร็จ QR ยังเป็นที่อยู่ของหน้าเอง
+
+**โดเมนของ Worker กลาง:** ประกาศใน `wrangler.jsonc` (`"routes"` แบบ `"custom_domain": true`) ไฟล์นี้เป็นหลัก deploy แล้วโดเมนยังอยู่ token ที่ใช้ deploy ต้องเห็นโซนของโดเมนนั้น
+ต้องมี `"workers_dev": true` คู่กันเสมอ ไม่อย่างนั้นพอมี `routes` ที่อยู่ `workers.dev` จะถูกปิดตอน deploy ใครเอา repo ไป deploy ในบัญชีตัวเองให้ลบ `routes` ออก
+
+### หน้าแรกของ Worker กลางและลิงก์ GitHub (`data-repository`)
+
+Worker กลางเสิร์ฟหน้าแรกเวิร์กชอป (`workshop.html`) ที่ `/` และหน้าจับรางวัล (`index.html`) ที่ `/draw` ตารางทางเข้าอยู่ใน `worker/central-routes.js`
+(`/index.html` และ `/draw/` ส่งต่อไป `/draw` ส่วน `/workshop.html` ส่งต่อไป `/`) Worker ของคู่ไม่มีหน้าแรกนี้ `/` ของคู่ยังเป็นหน้าจับรางวัล
+
+- **ถ้อยคำบนหน้าแรก:** แก้ใน `workshop.html` ไฟล์เดียว (หัวเรื่อง สามขั้น การ์ด รายการไฟล์ ท้ายหน้า)
+- **ลิงก์ GitHub:** ตั้งที่ `data-repository="..."` ของ `<section id="workshop-files">` ใน `workshop.html` ที่เดียว เป็น URL รากของ repo เช่น `https://github.com/<owner>/<repo>`
+  เว้นว่าง (ค่าใน repo) หรือรูปแบบไม่ถูก = ส่วน "ดูไฟล์ใน GitHub" และลิงก์ GitHub ท้ายหน้าซ่อน เมื่อตั้งแล้วแถวไฟล์เปิด `blob/main/<ไฟล์>` แถว `docs/prompts/` เปิด `tree/main/docs/prompts` และแถว README เปิดราก repo
+  แก้แล้ว commit และ deploy Worker กลาง (`npx --yes wrangler@4.171.0 deploy`) ตั้งเมื่อ repo เปิด public แล้วเท่านั้น
+
+### สคริปต์ (Node ล้วน ไม่มี dependency)
+
+ต้องมี Node.js 22.12 ขึ้นไป (wrangler@4.171.0 ไม่ยอมรันบนรุ่นต่ำกว่า) และรันบน macOS หรือ Linux (บน Windows ใช้ WSL เพราะสคริปต์เรียก `npx` ตรงโดยไม่ผ่าน shell)
+
+ทั้งสองสคริปต์ทำซ้ำได้ มีโหมด `--dry-run` ที่พิมพ์แผนโดยไม่เรียกคำสั่งภายนอกและไม่ต้องมีตัวแปรแวดล้อม
+รับแค่ `--dry-run` หรือไม่ใส่อะไร อาร์กิวเมนต์อื่น (เช่นพิมพ์ผิดเป็น `--dryrun`) หยุดด้วยรหัส 2 ก่อนทำอะไร
+ตอนทำจริงหยุดทันทีถ้าไม่มี `CLOUDFLARE_API_TOKEN` หรือ `CLOUDFLARE_ACCOUNT_ID` และไม่พิมพ์ค่าของทั้งสองตัว
+ทุกชื่อที่ส่งให้ wrangler ผ่านตัวตรวจ `team-01`..`team-30` จึงลบหรือ deploy Worker ชื่ออื่น (รวม Worker กลาง) ไม่ได้
+
+ตั้งตัวแปรโดยไม่ให้ค่าค้างในประวัติ shell (อย่าพิมพ์ค่าลงบรรทัดคำสั่ง) ใน bash/zsh:
+
+```sh
+read -rs CLOUDFLARE_API_TOKEN && export CLOUDFLARE_API_TOKEN     # วาง token แล้วกด Enter (ไม่แสดงบนจอ)
+read -rs CLOUDFLARE_ACCOUNT_ID && export CLOUDFLARE_ACCOUNT_ID
+```
+
+**สร้าง branch และ Worker เริ่มต้น** (ก่อนวันคาบ หลังเจ้าของสั่ง และหลังตั้ง secret ทั้งสองตัวใน GitHub แล้ว เพราะการสร้าง branch ทำให้ workflow รัน):
+
+```sh
+git switch main && git pull
+node tools/setup-pairs.mjs --dry-run
+node tools/setup-pairs.mjs          # หลังตั้งตัวแปรด้วย read -rs ข้างบน
+```
+
+- ต้องรันจาก checkout ของ `main` ที่ตรงกับ `origin/main` และไม่มีไฟล์ค้าง ไม่งั้นหยุด
+- สร้าง `.pair-site/` จาก main ครั้งเดียว แล้วต่อคู่: deploy Worker `team-NN` ก่อน แล้ว `git push origin refs/remotes/origin/main:refs/heads/team-NN`
+- คู่ที่มี branch อยู่แล้วถูกข้ามทั้งหมด (ไม่ deploy ทับงานของคู่) deploy ล้มแล้ว branch ไม่ถูกสร้าง รันซ้ำเพื่อลองใหม่
+- การ push branch ทำให้ workflow ของ branch นั้นรันและ deploy ซ้ำอีกรอบ ไม่เป็นไร
+- git push ใช้สิทธิ์ GitHub ของผู้ดูแลในเครื่อง
+
+**ลบ Worker ของคู่ทั้งหมด** (หลังจบค่าย เมื่อเจ้าของสั่ง):
+
+```sh
+node tools/delete-pairs.mjs --dry-run
+node tools/delete-pairs.mjs          # หลังตั้งตัวแปรด้วย read -rs ข้างบน
+```
+
+- รัน `npx --yes wrangler@4.171.0 delete --config wrangler.pair.jsonc --force --name team-NN` ทีละคู่
+- Worker ที่ไม่มีแล้ว (Cloudflare ตอบรหัส `10007` หรือ "Worker does not exist") นับว่าข้าม ความล้มเหลวอื่นทุกแบบ (รวม npm 404 หรือหา npx ไม่เจอ) นับว่าลบไม่สำเร็จ จบด้วยรหัส 1
+- ข้อความ error ของ wrangler เมื่อไม่มี Worker ยังไม่ได้ยืนยันบนบัญชีจริง ถ้ารอบที่สองยังขึ้น "ลบไม่สำเร็จ" ให้ดูข้อความของ wrangler ที่พิมพ์ไว้เหนือบรรทัดนั้น
+
+### เก็บกวาดหลังจบค่าย
+
+ทำตามลำดับนี้ ไม่งั้น push ที่เข้ามาระหว่างลบจะ deploy Worker กลับขึ้นมาด้วย token ที่ยังใช้ได้
+
+1. GitHub: ถอดสิทธิ์ collaborator ของผู้เรียน แล้วปิด workflow `pair-deploy` (แท็บ Actions → pair-deploy → `...` → Disable workflow)
+2. รอให้รอบที่กำลังรันในแท็บ Actions จบหรือกดยกเลิก
+3. `node tools/delete-pairs.mjs` ลบ Worker ของคู่
+4. จอเวที: กด "ล้างทั้งห้อง" (ไม่ต้องรอ 24 ชั่วโมง) ถ้าเจ้าของไม่ใช้ Worker กลางต่อ ลบด้วย `npx --yes wrangler@4.171.0 delete` จาก checkout ของ `main` (ใช้ `wrangler.jsonc` ลบทั้ง Worker กลางและห้อง) ทำก่อนลบ token
+5. Cloudflare: ลบ API token (และบัญชีเวิร์กชอปถ้าไม่ใช้แล้ว)
+6. GitHub: ลบ secret `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`
+7. ลบหรือเก็บ branch `team-NN` ตามที่เจ้าของตัดสิน (สคริปต์ไม่ลบ branch)
+8. ถ้าไม่ได้ลบ Worker กลาง รายชื่อสดที่เหลือลบตามกติกาของ Worker กลาง
+
+รายชื่อสดลบเองอย่างไร: ห้องของ Worker กลางเป็น Durable Object ตอนมีคนเข้าร่วมคนแรก ห้องตั้งนาฬิกาปลุกของ Durable Object (`ctx.storage.setAlarm`) ไว้ที่ 24 ชั่วโมงถัดไป พอถึงเวลา Cloudflare เรียก `alarm()` ของห้อง แล้วห้องลบรายชื่อสด โทเคนเครื่อง และประวัติทั้งหมด คนแรกที่เข้าร่วมหลังจากนั้นเริ่มนับ 24 ชั่วโมงรอบใหม่ ถ้านาฬิกาปลุกพลาด ห้องที่ครบเวลาแล้วก็ตอบว่าว่างทุกคำขออยู่ดี และคำขอแรกหลังครบเวลาลบข้อมูลในที่เก็บจริง (ถ้าไม่มีใครเปิดหน้าเลย ข้อมูลจะค้างจนกว่าจะมีคำขอ) วิทยากรล้างเองได้ทันทีด้วยปุ่ม "ล้างทั้งห้อง" บนจอเวที (ลิงก์วิทยากร) ดูโค้ดใน `worker/room.js` หัวข้อ "คุมรายชื่อและลบอัตโนมัติ"

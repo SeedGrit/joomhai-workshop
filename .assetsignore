@@ -1,0 +1,25 @@
+# ไฟล์ที่ Wrangler ไม่อัปโหลดเป็นไฟล์นิ่งของ Worker กลาง (assets.directory = รากของ repo)
+# รูปแบบเดียวกับ .gitignore: https://developers.cloudflare.com/workers/static-assets/binding/#ignoring-assets
+# node tools/serve.mjs ใช้กติกาเดียวกันนี้ (tools/assets-ignore.mjs) และเทสต์อยู่ใน test/static-files.test.js
+# เสิร์ฟได้เฉพาะหน้าเว็บ: *.html ที่ราก (รวม 404.html), favicon.svg, src/, cases/, presentation/
+
+# dotfile ทั้งหมด (.git .github .assetsignore .dev.vars .env .wrangler ...)
+.*
+
+# โค้ดฝั่งเซิร์ฟเวอร์ เครื่องมือ เทสต์ เอกสาร เฉลย
+/worker/
+/tools/
+/test/
+/docs/
+/_solution/
+/node_modules/
+
+# ไฟล์ตั้งค่าและเอกสารที่ราก
+/package.json
+/package-lock.json
+/wrangler.jsonc
+/wrangler.pair.jsonc
+/wrangler.json
+/wrangler.toml
+/LICENSE
+*.md

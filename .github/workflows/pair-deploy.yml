@@ -1,0 +1,59 @@
+# push to deploy ของคู่ (docs/adr/0003, docs/deploy-guide.md)
+# push เข้า branch team-NN → งานเทสต์ (ตรวจอีเมลใน commit แล้วรันเทสต์ ไม่มี secret) → ผ่านแล้วงาน deploy ขึ้น Worker ชื่อเดียวกับ branch
+# token เป็นของบัญชี Cloudflare ที่แยกไว้สำหรับเวิร์กชอปเท่านั้น เพราะคนที่มีสิทธิ์ write แก้ไฟล์นี้บน branch ของตัวเองได้
+name: pair-deploy
+
+on:
+  push:
+    branches:
+      # glob ของ GitHub กว้างกว่า team-01..team-30 เล็กน้อย งาน deploy ตรวจชื่อซ้ำอย่างเข้มก่อนเรียก wrangler
+      - 'team-[0-3][0-9]'
+
+permissions: {}
+
+concurrency:
+  group: pair-deploy-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # ประวัติทั้งหมดและ origin/main สำหรับตัวตรวจอีเมลข้างล่าง
+          fetch-depth: 0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          package-manager-cache: false
+      # กติกาอีเมล (docs/deploy-guide.md): ทุก commit ที่ยังไม่อยู่ใน origin/main ต้องใช้อีเมล noreply ของ GitHub
+      # ด่านที่สอง รันหลัง push ไม่ผ่านแล้วงานเทสต์ล้ม งาน deploy จึงไม่รัน ไม่พิมพ์อีเมลลง log
+      - name: ตรวจอีเมลใน commit
+        run: node tools/check-commit-emails.mjs
+      - run: node --test
+
+  deploy:
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          package-manager-cache: false
+      # ตรวจชื่อ branch (team-01..team-30) สร้าง .pair-site/ จากรายการไฟล์ที่อนุญาต แล้ว deploy ด้วยชื่อนั้น
+      - run: node tools/pair-deploy.mjs deploy "$BRANCH"
+        env:
+          BRANCH: ${{ github.ref_name }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

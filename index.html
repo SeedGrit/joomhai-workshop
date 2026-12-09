@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#030818">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <title>จับรางวัล — ใครมีสิทธิ์ลุ้นรอบถัดไป</title>
+  <link rel="stylesheet" href="src/style.css">
+  <script type="module" src="src/app.js"></script>
+</head>
+<body class="home-page">
+  <header class="topbar">
+    <h1>จับรางวัล — ใครมีสิทธิ์ลุ้นรอบถัดไป</h1>
+    <nav>
+      <a href="runner.html">หน้ารันเคสทดสอบ →</a>
+      <a href="join" data-live-link hidden>เข้าร่วมลุ้นรางวัล</a>
+      <a href="stage" data-live-link hidden>จอเวที (QR)</a>
+    </nav>
+  </header>
+
+  <p class="boot-note" id="boot-note">
+    ถ้ายังเห็นข้อความนี้ แปลว่าหน้าเว็บโหลดสคริปต์ไม่ได้:
+    ถ้าเปิดไฟล์ตรง ๆ ให้รัน <code>npm start</code> แล้วเปิด <code>http://localhost:5173</code> ·
+    ถ้าเพิ่งแก้ <code>src/eligibility.js</code> อาจมีโค้ดผิดรูปแบบ ดูข้อความใน Console ของเบราว์เซอร์
+  </p>
+
+  <main class="draw-layout">
+    <section class="panel stage" aria-labelledby="stage-title">
+      <h2 id="stage-title" class="visually-hidden">จับรางวัล</h2>
+      <form class="controls" id="draw-form">
+        <label>ประเภทรอบ
+          <select id="round-kind">
+            <option value="rehearsal">รอบซ้อม</option>
+            <option value="real" selected>รอบจริง</option>
+          </select>
+        </label>
+        <label>รางวัล
+          <input id="prize" type="text" value="บัตรของขวัญ" maxlength="60" autocomplete="off">
+        </label>
+        <button type="submit" class="btn-draw" id="btn-draw">สุ่ม</button>
+        <button type="button" class="btn-secondary" id="btn-reset">เริ่มใหม่</button>
+      </form>
+      <p class="draw-message" id="draw-message" role="status"></p>
+      <div class="winner" id="winner" aria-live="polite">
+        <p class="winner-hint">กด “สุ่ม” เพื่อจับรางวัล</p>
+      </div>
+    </section>
+
+    <section class="panel" aria-labelledby="eligible-title">
+      <h2 id="eligible-title">ผู้มีสิทธิ์ลุ้นรอบถัดไป (<span id="eligible-count">0</span> คน)</h2>
+      <ol class="people" id="eligible-list"></ol>
+    </section>
+
+    <section class="panel" aria-labelledby="entries-title">
+      <h2 id="entries-title">รายชื่อทั้งหมด</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>id</th><th>ชื่อ</th><th>สถานะ</th></tr></thead>
+          <tbody id="entries-body"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel" aria-labelledby="history-title">
+      <h2 id="history-title">ประวัติรอบที่ผ่านมา</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>รอบ</th><th>ประเภท</th><th>รางวัล</th><th>ผู้ได้รางวัล</th></tr></thead>
+          <tbody id="history-body"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

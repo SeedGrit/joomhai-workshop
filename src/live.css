@@ -1,0 +1,674 @@
+/* จอเวทีและหน้าเข้าร่วม — ดีไซน์ YWC21 (Muse, อนุมัติ 7 ธ.ค. 2026 สำหรับคาบ 10 ธ.ค.)
+   พื้นกรมท่า ตัวอักษรทอง Chonburi สำหรับหัวเรื่องและชื่อผู้ได้รางวัล Anuphan สำหรับรายละเอียด
+   ไฟล์นี้ใช้เฉพาะ stage.html และ join.html (โหลดต่อจาก src/style.css ที่หน้าโจทย์ใช้) หน้า index/runner ไม่ได้โหลด
+   หน้า index/runner ใช้สีและฟอนต์ชุดเดียวกันจากส่วน "ดีไซน์ YWC21" ท้าย src/style.css (ชื่อโทเคนและค่าต้องตรงกับที่นี่)
+   ฟอนต์อยู่ที่ src/stage-fonts/ (OFL ข้างไฟล์) Worker ของคู่เสิร์ฟด้วย เพราะหน้าโจทย์ใช้ (tools/pair-deploy.mjs) */
+
+@font-face { font-family: "Anuphan"; font-style: normal; font-weight: 400 700; font-display: swap;
+  src: url("stage-fonts/anuphan/anuphan-thai-400-700.woff2") format("woff2"); unicode-range: U+02D7, U+0303, U+0331, U+0E01-0E5B, U+200C-200D, U+25CC; }
+@font-face { font-family: "Anuphan"; font-style: normal; font-weight: 400 700; font-display: swap;
+  src: url("stage-fonts/anuphan/anuphan-latin-400-700.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Chonburi"; font-style: normal; font-weight: 400; font-display: swap;
+  src: url("stage-fonts/chonburi/chonburi-thai-400.woff2") format("woff2"); unicode-range: U+02D7, U+0303, U+0331, U+0E01-0E5B, U+200C-200D, U+25CC; }
+@font-face { font-family: "Chonburi"; font-style: normal; font-weight: 400; font-display: swap;
+  src: url("stage-fonts/chonburi/chonburi-latin-400.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+
+/* ---- สีและตัวอักษร (theme.md) ---- */
+.stage-page, .join-page {
+  --night: #030818;
+  --deep: #061027;
+  --ink: #0B1C46;
+  --glow: #224A87;
+  --glow-deep: #0F2A5E;
+  --gold: #F1D78D;
+  --gold-soft: #EFDEB0;
+  --paper: #F6F8FF;
+  --mist: #B9C2D9;
+  --hairline: #ECD38B44;
+  --on-gold: #192851;
+  --field: #0B1C46;
+  --alert: #FFB4B4;
+  /* โทเคนกลางของ src/style.css ที่ใช้กับตัวอักษรรองและเส้น ปรับให้อ่านได้บนพื้นกรมท่า */
+  --muted: #B9C2D9;
+  --line: #ECD38B44;
+  --soft: #192851;
+  --font: "Anuphan", system-ui, -apple-system, "Segoe UI", "Leelawadee UI", "Sukhumvit Set", Thonburi,
+    "Noto Sans Thai", Tahoma, sans-serif;
+  --display: "Chonburi", "Anuphan", serif;
+  color-scheme: dark;
+  background: var(--night);
+  color: var(--paper);
+  font-family: var(--font);
+  min-height: 100vh; min-height: 100dvh;
+}
+:where(.stage-page, .join-page) :focus-visible { outline: 3px solid var(--gold) !important; outline-offset: 2px; }
+:where(.stage-page, .join-page) h1 { font-family: var(--display); font-weight: 400; }
+
+/* ---- ลายพื้นหลัง: พื้นไล่สี เส้นแนวนอนจาง ดาวประปราย แสงขอบฟ้า และกรอบเส้นทองบาง ----
+   อยู่กับที่ขณะเลื่อน (position: fixed) ไม่รับการคลิก ไม่มีอะไรวิ่งผ่าน QR */
+.scene {
+  position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none;
+  background:
+    repeating-linear-gradient(0deg, transparent 0 5px, #CFE2FF07 5px 6px),
+    radial-gradient(ellipse at 74% 54%, var(--glow) 0, var(--glow-deep) 25%, transparent 57%),
+    radial-gradient(ellipse at 26% 62%, #0F2A5E 0, transparent 51%),
+    linear-gradient(144deg, #030818 0, #061027 56%, #0B1C46 100%);
+}
+.join-page .scene {
+  background:
+    repeating-linear-gradient(0deg, transparent 0 5px, #CFE2FF07 5px 6px),
+    radial-gradient(ellipse at 93% 89%, #224A87, transparent 59%),
+    linear-gradient(151deg, var(--night) 6%, #081733 72%, #0F2A5E 100%);
+}
+.scene i { position: absolute; display: block; }
+.scene-stars {
+  inset: 0;
+  background:
+    radial-gradient(2.4px 2.4px at 0.0% 9.0%, rgba(255,255,255,0.17), transparent),
+    radial-gradient(1.1px 1.1px at 37.5% 76.8%, rgba(255,255,255,0.25), transparent),
+    radial-gradient(1.1px 1.1px at 75.0% 55.6%, rgba(255,255,255,0.32), transparent),
+    radial-gradient(1.7px 1.7px at 12.5% 34.4%, rgba(255,255,255,0.40), transparent),
+    radial-gradient(1.1px 1.1px at 50.0% 13.2%, rgba(255,255,255,0.48), transparent),
+    radial-gradient(1.1px 1.1px at 87.5% 81.1%, rgba(255,255,255,0.56), transparent),
+    radial-gradient(1.7px 1.7px at 25.1% 59.9%, rgba(255,255,255,0.63), transparent),
+    radial-gradient(1.1px 1.1px at 62.6% 38.7%, rgba(255,255,255,0.17), transparent),
+    radial-gradient(1.1px 1.1px at 0.1% 17.5%, rgba(255,255,255,0.25), transparent),
+    radial-gradient(1.7px 1.7px at 37.6% 85.3%, rgba(255,255,255,0.32), transparent),
+    radial-gradient(1.1px 1.1px at 75.1% 64.1%, rgba(255,255,255,0.40), transparent),
+    radial-gradient(2.4px 2.4px at 12.6% 42.9%, rgba(255,255,255,0.48), transparent),
+    radial-gradient(1.7px 1.7px at 50.1% 21.7%, rgba(255,255,255,0.56), transparent),
+    radial-gradient(1.1px 1.1px at 87.6% 0.5%, rgba(255,255,255,0.63), transparent),
+    radial-gradient(1.1px 1.1px at 25.1% 68.3%, rgba(255,255,255,0.17), transparent),
+    radial-gradient(1.7px 1.7px at 62.6% 47.2%, rgba(255,255,255,0.25), transparent),
+    radial-gradient(1.1px 1.1px at 0.2% 26.0%, rgba(255,255,255,0.32), transparent),
+    radial-gradient(1.1px 1.1px at 37.7% 4.8%, rgba(255,255,255,0.40), transparent),
+    radial-gradient(1.7px 1.7px at 75.2% 72.6%, rgba(255,255,255,0.48), transparent),
+    radial-gradient(1.1px 1.1px at 12.7% 51.4%, rgba(255,255,255,0.56), transparent),
+    radial-gradient(1.1px 1.1px at 50.2% 30.2%, rgba(255,255,255,0.63), transparent),
+    radial-gradient(1.7px 1.7px at 87.7% 9.0%, rgba(255,255,255,0.17), transparent),
+    radial-gradient(2.4px 2.4px at 25.2% 76.8%, rgba(255,255,255,0.25), transparent),
+    radial-gradient(1.1px 1.1px at 62.7% 55.6%, rgba(255,255,255,0.32), transparent),
+    radial-gradient(1.7px 1.7px at 0.2% 34.4%, rgba(255,255,255,0.40), transparent),
+    radial-gradient(1.1px 1.1px at 37.8% 13.2%, rgba(255,255,255,0.48), transparent),
+    radial-gradient(1.1px 1.1px at 75.3% 81.1%, rgba(255,255,255,0.56), transparent),
+    radial-gradient(1.7px 1.7px at 12.8% 59.9%, rgba(255,255,255,0.63), transparent),
+    radial-gradient(1.1px 1.1px at 50.3% 38.7%, rgba(255,255,255,0.17), transparent),
+    radial-gradient(1.1px 1.1px at 87.8% 17.5%, rgba(255,255,255,0.25), transparent),
+    radial-gradient(1.7px 1.7px at 25.3% 85.3%, rgba(255,255,255,0.32), transparent),
+    radial-gradient(1.1px 1.1px at 62.8% 64.1%, rgba(255,255,255,0.40), transparent),
+    radial-gradient(1.1px 1.1px at 0.3% 42.9%, rgba(255,255,255,0.48), transparent),
+    radial-gradient(2.4px 2.4px at 37.8% 21.7%, rgba(255,255,255,0.56), transparent),
+    radial-gradient(1.1px 1.1px at 75.3% 0.5%, rgba(255,255,255,0.63), transparent),
+    radial-gradient(1.1px 1.1px at 12.8% 68.3%, rgba(255,255,255,0.17), transparent),
+    radial-gradient(1.7px 1.7px at 50.4% 47.2%, rgba(255,255,255,0.25), transparent),
+    radial-gradient(1.1px 1.1px at 87.9% 26.0%, rgba(255,255,255,0.32), transparent),
+    radial-gradient(1.1px 1.1px at 25.4% 4.8%, rgba(255,255,255,0.40), transparent),
+    radial-gradient(1.7px 1.7px at 62.9% 72.6%, rgba(255,255,255,0.48), transparent),
+    radial-gradient(1.1px 1.1px at 0.4% 51.4%, rgba(255,255,255,0.56), transparent),
+    radial-gradient(1.1px 1.1px at 37.9% 30.2%, rgba(255,255,255,0.63), transparent),
+    radial-gradient(1.7px 1.7px at 75.4% 9.0%, rgba(255,255,255,0.17), transparent),
+    radial-gradient(1.1px 1.1px at 12.9% 76.8%, rgba(255,255,255,0.25), transparent);
+}
+.scene-horizon {
+  left: -10%; right: -10%; bottom: -81%; height: 100%;
+  border: 1px solid #CFE2FF31; border-radius: 50%;
+  box-shadow: 0 -8px 72px #4686D254, inset 0 12px 88px #4686D22C;
+  background:
+    repeating-radial-gradient(ellipse at 50% 16%, transparent 0 34px, #CFE2FF15 35px 36px),
+    repeating-conic-gradient(from 0deg at 50% 0%, transparent 0 4deg, #CFE2FF0F 4deg 4.15deg),
+    linear-gradient(#224A8733, #061027);
+}
+.join-page .scene-horizon { bottom: -87%; }
+.scene-frame {
+  inset: clamp(14px, 2.1vw, 40px);
+  border: 1px solid #E5CB8433;
+  --c: var(--gold);
+  background:
+    linear-gradient(var(--c), var(--c)) 0 0 / 27px 1px, linear-gradient(var(--c), var(--c)) 0 0 / 1px 27px,
+    linear-gradient(var(--c), var(--c)) 100% 0 / 27px 1px, linear-gradient(var(--c), var(--c)) 100% 0 / 1px 27px,
+    linear-gradient(var(--c), var(--c)) 0 100% / 27px 1px, linear-gradient(var(--c), var(--c)) 0 100% / 1px 27px,
+    linear-gradient(var(--c), var(--c)) 100% 100% / 27px 1px, linear-gradient(var(--c), var(--c)) 100% 100% / 1px 27px;
+  background-repeat: no-repeat;
+}
+.join-page .scene-frame { inset: 14px; }
+
+/* ---- หน้าเข้าร่วม (ออกแบบที่ 390px เป็นหลัก): กล่องกรอกชื่อบนพื้นกรมท่า ปุ่มทอง ---- */
+.join-page .topbar {
+  background: transparent; color: var(--paper);
+  display: flex; flex-wrap: nowrap; align-items: center; justify-content: space-between; gap: 1rem;
+  max-width: 32rem; height: 70px; margin: 0 auto; padding: 0;
+  border-bottom: 1px solid var(--hairline);
+  width: calc(100% - 58px);
+}
+.wordmark { margin: 0; font-family: var(--display); font-size: 27px; line-height: 1.2; color: var(--gold-soft); }
+.camp { margin: 0; color: var(--gold); font-weight: 600; letter-spacing: 0.065em; white-space: nowrap; }
+.camp span { color: #EAC479; padding-inline: 0.45em; }
+.join-page .camp { font-size: 15px; }
+.join-intro { max-width: 32rem; margin: 0 auto; padding: 52px 29px 0; }
+.join-intro h1 { color: var(--gold); font-size: clamp(40px, 13.8vw, 58px); line-height: 1.18; letter-spacing: -0.015em; text-wrap: balance; }
+.join-intro p { margin: 16px 0 0; color: var(--mist); font-size: 17px; }
+.join-layout { max-width: 32rem; margin: 0 auto; padding: 30px 29px 40px; display: grid; gap: 22px; }
+.join-page .panel {
+  background: #061027EB; color: var(--paper);
+  border: 1px solid #EECB785E; border-radius: 14px;
+  padding: 23px 19px 21px;
+  box-shadow: 0 23px 51px #0308186B;
+}
+.join-label { display: block; color: var(--paper); font-size: 18px; font-weight: 500; }
+.join-page #nickname {
+  width: 100%; height: 55px; margin-top: 9px; padding: 0 12px;
+  color: var(--paper); background: var(--field);
+  border: 1px solid #B9C2D988; border-radius: 8px;
+  font: 400 18px/1 var(--font);
+}
+.join-page #nickname::placeholder { color: #B9C2D9; opacity: 1; }
+.join-page #nickname:focus { border-color: var(--gold); }
+.join-error { color: var(--alert); font-weight: 600; min-height: 1.6em; margin: 0.45rem 0 0.2rem; }
+.join-error:empty { min-height: 0; margin: 0; }
+.join-page .join-button {
+  display: block; width: 100%; height: 56px; margin-top: 14px; padding: 0 1rem;
+  color: #192851; background: var(--gold); border: 0; border-radius: 8px; box-shadow: none;
+  font: 700 18px/1 var(--font); letter-spacing: 0;
+}
+.join-page .join-button:hover:not(:disabled) { background: var(--gold-soft); }
+.join-privacy { color: var(--mist); font-size: 13px; line-height: 1.67; margin: 16px 0 0; }
+.join-done { text-align: center; padding-top: 28px !important; }
+.join-done p { margin: 0.15rem 0; }
+.join-done > p:not([class]) { color: var(--mist); font-size: 15px; }
+.join-check {
+  width: 64px; height: 64px; margin: 0 auto 14px !important; border-radius: 50%;
+  display: grid; place-items: center; background: var(--gold); color: var(--on-gold);
+  font-size: 34px; font-weight: 700; line-height: 1;
+  box-shadow: 0 0 0 8px #F1D78D24;
+  animation: join-check-pop 0.6s cubic-bezier(0.25, 1.5, 0.45, 1) both;
+}
+.join-id { font: 700 54px/1.15 var(--font); color: var(--gold); letter-spacing: 0.03em; font-variant-numeric: tabular-nums; }
+.join-name { font-family: var(--display); font-size: 30px; line-height: 1.45; color: var(--paper); overflow-wrap: anywhere; }
+.join-watch {
+  margin-top: 18px !important; padding-top: 14px; border-top: 1px solid var(--hairline);
+  color: var(--gold-soft); font-weight: 600;
+}
+.join-count { text-align: center; color: var(--mist); margin: 0; font-size: 15px; }
+.join-count strong { color: var(--gold); font-size: 19px; margin-inline: 2px; }
+@keyframes join-check-pop {
+  0% { transform: scale(0.4); opacity: 0; }
+  100% { transform: scale(1); opacity: 1; }
+}
+.join-page .boot-note, .stage-page .boot-note { max-width: 32rem; margin: 1rem auto; background: #3A0D14; color: var(--alert); }
+
+/* ---- จอเวที: ขนาดทั้งหมดตามจอ (--u = 16px ที่ 1600×900) หัว ~58px ชื่อ ~38px QR ~396px ---- */
+.stage-page {
+  --u: min(1vw, 1.7778vh);
+  font-size: clamp(15px, 1.25vw, 26px);
+}
+.stage-page .topbar {
+  background: transparent; color: var(--paper);
+  display: flex; flex-wrap: wrap; align-items: center; gap: 0.5em 1.5em;
+  min-height: calc(var(--u) * 6.6); margin-inline: calc(var(--u) * 4.7); padding: calc(var(--u) * 1.4) 0 0;
+}
+.stage-page .camp { font-size: max(14px, calc(var(--u) * 1.2)); padding-block: 0.55em; border-bottom: 1px solid var(--gold); }
+.stage-connection { margin: 0; font-size: 0.95em; }
+.stage-connection:not(:empty) {
+  background: #3A0D14; color: #FFD9D9; border: 1px solid #FF8A8A99; border-radius: 8px;
+  font-weight: 600; padding: 0.3em 1em;
+}
+.stage-connection:not(:empty)::before { content: "● "; color: #FF8A8A; }
+
+/* จอรอ: ซ้าย = ชื่อคาบ ข้อความให้สแกน ตัวนับ และชื่อล่าสุด 4×4 / ขวา = QR */
+.stage-show {
+  display: grid;
+  grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) minmax(0, 1.58fr);
+  column-gap: 6vw;
+  height: max(28rem, calc(100vh - var(--u) * 10));
+  height: max(28rem, calc(100dvh - var(--u) * 10));
+  /* ระยะข้างเป็น padding (ไม่ใช่ margin) เพื่อให้ขอบตัดอยู่ที่ขอบจอ คลื่นหลัง QR จึงไม่ถูกตัดเป็นเส้นตรงกลางจอ */
+  padding-inline: calc(var(--u) * 6.4);
+  /* QR ที่เลื่อนออกทางขวาตอนสุ่มไม่ทำให้หน้ากว้างเกินจอ */
+  overflow-x: clip;
+}
+.stage-show > * { min-width: 0; transition: opacity 430ms ease, transform 540ms cubic-bezier(0.45, 0, 0.65, 1); }
+.stage-intro { grid-area: 1 / 1; align-self: end; }
+.workshop { margin: 0 0 6px; color: var(--gold-soft); font-weight: 500; font-size: max(16px, calc(var(--u) * 1.75)); }
+.workshop span { margin-left: 0.4em; color: var(--mist); font-size: 0.75em; }
+.stage-intro h1 { margin: 0; color: var(--gold); font-size: max(28px, calc(var(--u) * 3.625)); line-height: 1.27; }
+.stage-page .stage-count { margin: 10px 0 0; font-size: max(16px, calc(var(--u) * 1.55)); font-weight: 400; color: var(--mist); }
+.stage-count strong { color: var(--gold-soft); font-weight: 700; font-variant-numeric: tabular-nums; }
+
+.stage-people { grid-area: 2 / 1; position: relative; --row: calc(var(--u) * 3.95); }
+.stage-note {
+  margin: 1em 0 0; padding: 0.7em 1.1em; border-radius: 14px; font-size: 1.1em;
+  background: #061027E6; border: 1px solid var(--hairline); color: var(--paper);
+}
+/* ชื่อล่าสุด (src/stage-names.js): 4 คอลัมน์ แถวล่างใหม่สุด ชื่อใหม่ลอยขึ้นจากด้านล่าง ดันชื่อเก่าขึ้นจนจางหาย
+   ตำแหน่งมาจาก --col / --pos ที่สคริปต์ใส่ การเลื่อนเป็น transition จึงไม่เล่นซ้ำทุกรอบถาม */
+.name-grid {
+  position: relative; list-style: none; margin: 0; padding: 0;
+  height: calc(var(--row) * 5.3);
+  isolation: isolate;
+}
+/* แสงฟ้าจาง ๆ ใต้รายชื่อ (ตัวอย่าง v11 .guest-panel::before): วงรีจางเป็นศูนย์ทุกขอบ อยู่หลังชื่อ ไม่กินที่ในเลย์เอาต์
+   กึ่งกลางแสงอยู่ราวแถวล่างสุดของชื่อ ตอนโชว์เต็มจอหายไปพร้อม .stage-show */
+.name-grid::after {
+  content: ""; position: absolute; z-index: -1; pointer-events: none;
+  inset: auto 5% calc(var(--row) * -1.05);
+  height: clamp(110px, 18vw, 160px);
+  background: radial-gradient(ellipse closest-side, #4686D22B, transparent);
+}
+.name-grid li {
+  position: absolute; left: calc(var(--col, 0) * 25%); bottom: calc(var(--row) * 0.55);
+  width: 25%; height: var(--row);
+  display: flex; justify-content: center; align-items: center;
+  container-type: inline-size;
+  font-size: max(16px, calc(var(--u) * 2.375)); font-weight: 700; line-height: 1.4; color: var(--paper);
+  transform: translateY(calc(var(--pos, 0) * -1 * var(--row)));
+  transition: transform 740ms cubic-bezier(0.16, 1, 0.3, 1), opacity 680ms ease-out, color 620ms;
+}
+.name-grid li[data-pos="0"] { opacity: 1; }
+.name-grid li[data-pos="1"] { opacity: 0.8; }
+.name-grid li[data-pos="2"] { opacity: 0.62; color: var(--paper); }
+.name-grid li[data-pos="3"] { opacity: 0.55; color: var(--paper); }
+.name-grid li.is-latest { color: var(--gold); filter: drop-shadow(0 0 14px #FFDA8059); }
+.name-grid li.is-entering, .name-grid li.is-leaving { opacity: 0; }
+.guest-name {
+  min-width: 0; max-width: 100%; padding: 0.1em 0.2em; text-align: center;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.name-grid li.is-long { font-size: max(14px, calc(var(--u) * 1.85)); }
+.name-sparkles { position: absolute; inset: 50% auto auto 50%; pointer-events: none; }
+.name-sparkles i {
+  --size: 11px; --dx: -35cqw; --dy: -26px; --delay: 30ms;
+  position: absolute; width: var(--size); height: var(--size);
+  background: var(--gold-soft); opacity: 0;
+  clip-path: polygon(50% 0, 62% 36%, 100% 50%, 62% 61%, 50% 100%, 38% 61%, 0 50%, 38% 36%);
+  animation: guest-glint 760ms ease-out var(--delay) both;
+}
+.name-sparkles i:nth-child(2) { --dx: 37cqw; --dy: -32px; --size: 15px; --delay: 140ms; }
+.name-sparkles i:nth-child(3) { --dx: -42cqw; --dy: 4px; --size: 7px; --delay: 220ms; }
+.name-sparkles i:nth-child(4) { --dx: 42cqw; --dy: 18px; --size: 8px; --delay: 50ms; }
+.name-sparkles i:nth-child(5) { --dx: 27cqw; --dy: 28px; --size: 6px; --delay: 200ms; }
+@keyframes guest-glint {
+  0% { transform: translate(calc(var(--dx) * 0.77), calc(var(--dy) + 22px)) scale(0.15); opacity: 0; }
+  40% { transform: translate(var(--dx), var(--dy)) scale(1); opacity: 1; }
+  100% { transform: translate(calc(var(--dx) * 1.13), calc(var(--dy) - 17px)) scale(0.33); opacity: 0; }
+}
+.name-grid:empty::before {
+  content: "ยังไม่มีใครเข้าร่วม · สแกน QR แล้วพิมพ์ชื่อเล่น ชื่อจะขึ้นที่นี่";
+  position: absolute; left: 0; right: 0; bottom: calc(var(--row) * 0.55);
+  padding: 0.8em 1.1em; border: 1px dashed var(--hairline); border-radius: 14px;
+  color: var(--mist); font-size: max(15px, calc(var(--u) * 1.5)); text-align: center;
+}
+.stage-note:not([hidden]) + .name-grid:empty::before { display: none; }
+
+/* QR: ดำบนขาวล้วน กรอบขาวมุม 16px อยู่นิ่งเสมอ ไม่มีแสง เส้น หรือดาววิ่งผ่าน (แสงและคลื่นอยู่ข้างหลัง นอกกรอบขาว) */
+.stage-qr {
+  --qr: calc(var(--u) * 24.75);
+  grid-area: 1 / 2 / 3; align-self: center; justify-self: center;
+  position: relative; isolation: isolate;
+  display: flex; flex-direction: column; align-items: center;
+  width: var(--qr); padding-bottom: 4vh;
+}
+.qr-box { position: relative; width: var(--qr); background: #FFFFFF; border-radius: 16px; overflow: hidden; box-shadow: 0 0 0 1px #FFFFFF; }
+/* เงาของกล่องขาวอยู่ชั้นล่างแยกจากกล่อง (ตัวอย่าง v10: เงาอยู่ใต้คลื่นและแสงวิ่ง) */
+.stage-qr::before {
+  content: ""; position: absolute; z-index: -2; left: 0; top: 0; width: var(--qr); height: var(--qr);
+  border-radius: 16px; box-shadow: 0 26px 48px #0308188C; pointer-events: none;
+}
+.qr-box svg { display: block; width: 100%; height: auto; }
+.stage-url {
+  margin: 15px 0 0; text-align: center; color: var(--paper);
+  font: 500 max(13px, calc(var(--u) * 1.06))/1.4 var(--font); overflow-wrap: anywhere;
+}
+.stage-url strong { display: block; color: var(--gold-soft); font-weight: 600; }
+
+/* ---- แสงทองวิ่งรอบกรอบ QR และคลื่นทองด้านหลัง (theme.md: แสงและคลื่นรอบ QR, ตัวอย่าง v10) เลเยอร์แยก ----
+   ปิด: ใส่ .qr-light { display: none; } หรือลบ <div class="qr-light"> ใน stage.html — ไม่กระทบส่วนอื่น
+   เลเยอร์ (กว้าง 2 เท่าของ QR กึ่งกลางตรงกล่องขาว) ถูก mask เจาะช่องรูปกล่องขาว (เผื่อออกไปข้างละ 1px มุม 17px ตรงกับขอบขาว 1px
+   ที่ .qr-box ต่อไว้ด้วย box-shadow ไม่ให้เห็นรอยต่อสีเข้ม) จึงไม่มีแสงหรือคลื่นบนรหัสหรือขอบขาวเลย
+   ที่วางไว้เหนือกล่องขาวแทนที่จะวางไว้ข้างหลัง: ถ้าชั้นที่ขยับอยู่ใต้กล่อง เบราว์เซอร์ต้องแยกกล่องขาวเป็นชั้นของตัวเอง
+   แล้ววางลงที่ตำแหน่งเศษพิกเซล บนจอที่ย่อ/ขยาย 125% หรือ 50% ขอบโมดูลของ QR จะกลายเป็นสีเทา (วัดได้ ~2,000–5,000 จุด)
+   แสงวิ่ง = แผ่นไล่สีวงกลมยื่นจากขอบกรอบ 4px แล้วเบลอ ส่วนที่ตรงกับกล่องขาวถูกเจาะออก เหลือแสงนุ่มชิดออกมาจากใต้กรอบ
+   ขยับด้วย transform/opacity เท่านั้น (เบราว์เซอร์วาดครั้งเดียวแล้วหมุน/จางบน GPU ไม่ต้องวาดใหม่ทุกเฟรม):
+   แสงวิ่ง = conic-gradient ที่หมุนอยู่ในกรอบมุมมนที่ตัดขอบไว้ คลื่น = วงกลมที่ขยายแล้วจาง */
+.qr-light {
+  --qr-glow-tail: #DF855474; --qr-glow-middle: #FFC07DF2; --qr-glow-peak: #FFE7C8;
+  --qr-hole: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'%3E%3Crect width='100%25' height='100%25' rx='17'/%3E%3C/svg%3E") center / calc(var(--qr) + 2px) calc(var(--qr) + 2px) no-repeat;
+  position: absolute; z-index: 1; left: calc(var(--qr) * -0.5); top: calc(var(--qr) * -0.5);
+  width: calc(var(--qr) * 2); height: calc(var(--qr) * 2);
+  pointer-events: none;
+  -webkit-mask: var(--qr-hole), linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: var(--qr-hole) exclude, linear-gradient(#000 0 0);
+}
+.qr-pulses, .qr-trace, .qr-light i { position: absolute; display: block; }
+.qr-pulses {
+  z-index: -3; inset: 20%; border-radius: 50%; /* = -10% ของกล่อง QR */
+  background: radial-gradient(circle, #F1D78D29 28%, transparent 67%);
+}
+/* คลื่นเริ่มหนา 7–10px แล้วบางลงเหลือ 1px: วงบาง 1px อยู่ตลอด + วงกลาง 3–4px + วงหนา 7–10px ซ้อนขอบนอกเดียวกัน
+   วงหนาจางหายก่อน (ถึง 25% ของรอบ) แล้ววงกลาง (ถึง 55%) ความหนาที่เห็นจึงลดลงตามจังหวะเดียวกับตัวอย่าง
+   (แทนการเปลี่ยน border-width ในตัวอย่าง ซึ่งทำให้ต้องคำนวณผังและวาดใหม่ทุกเฟรม) */
+.qr-pulses i {
+  inset: 0; border: 1px solid var(--gold); border-radius: 50%;
+  box-shadow: 0 0 12px #F1D78D70;
+  opacity: 0;
+  animation: qr-pulse 7.8s cubic-bezier(0.16, 0.4, 0.36, 1) infinite;
+}
+.qr-pulses i::before, .qr-pulses i::after {
+  content: ""; position: absolute; inset: -1px; border-radius: 50%;
+  border: clamp(3px, 0.25vw, 4px) solid var(--gold);
+  animation: qr-pulse-mid 7.8s linear infinite;
+  animation-delay: inherit;
+}
+.qr-pulses i::after { border-width: clamp(7px, 0.625vw, 10px); animation-name: qr-pulse-thick; }
+/* สามวงห่างกัน 2.6 วินาที */
+.qr-pulses i:nth-child(1) { animation-delay: -1.2s; }
+.qr-pulses i:nth-child(2) { animation-delay: -3.8s; }
+.qr-pulses i:nth-child(3) { animation-delay: -6.4s; }
+@keyframes qr-pulse {
+  0% { transform: scale(0.87); opacity: 0; }
+  18% { opacity: 0.8; }
+  100% { transform: scale(1.53); opacity: 0; }
+}
+@keyframes qr-pulse-thick {
+  0% { opacity: 1; }
+  25%, 100% { opacity: 0; }
+}
+@keyframes qr-pulse-mid {
+  0%, 25% { opacity: 1; }
+  55%, 100% { opacity: 0; }
+}
+/* แสงกว้างครึ่งรอบ: หางทองอมส้ม → อำพัน → หัวเบจ เบลอ 6–11px ตามขนาดจอ วิ่งรอบละ 6.8 วินาที */
+.qr-trace {
+  z-index: -1; inset: calc(25% - 4px); border-radius: 20px; overflow: hidden; /* ยื่นจากขอบกรอบ 4px */
+  filter: blur(clamp(6px, 0.68vw, 11px)) drop-shadow(0 0 9px var(--qr-glow-middle));
+}
+.qr-trace i {
+  inset: -25%;
+  background: conic-gradient(transparent 51%, var(--qr-glow-tail) 65%, var(--qr-glow-middle) 81%, var(--qr-glow-peak) 94%, transparent 100%);
+  animation: qr-trace 6.8s linear -1s infinite;
+}
+@keyframes qr-trace {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+/* ตอนสุ่ม: เลเยอร์ออกไปพร้อม QR (.stage-qr เลื่อนขวาและจาง) และหยุดนิ่งระหว่างนั้น กลับหน้ารอแล้ววิ่งต่อจากจุดเดิม */
+.stage-page.is-showing .qr-pulses i,
+.stage-page.is-showing .qr-pulses i::before,
+.stage-page.is-showing .qr-pulses i::after,
+.stage-page.is-showing .qr-trace i { animation-play-state: paused; }
+
+/* ---- แผงวิทยากร (ใต้จอรอ เฉพาะลิงก์วิทยากร): อ่านได้จากหลังห้อง ไม่แย่งสายตาจอรอ ---- */
+.stage-draw-area {
+  display: grid; gap: 1.1em;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22em), 1fr));
+  margin: calc(var(--u) * 3) calc(var(--u) * 6.4) 1.1em; padding-top: 1.2em;
+  border-top: 1px solid var(--hairline);
+}
+.stage-draw-area::before {
+  content: "แผงวิทยากร"; grid-column: 1 / -1; margin-bottom: -0.4em;
+  font-size: 0.9em; font-weight: 600; letter-spacing: 0.06em; color: var(--gold-soft);
+}
+.stage-draw-area[hidden] { display: none; }
+.stage-draw, .stage-pair-code { grid-column: 1 / -1; }
+@media (min-width: 1000px) {
+  .stage-draw-area { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
+}
+.stage-page .panel {
+  background: #061027E6; color: var(--paper);
+  border: 1px solid var(--hairline); border-radius: 14px;
+  box-shadow: 0 23px 51px #0308186B; padding: 1.1em 1.35em 1.25em;
+}
+.stage-page .panel h2 { font-family: var(--font); font-weight: 600; font-size: 1.3em; color: var(--gold-soft); margin: 0 0 0.6em; }
+.stage-page label { color: var(--paper); }
+.stage-page :is(input[type="text"], select, textarea) {
+  background: var(--field); color: var(--paper); border: 1px solid #B9C2D988; border-radius: 8px;
+}
+.stage-page :is(input, select, textarea):focus { border-color: var(--gold); }
+.stage-page textarea::placeholder, .stage-page input::placeholder { color: #B9C2D9; }
+.stage-page button {
+  border-radius: 8px; border: 1px solid #ECD38B82; background: #192851; color: var(--gold-soft); font-weight: 600;
+}
+.stage-page button:hover:not(:disabled) { background: #213263; border-color: var(--gold); }
+.stage-page .btn-draw { background: var(--gold); color: #192851; border-color: var(--gold); box-shadow: none; font-weight: 700; }
+.stage-page .btn-draw:hover:not(:disabled) { background: var(--gold-soft); border-color: var(--gold-soft); }
+.stage-page .draw-message.is-error {
+  display: inline-block; color: #fff; background: #A1141BE6; border-radius: 8px; padding: 0.25em 0.8em;
+}
+
+/* กล่องผลในแผง (รอ / ผลล่าสุดหลังปิดการแสดงเต็มจอ) */
+.stage-page .winner {
+  min-height: 8em; background: #FFFFFF08; border: 1px dashed var(--hairline); border-radius: 14px; color: var(--paper);
+}
+.stage-page .winner-hint { color: var(--mist); }
+.stage-page .winner.has-winner { background: #0B1C46; border: 1px solid var(--gold); color: var(--paper); box-shadow: none; }
+.stage-page .winner-label { color: var(--paper); font-weight: 500; }
+.stage-page .winner-name { font-family: var(--display); font-weight: 400; color: var(--gold); line-height: 1.45; }
+.winner-prize { margin: 0; font-weight: 500; font-size: 1.3em; }
+.stage-page .winner .winner-meta { color: var(--mist); }
+.stage-page .winner .winner-meta :is(.pid, .badge) {
+  background: none; color: inherit; padding: 0; box-shadow: none; font: inherit; font-variant-numeric: tabular-nums;
+}
+
+/* ---- ช่วงโชว์เต็มจอ (src/stage-reveal.js ใส่ body.is-showing) ----
+   QR เลื่อนออกทางขวา จอรอจางหาย ตารางสุ่มเข้ามา ไฮไลต์วิ่งแล้วหยุดที่ผู้ได้รางวัล แล้วการ์ดประกาศผล */
+.stage-page.is-showing { overflow: hidden; }
+.stage-page.is-showing .stage-show > * { opacity: 0; pointer-events: none; }
+.stage-page.is-showing .stage-qr { transform: translateX(60vw); }
+.stage-page.is-showing :is(.stage-draw-area, .stage-moderation, .boot-note) { visibility: hidden; }
+.stage-page.is-showing .winner {
+  visibility: visible;
+  position: fixed; inset: 0; z-index: 900; margin: 0; padding: 0;
+  border: 0; border-radius: 0; min-height: 0; box-shadow: none; animation: none;
+  background: transparent; color: var(--paper); isolation: isolate;
+  display: flex; flex-direction: column; justify-content: center; align-items: center;
+}
+.winner .draw-run {
+  position: absolute; inset: 14% 6.4% 9%;
+  display: grid; align-content: center; gap: clamp(16px, 4vh, 44px); text-align: left;
+  animation: draw-enter 440ms ease 180ms both;
+}
+@keyframes draw-enter {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+.draw-kicker { margin: 0 0 6px; color: var(--gold-soft); font-weight: 500; font-size: max(15px, calc(var(--u) * 1.75)); }
+.draw-kicker span { margin-left: 0.4em; color: var(--mist); font-size: 0.75em; }
+.stage-page .winner .draw-title {
+  margin: 0; color: var(--gold); font: 400 max(24px, calc(var(--u) * 3.3))/1.35 var(--display);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.draw-names {
+  --gap-y: clamp(8px, 1.7vh, 16px);
+  --cell-h: min(8.4vh, calc((56vh - (var(--rows) - 1) * var(--gap-y)) / var(--rows)));
+  display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); grid-auto-rows: var(--cell-h);
+  gap: var(--gap-y) clamp(8px, 1.15vw, 20px); margin: 0; padding: 0; list-style: none;
+}
+.draw-names li {
+  position: relative; display: grid; place-items: center; min-width: 0; padding: 0 0.3em;
+  border: 1px solid #B9C2D946; border-radius: 9px; background: #192851D6; color: var(--paper);
+  font-size: min(calc(var(--u) * 2.05), calc(var(--cell-h) * 0.5), calc(13vw / var(--cols)));
+  font-weight: 600;
+  transition: transform 110ms ease-out, background-color 100ms linear, color 100ms linear;
+}
+.draw-name { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.5; }
+.draw-names li.is-out { opacity: 0.38; border-style: dashed; }
+.draw-names li.is-lit { z-index: 1; transform: scale(1.085); background: var(--gold); color: var(--on-gold); box-shadow: 0 0 24px #FFD98685; }
+.draw-names li.is-winner {
+  z-index: 1; opacity: 1; transform: scale(1.12); border-color: #FFF2CD; background: var(--gold); color: var(--on-gold);
+  box-shadow: 0 0 35px #FFD986A8; font-weight: 700;
+}
+
+/* การ์ดประกาศผลเต็มจอ (02-winner): วงแสงกลางจอ หัวรอบ เส้นทอง ชื่อ Chonburi สีทอง รางวัล หมายเลข · ประเภทรอบ */
+.stage-page.is-showing .winner.has-winner {
+  background: radial-gradient(ellipse at 50% 51%, #224A8799 0, #19285177 37%, transparent 68%);
+  border: 0; color: var(--paper);
+}
+.stage-page.is-showing .winner.has-winner::before {
+  content: ""; position: absolute; z-index: -1; left: 50%; top: 51%;
+  width: calc(var(--u) * 40); aspect-ratio: 1; transform: translate(-50%, -50%);
+  border: 1px solid #F2D28A37; border-radius: 50%;
+  box-shadow: 0 0 0 calc(var(--u) * 2.1) #CFE2FF12, 0 0 0 calc(var(--u) * 5.7) #CFE2FF0B;
+  background: radial-gradient(circle, #4686D224, transparent 64%);
+}
+.stage-page.is-showing .winner.has-winner > * { animation: winner-pop 0.55s cubic-bezier(0.25, 1.4, 0.45, 1) both; }
+.stage-page.is-showing .winner-label { font-size: max(22px, calc(var(--u) * 2.75)); font-weight: 500; color: var(--paper); }
+.stage-page.is-showing .winner-label::after {
+  content: "◆"; display: block; width: calc(var(--u) * 14.7); margin: 0.9em auto 0;
+  color: var(--gold); font-size: 0.3em; line-height: 1;
+  background:
+    linear-gradient(#F1D78D83, #F1D78D83) 0 50% / 43% 1px no-repeat,
+    linear-gradient(#F1D78D83, #F1D78D83) 100% 50% / 43% 1px no-repeat;
+}
+.stage-page.is-showing .winner-name {
+  margin: 0.02em 0 0; max-width: 90vw; color: var(--gold); line-height: 1.32;
+  font-size: min(calc(var(--u) * 14.7), calc(86vw / (var(--name-chars, 3) * 0.68 + 0.3)), 25vh);
+  text-shadow: 0 7px 45px #0308186E;
+}
+.stage-page.is-showing .winner-prize { font-size: max(20px, calc(var(--u) * 2.6)); margin: 0 0 0.3em; }
+.stage-page.is-showing .winner-meta { font-size: max(16px, calc(var(--u) * 1.56)); gap: 0.2em 0.6em; }
+
+.show-close {
+  position: fixed; right: calc(var(--u) * 4.8); bottom: calc(var(--u) * 4.1); z-index: 950;
+  font-size: max(15px, calc(var(--u) * 1.2));
+}
+.stage-page .show-close { background: #061027CC; color: var(--mist); border: 1px solid var(--hairline); padding: 0.35em 0.9em; font-weight: 500; }
+.show-close kbd {
+  margin-left: 0.3em; padding: 1px 7px; border: 1px solid #CFE2FF60; border-radius: 3px;
+  font: inherit; font-size: 0.9em; color: var(--paper);
+}
+.show-close[hidden] { display: none; }
+
+/* ผู้มีสิทธิ์รอบถัดไป: ผู้เคยได้รางวัลรอบจริงติดมงกุฎบนแถบทอง */
+.stage-page .stage-draw-area .people { font-size: 1.15em; }
+.stage-page .people li::marker { color: var(--mist); }
+.stage-page .pid { color: var(--gold-soft); font-family: var(--font); font-weight: 700; font-variant-numeric: tabular-nums; }
+.crown { margin-left: 0.3rem; }
+.people li:has(.crown) {
+  width: fit-content; background: var(--gold); color: var(--on-gold);
+  border-radius: 999px; padding: 0.05em 0.7em; margin: 0.1em 0 0.1em -0.4em;
+}
+.people li:has(.crown) .pid { color: var(--on-gold); }
+.code-in-use { margin: -0.3em 0 0.7em; color: var(--mist); }
+.code-in-use b {
+  display: inline-block; color: var(--gold-soft); border: 1px solid var(--hairline);
+  padding: 0.05em 0.8em; border-radius: 8px; font-size: 1.05em; font-weight: 700;
+}
+
+/* ประวัติ */
+.stage-page :is(th, td) { border-bottom-color: #ECD38B26; }
+.stage-page thead th { color: var(--mist); border-bottom: 1px solid var(--hairline); }
+.stage-page .badge-real { background: var(--gold-soft); color: var(--on-gold); }
+.stage-page .badge-rehearsal { background: transparent; color: var(--mist); box-shadow: inset 0 0 0 1px #B9C2D999; }
+td.is-removed { color: var(--mist); font-style: italic; }
+
+/* รอบจำลอง: กรอบเส้นประ ป้าย "จำลอง ไม่ใช่รางวัลจริง" ตลอด */
+.sim-result {
+  margin-top: 0.9em; padding: 1em 1.25em; border-radius: 14px;
+  border: 2px dashed #B9C2D9AA; background: #0B1C46; color: var(--paper);
+}
+.sim-result p { margin: 0 0 0.4rem; }
+.sim-label {
+  display: inline-block; padding: 0.15rem 0.8rem; border-radius: 8px;
+  background: var(--paper); color: var(--night); font-weight: 700; font-size: 1.2em;
+}
+.stage-page .sim-summary { font-size: 1.8em; line-height: 1.3; font-weight: 700; color: var(--gold); }
+.sim-note { color: var(--mist); }
+.sim-note:empty { display: none; }
+.sim-result .people { margin: 0.4em 0 0.8em; }
+
+/* โค้ดที่ใช้คัดผู้มีสิทธิ์ (ticket 05): โค้ดเดิม = กรอบบาง, โค้ดของคู่/โค้ดที่วาง = แถบทองเด่นกว่า */
+.pair-code-banner {
+  display: inline-block; max-width: 100%; margin: 0 0 0.6em; padding: 0.25em 0.9em;
+  border-radius: 8px; font-size: 1.5em; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere;
+  background: var(--gold); color: var(--on-gold); border: 1px solid var(--gold);
+}
+.pair-code-banner.is-original { background: transparent; color: var(--paper); border-color: var(--hairline); }
+.pair-code-banner b { font-weight: 700; }
+.pair-code-row { display: flex; flex-wrap: wrap; gap: 0.5em 0.6em; align-items: end; }
+.pair-code-row label { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3em 0.5em; font-weight: 600; }
+.pair-code-paste { display: grid; gap: 0.4em; margin-top: 0.9em; }
+.pair-code-paste label { font-weight: 600; }
+.pair-code-paste textarea { width: 100%; min-height: 7.5em; font-family: var(--mono); font-size: 0.9em; }
+.pair-code-paste button { justify-self: start; }
+.pair-code-note, .pair-code-message { margin: 0.6em 0 0; color: var(--mist); }
+.pair-code-message.is-error { color: var(--alert); font-weight: 700; }
+.pair-code-message:empty { display: none; }
+
+/* ป้าย "กำลังใช้" บนแถบหัวจอ: เฉพาะลิงก์วิทยากร เห็นได้จากหลังห้องโดยไม่ต้องเลื่อน และลอยเหนือการแสดงผลเต็มจอ */
+.stage-code-badge {
+  display: none; margin: 0 0 0 auto; padding: 0.2em 0.9em; border-radius: 8px;
+  font-size: 1.3em; font-weight: 500; line-height: 1.35; max-width: 100%; overflow-wrap: anywhere;
+  background: var(--gold); color: var(--on-gold); border: 1px solid var(--gold);
+}
+.stage-code-badge b { font-weight: 700; }
+.stage-code-badge.is-original { background: #061027CC; color: var(--mist); border-color: var(--hairline); }
+.stage-code-badge.is-original b { color: var(--paper); }
+body:has(#draw-area:not([hidden])) .stage-code-badge { display: inline-block; }
+.stage-page.is-showing .stage-code-badge {
+  position: fixed; top: calc(var(--u) * 3.2); right: calc(var(--u) * 4.7); z-index: 950; margin: 0;
+  font-size: max(15px, calc(var(--u) * 1.3));
+}
+
+/* ---- คุมรายชื่อ (วิทยากร) ---- */
+.stage-moderation { margin: 0 calc(var(--u) * 6.4) 3em; font-size: 0.9em; }
+.stage-page .stage-moderation h2 { font-size: 1.15em; }
+.moderation-message { color: var(--alert); }
+.moderation-message:empty { display: none; }
+.moderation-list { list-style: none; margin: 0 0 0.9em; padding: 0; display: flex; flex-wrap: wrap; gap: 0.4em; max-height: 14em; overflow-y: auto; }
+.moderation-item {
+  display: inline-flex; align-items: center; gap: 0.35em; padding: 0.15em 0.2em 0.15em 0.8em;
+  border-radius: 999px; background: #FFFFFF12; border: 1px solid #FFFFFF1A; overflow-wrap: anywhere;
+}
+.stage-page .moderation-remove { padding: 0.05em 0.75em; font-size: 0.85em; border-radius: 999px; }
+.stage-page .moderation-clear { border-color: #FF9B9BCC; color: #FFD9D9; background: transparent; }
+.stage-page .moderation-clear:hover:not(:disabled) { background: #A1141BD9; border-color: #fff; color: #fff; }
+
+/* ---- มือถือ / จอแคบ: คอลัมน์เดียว QR อยู่บน ชื่อ 4 คอลัมน์ด้านล่าง ตารางสุ่ม 4 คอลัมน์ ---- */
+@media (max-width: 760px) {
+  .stage-page { font-size: 15px; }
+  .stage-page .scene { background:
+    repeating-linear-gradient(0deg, transparent 0 5px, #CFE2FF07 5px 6px),
+    radial-gradient(ellipse at 50% 42%, var(--glow) 0, var(--glow-deep) 25%, transparent 60%),
+    linear-gradient(144deg, #030818 0, #061027 56%, #0B1C46 100%); }
+  .stage-page .topbar { margin-inline: 26px; min-height: 0; padding-top: 24px; }
+  .stage-page .camp { font-size: 14px; }
+  .stage-show {
+    grid-template-columns: minmax(0, 1fr); grid-template-rows: none;
+    grid-template-areas: "intro" "qr" "people";
+    height: auto; margin: 22px 0 28px; padding-inline: 24px; row-gap: 22px; column-gap: 0; text-align: center;
+  }
+  .stage-intro { grid-area: intro; }
+  .stage-qr { grid-area: qr; padding-bottom: 0; --qr: min(58vw, 270px); }
+  /* คลื่นหลัง QR บนจอแคบ: วงใหญ่ขึ้น (inset 5% ของเลเยอร์ = -40% ของกล่อง QR) แต่จางที่ขอบบนล่าง ไม่ทับหัวเรื่องและรายชื่อ */
+  .qr-pulses { inset: 5%; -webkit-mask-image: linear-gradient(to bottom, transparent 14%, #000 24% 80%, transparent 96%); mask-image: linear-gradient(to bottom, transparent 14%, #000 24% 80%, transparent 96%); }
+  .qr-pulses i { inset: 16.667%; }
+  .stage-people { grid-area: people; --row: 40px; }
+  .name-grid::after { bottom: calc(var(--row) * -0.7); }
+  .workshop { font-size: 16px; }
+  .stage-intro h1 { font-size: clamp(28px, 8.4vw, 40px); }
+  .stage-page .stage-count { font-size: 17px; }
+  .name-grid li { font-size: clamp(15px, 4.4vw, 20px); }
+  .name-grid li.is-long { font-size: clamp(13px, 3.6vw, 17px); }
+  .name-grid:empty::before { font-size: 15px; }
+  .stage-draw-area { margin-inline: 14px; }
+  .stage-moderation { margin-inline: 14px; }
+  .stage-code-badge { font-size: 1.05em; margin-left: 0; }
+  .winner .draw-run { inset: 86px 16px 72px; align-content: start; gap: 16px; }
+  .draw-names {
+    --gap-y: 8px;
+    --cell-h: clamp(34px, calc((100vh - 290px - (var(--rows) - 1) * 8px) / var(--rows)), 50px);
+    column-gap: 8px;
+  }
+  .draw-names li { font-size: clamp(12px, 3.8vw, 18px); padding-inline: 2px; }
+  .stage-page.is-showing .winner-name { font-size: min(20vw, calc(86vw / (var(--name-chars, 3) * 0.68 + 0.3))); }
+  .stage-page.is-showing .winner.has-winner::before { width: 88vw; }
+  .stage-page.is-showing .stage-code-badge { top: 18px; right: 18px; font-size: 14px; }
+}
+
+/* ลดการเคลื่อนไหว: ชื่อและผลขึ้นครบทันที ไม่มีดาว ประกาย แสงวิ่งรอบ QR คลื่นหลัง QR ไฮไลต์วิ่ง หรือ confetti (สคริปต์ข้ามเอง) */
+@media (prefers-reduced-motion: reduce) {
+  .scene .scene-stars, .name-sparkles, .qr-light { display: none; }
+  .name-grid li, .stage-show > *, .draw-names li { transition: none; }
+  .winner .draw-run, .name-sparkles i { animation: none; }
+}

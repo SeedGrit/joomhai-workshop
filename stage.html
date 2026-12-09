@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#030818">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <title>จอเวที — สแกนเพื่อลุ้นรางวัล</title>
+  <link rel="stylesheet" href="src/style.css">
+  <link rel="stylesheet" href="src/live.css">
+  <script type="module" src="src/stage.js"></script>
+  <script type="module" src="src/stage-reveal.js"></script>
+</head>
+<body class="stage-page">
+  <!-- ลายพื้นหลัง (ดีไซน์ YWC21): ดาว เส้นขอบฟ้า และกรอบเส้นทอง อยู่หลังทุกอย่าง ไม่รับการคลิก -->
+  <div class="scene" aria-hidden="true"><i class="scene-stars"></i><i class="scene-horizon"></i><i class="scene-frame"></i></div>
+
+  <header class="topbar">
+    <p class="camp" lang="en">YWC21 <span>·</span> Programming</p>
+    <!-- ticket 05: ป้ายโค้ดที่ใช้คัดผู้มีสิทธิ์ เห็นตลอดเมื่อเปิดด้วยลิงก์วิทยากร (รวมตอนวงล้อและการ์ดผู้ได้รางวัลเต็มจอ) -->
+    <p class="stage-code-badge" id="stage-code-badge">กำลังใช้: <b id="stage-code-badge-label">โค้ดเดิม</b></p>
+    <p class="stage-connection" id="stage-connection" role="status"></p>
+  </header>
+
+  <p class="boot-note" id="boot-note">
+    ถ้ายังเห็นข้อความนี้ แปลว่าหน้าเว็บโหลดสคริปต์ไม่ได้ ลองโหลดหน้าใหม่
+    หรือเปิดด้วย Chrome, Edge, Safari หรือ Firefox รุ่นใหม่ ·
+    ถ้ารันในเครื่องตัวเอง ให้รัน <code>npm start</code> แล้วเปิดลิงก์จอเวทีที่ขึ้นในหน้าต่างคำสั่ง
+  </p>
+
+  <main class="stage-layout" data-state="waiting">
+    <!-- จอรอ: ชื่อคาบ ข้อความให้สแกน ตัวนับ และชื่อล่าสุด 4×4 ทางซ้าย QR ทางขวา (ตอนสุ่ม QR เลื่อนออกทางขวา) -->
+    <div class="stage-show">
+      <section class="stage-intro" aria-labelledby="count-title">
+        <p class="workshop">เวิร์กชอปจุ่มให้ <span lang="en">Joomhai</span></p>
+        <h1>สแกนเพื่อลุ้นรางวัล</h1>
+        <h2 id="count-title" class="stage-count">ผู้ร่วมสนุก <strong id="count">0</strong> คน</h2>
+      </section>
+
+      <section class="stage-people" aria-labelledby="names-title">
+        <h2 id="names-title" class="visually-hidden">ชื่อผู้ร่วมสนุกล่าสุด</h2>
+        <p class="stage-note" id="stage-note" hidden></p>
+        <ul class="name-grid" id="names" aria-live="polite"></ul>
+      </section>
+
+      <section class="stage-qr" aria-labelledby="qr-title">
+        <h2 id="qr-title" class="visually-hidden">QR สำหรับเข้าร่วม</h2>
+        <!-- แสงทองวิ่งรอบกรอบ QR และคลื่นทองด้านหลัง: เลเยอร์แยก (CSS บล็อก .qr-light ใน src/live.css) เว้นช่องตรงกล่องขาวไว้ ไม่ทับรหัส
+             ปิดได้โดยลบบรรทัดนี้ หรือใส่ .qr-light { display: none; } ไม่กระทบ QR -->
+        <div class="qr-light" aria-hidden="true"><div class="qr-pulses"><i></i><i></i><i></i></div><div class="qr-trace"><i></i></div></div>
+        <div class="qr-box" id="qr"></div>
+        <p class="stage-url" id="join-url"></p>
+      </section>
+    </div>
+
+    <!-- ticket 03: สุ่มจากรายชื่อสด ผู้มีสิทธิ์ ประวัติ และรอบจำลอง (แสดงเฉพาะเมื่อเปิดด้วยลิงก์วิทยากร) -->
+    <div class="stage-draw-area" id="draw-area" hidden>
+      <section class="panel stage-draw" aria-labelledby="draw-title">
+        <h2 id="draw-title" class="visually-hidden">จับรางวัล</h2>
+        <form class="controls" id="draw-form">
+          <label>ประเภทรอบ
+            <select id="round-kind">
+              <option value="rehearsal">รอบซ้อม</option>
+              <option value="real" selected>รอบจริง</option>
+            </select>
+          </label>
+          <label>รางวัล
+            <input id="prize" type="text" value="บัตรของขวัญ" maxlength="60" autocomplete="off">
+          </label>
+          <button type="submit" class="btn-draw" id="btn-draw">สุ่ม</button>
+          <button type="button" class="btn-secondary" id="btn-simulate">ลองจำลอง 20 รอบ</button>
+          <button type="button" class="btn-secondary" id="btn-reset">เริ่มใหม่</button>
+        </form>
+        <p class="draw-message" id="draw-message" role="status"></p>
+        <div class="winner" id="winner" aria-live="polite">
+          <p class="winner-hint">กด “สุ่ม” เพื่อจับรางวัล</p>
+        </div>
+        <div class="sim-result" id="sim-result" aria-live="polite" hidden>
+          <p class="sim-label">จำลอง ไม่ใช่รางวัลจริง</p>
+          <p class="sim-summary" id="sim-summary"></p>
+          <p class="sim-note" id="sim-note"></p>
+          <ol class="people" id="sim-list"></ol>
+          <button type="button" class="btn-secondary" id="btn-sim-close">ปิดผลจำลอง</button>
+        </div>
+      </section>
+
+      <section class="panel" aria-labelledby="eligible-title">
+        <h2 id="eligible-title">ผู้มีสิทธิ์ลุ้นรอบถัดไป (<span id="eligible-count">0</span> คน)</h2>
+        <p class="code-in-use">คัดด้วย: <b id="code-label"></b></p>
+        <ol class="people" id="eligible-list"></ol>
+      </section>
+
+      <section class="panel" aria-labelledby="history-title">
+        <h2 id="history-title">ประวัติรอบที่ผ่านมา</h2>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>รอบ</th><th>ประเภท</th><th>รางวัล</th><th>ผู้ได้รางวัล</th></tr></thead>
+            <tbody id="history-body"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ticket 05: เลือกโค้ดที่ใช้คัดผู้มีสิทธิ์ (src/stage-pair-code.js) โค้ดที่ไม่ใช่โค้ดเดิมรันในกล่องปิดเสมอ -->
+      <section class="panel stage-pair-code" id="pair-code" aria-labelledby="pair-code-title">
+        <h2 id="pair-code-title">โค้ดที่ใช้คัดผู้มีสิทธิ์</h2>
+        <p class="pair-code-banner" id="pair-code-banner" role="status" aria-live="polite">กำลังใช้: <b id="pair-code-current">โค้ดเดิม</b></p>
+        <form class="pair-code-row" id="pair-code-team-form">
+          <label>ใช้โค้ดของ
+            <select id="pair-code-team" required>
+              <option value="">เลือกคู่</option>
+            </select>
+          </label>
+          <button type="submit" id="pair-code-team-btn">ใช้โค้ดของคู่นี้</button>
+          <button type="button" class="btn-secondary" id="pair-code-original">กลับไปโค้ดเดิม</button>
+        </form>
+        <p class="pair-code-note" id="pair-code-config-note" hidden></p>
+        <form class="pair-code-paste" id="pair-code-paste-form">
+          <label for="pair-code-paste">ช่องวางโค้ด (สำรอง เมื่อดึงโค้ดของคู่ไม่ได้)</label>
+          <textarea id="pair-code-paste" rows="6" spellcheck="false" autocomplete="off" placeholder="function eligibleEntries(entries, history) { ... }"></textarea>
+          <button type="submit" class="btn-secondary" id="pair-code-paste-btn">ใช้โค้ดที่วาง</button>
+        </form>
+        <p class="pair-code-message" id="pair-code-message" role="status"></p>
+      </section>
+    </div>
+  </main>
+
+  <!-- ปุ่มคุมรายชื่อของวิทยากร (ticket 02): src/stage-moderation.js แสดงเมื่อเปิดด้วยลิงก์วิทยากรเท่านั้น -->
+  <section class="panel stage-moderation" id="stage-moderation" aria-labelledby="moderation-title" hidden>
+    <h2 id="moderation-title">คุมรายชื่อ (วิทยากร)</h2>
+    <p class="moderation-message" id="moderation-message" role="status"></p>
+    <ul class="moderation-list" id="moderation-list"></ul>
+    <button type="button" class="moderation-clear" id="moderation-clear">ล้างทั้งห้อง</button>
+  </section>
+</body>
+</html>

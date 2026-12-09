@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#030818">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <title>รันเคสทดสอบ — โค้ดเดิมเทียบโค้ดที่แก้</title>
+  <link rel="stylesheet" href="src/style.css">
+  <script type="module" src="src/runner.js"></script>
+</head>
+<body class="runner-page">
+  <header class="topbar">
+    <h1>รันเคสทดสอบ — โค้ดเดิมเทียบโค้ดที่แก้</h1>
+    <nav><a href="index.html">← หน้าจับรางวัล</a></nav>
+  </header>
+
+  <p class="boot-note" id="boot-note">
+    ถ้ายังเห็นข้อความนี้ แปลว่าหน้าเว็บโหลดสคริปต์ไม่ได้ ให้รัน <code>npm start</code>
+    แล้วเปิด <code>http://localhost:5173/runner.html</code> (เปิดไฟล์ตรง ๆ จะใช้ไม่ได้)
+  </p>
+
+  <main class="runner-layout">
+    <p class="notice" id="notice" role="status" hidden></p>
+
+    <div class="editors">
+      <section class="panel editor">
+        <h2><label for="cases">เคสทดสอบ (JSON)</label></h2>
+        <textarea id="cases" spellcheck="false" autocapitalize="off" autocomplete="off"
+          placeholder='[ { "name": "...", "entries": [...], "history": [...], "expectEligibleIds": [...] } ]'></textarea>
+        <ul class="errors" id="cases-errors" aria-live="polite"></ul>
+      </section>
+
+      <section class="panel editor">
+        <h2><label for="code">โค้ดที่แก้ (วางทั้งไฟล์ eligibility.js)</label></h2>
+        <textarea id="code" spellcheck="false" autocapitalize="off" autocomplete="off"
+          placeholder="export function eligibleEntries(entries, history) { ... }"></textarea>
+        <ul class="errors" id="code-errors" aria-live="polite"></ul>
+      </section>
+    </div>
+
+    <div class="actions">
+      <button type="button" class="btn-primary" id="btn-run">รัน</button>
+      <button type="button" class="btn-secondary" id="btn-example">ใส่ตัวอย่าง</button>
+      <button type="button" class="btn-secondary" id="btn-share">คัดลอกลิงก์แชร์</button>
+      <button type="button" class="btn-secondary" id="btn-clear">ล้าง</button>
+    </div>
+
+    <section class="panel share" id="share-box" hidden>
+      <label for="share-url">ลิงก์แชร์</label>
+      <input id="share-url" type="text" readonly>
+      <p id="share-info"></p>
+    </section>
+
+    <section class="panel results" id="results" hidden aria-live="polite">
+      <h2>ผลการรัน</h2>
+      <p class="summary" id="summary"></p>
+      <p class="legend">
+        อ่านผล: <b>✗ เดิม → ✓ ใหม่</b> = เคสนี้จับบั๊กได้และโค้ดใหม่แก้แล้ว ·
+        <b>✓ ทั้งคู่</b> = กันของเดิมพัง ·
+        <b>✗ ที่โค้ดที่แก้</b> = ยังไม่ผ่าน — โค้ดผิดหรือเคสผิด ต้องกลับไปดูเกณฑ์
+      </p>
+      <div class="table-wrap">
+        <table class="results-table">
+          <thead>
+            <tr><th>เคส</th><th>คาดหวัง (id)</th><th>โค้ดเดิม</th><th>โค้ดที่แก้</th></tr>
+          </thead>
+          <tbody id="results-body"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

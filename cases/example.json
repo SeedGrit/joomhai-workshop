@@ -1,0 +1,12 @@
+[
+  {
+    "name": "คนที่ถอนตัวไม่มีสิทธิ์",
+    "entries": [
+      { "id": "P001", "name": "มายด์", "status": "active" },
+      { "id": "P002", "name": "ภูมิ", "status": "withdrawn" },
+      { "id": "P003", "name": "บอส", "status": "active" }
+    ],
+    "history": [],
+    "expectEligibleIds": ["P001", "P003"]
+  }
+]

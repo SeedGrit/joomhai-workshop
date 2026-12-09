@@ -1,0 +1,14 @@
+{
+  "name": "joomhai-workshop",
+  "version": "1.0.0",
+  "private": true,
+  "description": "เวิร์กช็อปแก้ฟังก์ชัน ใครมีสิทธิ์ลุ้นรอบถัดไป ด้วย AI และออกแบบเคสทดสอบ",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node tools/serve.mjs",
+    "test": "node --test"
+  }
+}
