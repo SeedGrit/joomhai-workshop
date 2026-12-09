@@ -99,6 +99,19 @@ test("เริ่มใหม่แล้วจับรอบที่ 1 อ�
   assert.equal((await call("GET", "/api/state", { key: null })).json.reveal.id, next.json.version);
 });
 
+test("วิทยากรนำผลที่อยู่ในประวัติกลับขึ้นจอเวทีได้โดยไม่สุ่มอีกครั้ง", async () => {
+  const { call, record, stage } = await setup();
+  const draw = await record({ kind: "real", prize: "เสื้อ", winnerId: "L003" });
+  await call("DELETE", "/api/reveal");
+  assert.equal((await call("POST", "/api/reveal", { key: null })).status, 401);
+  assert.equal((await call("POST", "/api/reveal")).status, 200);
+  const publicState = (await call("GET", "/api/state", { key: null })).json;
+  assert.ok(publicState.reveal.id > draw.json.version);
+  assert.equal(publicState.reveal.roundNo, draw.json.round.roundNo);
+  assert.deepEqual(publicState.reveal.winners, [{ id: "L003", name: "ดาวเรือง" }]);
+  assert.deepEqual((await stage()).history, [draw.json.round]);
+});
+
 test("กลุ่มว่าง มีคนซ้ำ หรือมีหมายเลขหายไปแม้คนเดียว → ไม่บันทึกทั้งรอบ", async () => {
   const { record, stage } = await setup();
   const before = await stage();

@@ -119,6 +119,7 @@ export function stageView(state) {
 //          เซิร์ฟเวอร์ตรวจหมายเลขทุกคนในรายชื่อสด แล้วเติมเลขรอบและชื่อเอง
 //   DELETE /api/rounds  (กุญแจวิทยากร) "เริ่มใหม่": ล้างประวัติ คงรายชื่อสด
 //                       → 200 {version, history: []} | 401 {error}
+//   POST   /api/reveal  (กุญแจวิทยากร) ขึ้นผลรอบล่าสุดในประวัติบนจอเวที
 //   DELETE /api/reveal  (กุญแจวิทยากร) คืนจอเวทีสู่หน้า QR และคงประวัติรอบ
 
 export const MAX_PRIZE_CHARS = 60;
@@ -191,6 +192,19 @@ function roundRoutes({ exclusive, load, save, isHost }) {
       },
     },
     "/api/reveal": {
+      POST: async (request) => {
+        if (!(await isHost(request))) return unauthorized();
+        return mutate((state) => {
+          if (currentReveal(state)) return { state, status: 200, body: { version: state.version } };
+          const round = state.history.at(-1);
+          if (round) {
+            const version = state.version + 1;
+            const next = { ...state, version, reveal: { id: version, eligibleIds: roundWinners(round).map(({ id }) => id) } };
+            if (currentReveal(next)) return { state: next, status: 200, body: { version } };
+          }
+          return { state, status: 409, body: { error: "ไม่มีผลรอบล่าสุดที่ยังแสดงบนจอเวทีได้" } };
+        });
+      },
       DELETE: async (request) => {
         if (!(await isHost(request))) return unauthorized();
         return mutate((state) => {

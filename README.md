@@ -90,7 +90,7 @@ repo นี้เปิดสาธารณะ ห้ามมีอีเม�
 
 // ประวัติหนึ่งรอบ
 { roundNo: 1, kind: "real", prize: "ชื่อรางวัล", winnerId: "P001", winnerName: "ชื่อเล่น" }
-//            kind: "rehearsal" = รอบซ้อม, "real" = รอบจริง
+// ในข้อมูลชุดแรก kind เป็น "real"
 
 eligibleEntries(entries, history)   // คืนรายชื่อคนที่มีสิทธิ์ลุ้นรอบถัดไป
 ```

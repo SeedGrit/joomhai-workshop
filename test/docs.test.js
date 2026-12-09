@@ -59,7 +59,7 @@ test("แผนคาบ: นาทีรวม 90 และเวลาเร�
 test("แผนคาบ: ผู้ได้รางวัลต้นคาบอยู่ในประวัติจริงถึงท้ายคาบ และมีทางสำรองทั้งสองทาง", () => {
   const plan = read("docs/class-plan.md");
   assert.match(plan, /ผู้ได้รางวัลต้นคาบ[^\n]*อยู่ในประวัติจริง[^\n]*ท้ายคาบ/);
-  assert.match(plan, /ลองจำลอง 20 รอบ/);
+  assert.match(plan, /ลองสุ่ม 20 ครั้ง/);
   assert.match(plan, /ใช้โค้ดของ team-NN/);
   assert.match(plan, /push[^\n]*ไม่ได้[^\n]*ลิงก์แชร์/);
   assert.match(plan, /ช่องวางโค้ด/);
@@ -122,12 +122,15 @@ test("README และ prompt ยังใช้รูปข้อมูลเ�
   const readme = read("README.md");
   for (const text of [prompt3, readme]) {
     for (const key of [...entryKeys, ...roundKeys, "expectEligibleIds"]) assert.ok(text.includes(key), `ไม่มี ${key}`);
-    for (const value of ['"active"', '"withdrawn"', '"rehearsal"', '"real"']) assert.ok(text.includes(value), `ไม่มี ${value}`);
+    for (const value of ['"active"', '"withdrawn"', '"real"']) assert.ok(text.includes(value), `ไม่มี ${value}`);
+    assert.doesNotMatch(text, /"rehearsal"|รอบซ้อม/);
   }
   const prompt1 = read("docs/prompts/1-criteria.md");
-  for (const word of ["(id)", "(name)", "(status", '"active"', '"withdrawn"', '"rehearsal"', '"real"']) {
+  for (const word of ["(id)", "(name)", "(status", '"active"', '"withdrawn"', '"real"']) {
     assert.ok(prompt1.includes(word), `Prompt 1 ไม่มี ${word}`);
   }
+  assert.doesNotMatch(prompt1, /"rehearsal"|รอบซ้อม/);
+  assert.match(read("docs/cards/rule-change-rehearsal.md"), /kind: "rehearsal".*รอบซ้อม/);
 });
 
 test("คู่มือผู้ดูแล: ลำดับงานครบและเรียงถูก deploy Worker กลาง → secret สองตัว → ลิงก์วิทยากร → สร้างคู่ → เชิญ → เก็บกวาด", () => {

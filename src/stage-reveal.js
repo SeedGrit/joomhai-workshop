@@ -37,8 +37,11 @@ function showWinners(box, { winners, roundNo, prize, kind }) {
   }
   const rehearsal = kind === "rehearsal";
   const meta = el("p", "winner-meta");
-  if (!group) meta.append(el("span", "pid", winners[0].id), " · ");
-  meta.append(el("span", `badge badge-${rehearsal ? "rehearsal" : "real"}`, rehearsal ? "ซ้อม" : "จริง"));
+  if (!group) meta.append(el("span", "pid", winners[0].id));
+  if (rehearsal) {
+    if (!group) meta.append(" · ");
+    meta.append(el("span", "badge badge-rehearsal", "ซ้อม"));
+  }
   box.classList.toggle("has-group", group);
   box.classList.add("has-winner");
   box.replaceChildren(el("p", "winner-label", label), names, el("p", "winner-prize", prize), meta);

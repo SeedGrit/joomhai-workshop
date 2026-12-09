@@ -60,12 +60,6 @@
       <section class="panel stage-draw" aria-labelledby="draw-title">
         <h2 id="draw-title" class="visually-hidden">จับรางวัล</h2>
         <form class="controls" id="draw-form">
-          <label>ประเภทรอบ
-            <select id="round-kind">
-              <option value="rehearsal">รอบซ้อม</option>
-              <option value="real" selected>รอบจริง</option>
-            </select>
-          </label>
           <label>รางวัล
             <input id="prize" type="text" value="บัตรของขวัญ" maxlength="60" autocomplete="off">
           </label>
@@ -73,16 +67,25 @@
             <input id="winner-count" type="number" value="1" min="1" step="1" required aria-describedby="draw-message">
           </label>
           <button type="submit" class="btn-draw" id="btn-draw">สุ่ม</button>
-          <button type="button" class="btn-secondary" id="btn-simulate">ลองจำลอง 20 รอบ</button>
+          <button type="button" class="btn-secondary" id="btn-simulate">ลองสุ่ม 20 ครั้ง</button>
           <button type="button" class="btn-secondary" id="btn-reset">เริ่มใหม่</button>
         </form>
         <div class="controls stage-display-controls">
           <a href="/stage" target="_blank" rel="noopener" class="btn-secondary">เปิดจอเวที ↗</a>
+          <button type="button" class="btn-secondary" id="btn-replay" disabled>ขึ้นผลรอบล่าสุด</button>
           <button type="button" class="btn-secondary" id="btn-dismiss" disabled>คืนจอเวทีไปหน้า QR</button>
         </div>
+        <details class="stage-draw-options">
+          <summary>ตั้งค่าการจับรางวัล</summary>
+          <label for="round-kind">ประเภทรอบ</label>
+          <select id="round-kind" form="draw-form">
+            <option value="real" selected>รอบจริง</option>
+            <option value="rehearsal">รอบซ้อม</option>
+          </select>
+        </details>
         <p class="draw-message" id="draw-message" role="status"></p>
         <div class="sim-result" id="sim-result" aria-live="polite" hidden>
-          <p class="sim-label">จำลอง ไม่ใช่รางวัลจริง</p>
+          <p class="sim-label">ผลทดลอง · ไม่มีการแจกของ</p>
           <p class="sim-summary" id="sim-summary"></p>
           <p class="sim-note" id="sim-note"></p>
           <ol class="people" id="sim-list"></ol>
@@ -100,7 +103,7 @@
         <h2 id="history-title">ประวัติรอบที่ผ่านมา</h2>
         <div class="table-wrap">
           <table>
-            <thead><tr><th>รอบ</th><th>ประเภท</th><th>รางวัล</th><th>ผู้ได้รางวัล</th></tr></thead>
+            <thead><tr><th>รอบ</th><th id="history-kind" hidden>ประเภท</th><th>รางวัล</th><th>ผู้ได้รางวัล</th></tr></thead>
             <tbody id="history-body"></tbody>
           </table>
         </div>

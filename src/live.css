@@ -444,6 +444,9 @@
   padding: 0.55rem 0.9rem; font-weight: 600; text-decoration: none;
 }
 .stage-page .stage-display-controls a:hover { background: #213263; border-color: var(--gold); }
+.stage-page .stage-draw-options { margin-top: 0.75rem; }
+.stage-page .stage-draw-options summary { color: var(--mist); cursor: pointer; }
+.stage-page .stage-draw-options select { margin: 0.45rem 0.4rem; }
 .stage-page .winner[hidden] { display: none; }
 .stage-page .winner-label { color: var(--paper); font-weight: 500; }
 .stage-page .winner-name { font-family: var(--display); font-weight: 400; color: var(--gold); line-height: 1.45; }

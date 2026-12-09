@@ -8,6 +8,7 @@ import { showsLiveLinks } from "./pair-name.js";
 const $ = (id) => document.getElementById(id);
 const KIND_LABEL = { rehearsal: "ซ้อม", real: "จริง" };
 const STATUS_LABEL = { active: "ลงทะเบียนอยู่", withdrawn: "ถอนตัว" };
+const hasNewRule = new URLSearchParams(location.search).get("rules") === "2";
 
 const state = { entries: [], history: [], drawing: false };
 
@@ -55,11 +56,11 @@ function render() {
       ? state.history.map((r) =>
           el("tr", {},
             el("td", { textContent: String(r.roundNo) }),
-            el("td", {}, kindBadge(r.kind)),
+            ...(hasNewRule ? [el("td", {}, kindBadge(r.kind))] : []),
             el("td", { textContent: r.prize }),
             el("td", {}, el("span", { className: "pid", textContent: r.winnerId }), " ", r.winnerName)),
         )
-      : [el("tr", {}, el("td", { colSpan: 4, className: "muted", textContent: "ยังไม่มีรอบที่จับไปแล้ว" }))]),
+      : [el("tr", {}, el("td", { colSpan: hasNewRule ? 4 : 3, className: "muted", textContent: "ยังไม่มีรอบที่จับไปแล้ว" }))]),
   );
 
   const message = error ?? (list.length === 0 ? "ไม่มีผู้มีสิทธิ์ลุ้น จึงจับรางวัลรอบถัดไปไม่ได้" : "");
@@ -75,7 +76,8 @@ function showWinner(person, round) {
     el("p", { className: "winner-label", textContent: `ผู้ได้รางวัลรอบที่ ${round.roundNo}` }),
     el("p", { className: "winner-name", textContent: person.name }),
     el("p", { className: "winner-meta" },
-      el("span", { className: "pid", textContent: person.id }), " · ", kindBadge(round.kind), " · ", round.prize),
+      el("span", { className: "pid", textContent: person.id }), " · ",
+      ...(hasNewRule ? [kindBadge(round.kind), " · "] : []), round.prize),
   );
 }
 
@@ -93,7 +95,7 @@ async function draw(event) {
 
   const round = {
     roundNo: state.history.reduce((max, r) => Math.max(max, Number(r.roundNo) || 0), 0) + 1,
-    kind: $("round-kind").value,
+    kind: hasNewRule ? $("round-kind").value : "real",
     prize: $("prize").value.trim() || "ไม่ระบุ",
     winnerId: winner.id,
     winnerName: winner.name,
@@ -108,12 +110,16 @@ async function draw(event) {
 
 function reset() {
   state.entries = structuredClone(sampleEntries);
-  state.history = structuredClone(sampleHistory);
+  state.history = hasNewRule
+    ? structuredClone(sampleHistory)
+    : sampleHistory.filter(({ kind }) => kind === "real").map((round, index) => ({ ...round, roundNo: index + 1 }));
   $("winner").replaceChildren(el("p", { className: "winner-hint", textContent: "กด “สุ่ม” เพื่อจับรางวัล" }));
   render();
 }
 
 $("boot-note").hidden = true;
+$("round-kind-control").hidden = !hasNewRule;
+$("history-kind").hidden = !hasNewRule;
 // ลิงก์ไปหน้าเข้าร่วม/จอเวทีมีเฉพาะบน Worker กลางและในเครื่อง (Worker ของคู่ไม่มีสองหน้านี้)
 if (showsLiveLinks(location.hostname)) {
   for (const a of document.querySelectorAll("[data-live-link]")) a.hidden = false;

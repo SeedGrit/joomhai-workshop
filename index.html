@@ -29,7 +29,7 @@
     <section class="panel stage" aria-labelledby="stage-title">
       <h2 id="stage-title" class="visually-hidden">จับรางวัล</h2>
       <form class="controls" id="draw-form">
-        <label>ประเภทรอบ
+        <label id="round-kind-control" hidden>ประเภทรอบ
           <select id="round-kind">
             <option value="rehearsal">รอบซ้อม</option>
             <option value="real" selected>รอบจริง</option>
@@ -66,7 +66,7 @@
       <h2 id="history-title">ประวัติรอบที่ผ่านมา</h2>
       <div class="table-wrap">
         <table>
-          <thead><tr><th>รอบ</th><th>ประเภท</th><th>รางวัล</th><th>ผู้ได้รางวัล</th></tr></thead>
+          <thead><tr><th>รอบ</th><th id="history-kind" hidden>ประเภท</th><th>รางวัล</th><th>ผู้ได้รางวัล</th></tr></thead>
           <tbody id="history-body"></tbody>
         </table>
       </div>

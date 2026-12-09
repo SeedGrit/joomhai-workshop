@@ -10,7 +10,7 @@
  *
  * @typedef {Object} Round  รอบที่จับไปแล้ว 1 รอบ
  * @property {number} roundNo     ลำดับรอบ เริ่มที่ 1
- * @property {"rehearsal" | "real"} kind  "rehearsal" = รอบซ้อม, "real" = รอบจริง
+ * @property {string} kind        ประเภทรอบ ในข้อมูลชุดแรกเป็น "real"
  * @property {string} prize       ชื่อรางวัล
  * @property {string} winnerId    id ของผู้ได้รางวัลรอบนั้น
  * @property {string} winnerName  ชื่อของผู้ได้รางวัลรอบนั้น
