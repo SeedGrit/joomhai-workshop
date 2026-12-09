@@ -63,7 +63,7 @@
 - push เข้า branch `team-01`…`team-30` → [`pair-test`](../.github/workflows/pair-deploy.yml)
   1. งาน `test` (ไม่มี secret): checkout commit ที่ push แล้วรัน `node --test`
   2. เมื่อเทสต์ผ่าน [`pair-deploy`](../.github/workflows/pair-publish.yml) รันจาก `main` ตรวจชื่อคู่ หัว branch และตรวจว่า workflow เครื่องมือ เทสต์ของระบบ และ config ไม่ถูกแก้ใน branch ของคู่
-     จากนั้นอ่านไฟล์ของคู่เพื่อสร้าง `.pair-site/` ด้วยเครื่องมือจาก `main` (`index.html`, `runner.html`, `404.html`, `favicon.svg`, ไฟล์ที่อนุญาตใน `src/`, `cases/*.json` และ `_headers`),
+     จากนั้นอ่านไฟล์ของคู่เพื่อสร้าง `.pair-site/` ด้วยเครื่องมือจาก `main` (`index.html`, `runner.html`, `404.html`, `favicon.svg`, `CRITERIA.md` ถ้ามี, ไฟล์ที่อนุญาตใน `src/`, `cases/*.json` และ `_headers`),
      แล้วรัน `npx --yes wrangler@4.171.0 deploy --config wrangler.pair.jsonc --name team-NN`
 - Worker ของคู่เป็นไฟล์นิ่งล้วน ไม่มีโค้ดฝั่งเซิร์ฟเวอร์ ไม่มี docs, test, tools, `_solution`, ไฟล์ซ่อน, หน้าเข้าร่วม หรือจอเวที
   พาธที่ไม่มีไฟล์ได้หน้า `404.html` พร้อม HTTP 404 (`assets.not_found_handling: "404-page"` ใน `wrangler.pair.jsonc` เหมือน Worker กลาง)

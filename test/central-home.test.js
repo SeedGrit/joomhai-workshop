@@ -113,10 +113,10 @@ test("เซิร์ฟเวอร์ในเครื่อง: /api/* ห�
   }
 });
 
-test("index.html ไม่ถูกแก้: ลิงก์ในหน้าจับรางวัลเป็นพาธสัมพัทธ์ที่ใช้ได้จาก /draw (ไม่มี / ท้าย)", () => {
+test("ลิงก์ของหน้าเว็บคู่และหน้าจับรางวัลใช้ได้จาก /draw (ไม่มี / ท้าย)", () => {
   for (const [, ref] of DRAW.matchAll(/(?:href|src)="([^"]+)"/g)) {
     const resolved = new URL(ref, "https://central.example/draw").pathname;
-    assert.ok(["/favicon.svg", "/src/style.css", "/src/app.js", "/runner.html", "/join", "/stage"].includes(resolved), `${ref} → ${resolved}`);
+    assert.ok(["/favicon.svg", "/src/style.css", "/src/app.js", "/src/eligibility.js", "/runner.html", "/join", "/stage"].includes(resolved), `${ref} → ${resolved}`);
   }
 });
 

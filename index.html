@@ -26,8 +26,60 @@
   </p>
 
   <main class="draw-layout">
-    <section class="panel stage" aria-labelledby="stage-title">
-      <h2 id="stage-title" class="visually-hidden">จับรางวัล</h2>
+    <section class="panel pair-work" aria-labelledby="work-title">
+      <h2 id="work-title">ผลงานของคู่</h2>
+      <ul class="work-files">
+        <li>
+          <h3>เกณฑ์</h3>
+          <p id="criteria-status">กำลังตรวจไฟล์…</p>
+          <a id="criteria-link" target="_blank" rel="noopener" hidden>เปิด CRITERIA.md ↗</a>
+        </li>
+        <li>
+          <h3>เคสทดสอบ</h3>
+          <p id="cases-status">กำลังตรวจไฟล์…</p>
+          <a id="cases-link" target="_blank" rel="noopener" hidden>เปิด JSON ของคู่ ↗</a>
+        </li>
+        <li>
+          <h3>โค้ด</h3>
+          <p id="code-status"></p>
+          <a href="src/eligibility.js" target="_blank" rel="noopener">เปิด eligibility.js ↗</a>
+        </li>
+      </ul>
+    </section>
+
+    <section class="panel pair-results" aria-labelledby="results-title">
+      <h2 id="results-title">ผลจากข้อมูลตัวอย่าง</h2>
+      <div class="pair-columns">
+        <section aria-labelledby="entries-title">
+          <h3 id="entries-title">รายชื่อทั้งหมด</h3>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>id</th><th>ชื่อ</th><th>สถานะ</th></tr></thead>
+              <tbody id="entries-body"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section aria-labelledby="history-title">
+          <h3 id="history-title">ประวัติรอบที่ผ่านมา</h3>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>รอบ</th><th>รางวัล</th><th>ผู้ได้รางวัล</th></tr></thead>
+              <tbody id="history-body"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section aria-labelledby="eligible-title">
+          <h3 id="eligible-title">ผู้มีสิทธิ์ลุ้นรอบถัดไป (<span id="eligible-count">0</span> คน)</h3>
+          <p id="eligibility-note" class="eligibility-note" role="status"></p>
+          <ol class="people" id="eligible-list"></ol>
+        </section>
+      </div>
+    </section>
+
+    <details class="panel stage">
+      <summary>ลองสุ่มด้วยข้อมูลตัวอย่าง</summary>
       <form class="controls" id="draw-form">
         <label>รางวัล
           <input id="prize" type="text" value="บัตรของขวัญ" maxlength="60" autocomplete="off">
@@ -39,32 +91,7 @@
       <div class="winner" id="winner" aria-live="polite">
         <p class="winner-hint">กด “สุ่ม” เพื่อจับรางวัล</p>
       </div>
-    </section>
-
-    <section class="panel" aria-labelledby="eligible-title">
-      <h2 id="eligible-title">ผู้มีสิทธิ์ลุ้นรอบถัดไป (<span id="eligible-count">0</span> คน)</h2>
-      <ol class="people" id="eligible-list"></ol>
-    </section>
-
-    <section class="panel" aria-labelledby="entries-title">
-      <h2 id="entries-title">รายชื่อทั้งหมด</h2>
-      <div class="table-wrap">
-        <table>
-          <thead><tr><th>id</th><th>ชื่อ</th><th>สถานะ</th></tr></thead>
-          <tbody id="entries-body"></tbody>
-        </table>
-      </div>
-    </section>
-
-    <section class="panel" aria-labelledby="history-title">
-      <h2 id="history-title">ประวัติรอบที่ผ่านมา</h2>
-      <div class="table-wrap">
-        <table>
-          <thead><tr><th>รอบ</th><th>รางวัล</th><th>ผู้ได้รางวัล</th></tr></thead>
-          <tbody id="history-body"></tbody>
-        </table>
-      </div>
-    </section>
+    </details>
   </main>
 </body>
 </html>

@@ -93,17 +93,18 @@ test("สร้างโฟลเดอร์ของ Worker ของคู่
     mkdirSync(join(root, rel, ".."), { recursive: true });
     writeFileSync(join(root, rel), text);
   };
-  for (const f of ["index.html", "runner.html", "src/eligibility.js", "cases/example.json",
+  for (const f of ["index.html", "runner.html", "src/eligibility.js", "cases/example.json", "CRITERIA.md", "notes.md",
     "_solution/eligibility.js", "docs/a.md", "test/x.test.js", "tools/serve.mjs", ".env", "join.html"]) put(f);
   writeFileSync(join(tmp, "outside.txt"), "ลับ");
   symlinkSync(join(tmp, "outside.txt"), join(root, "src", "leak.js"));
 
   const out = join(tmp, "out");
   const files = buildPairSite({ root, out });
-  assert.deepEqual(files, ["cases/example.json", "index.html", "runner.html", "src/eligibility.js"]);
+  assert.deepEqual(files, ["CRITERIA.md", "cases/example.json", "index.html", "runner.html", "src/eligibility.js"]);
+  assert.equal(readFileSync(join(out, "CRITERIA.md"), "utf8"), "CRITERIA.md");
   assert.equal(readFileSync(join(out, "src/eligibility.js"), "utf8"), "src/eligibility.js");
   assert.equal(readFileSync(join(out, "_headers"), "utf8"), PAIR_HEADERS);
-  for (const gone of ["_solution", "docs", "test", "tools", ".env", "join.html", "src/leak.js"]) {
+  for (const gone of ["_solution", "docs", "test", "tools", ".env", "join.html", "notes.md", "src/leak.js"]) {
     assert.equal(existsSync(join(out, gone)), false, `ไม่ควรมี ${gone}`);
   }
 });

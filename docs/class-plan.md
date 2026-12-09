@@ -135,8 +135,8 @@ URL ในแผนนี้ใช้ตัวแทน เพราะชื่
 - ใบตัดสินเขียนสั้น ๆ ลงกระดาษหรือพิมพ์ส่งในช่องแชตของห้อง
 - **คู่ที่ได้ "ปล่อย" เริ่ม push ทันทีที่ได้ใบตัดสิน ไม่ต้องรอ 14:16** แก้ไฟล์ commit และรอ Actions รวมกันราว 4–5 นาที ถ้าเริ่มตอน 14:16 จะไม่มีคู่ไหนขึ้นเว็บทันช่วงที่ 7 ให้คนแก้โค้ดของคู่เป็นคน push คนเขียนเคสรีวิวคู่ข้าง ๆ ต่อ
 - ส่งงานเข้า branch ของคู่ตัวเองเท่านั้น (คู่มือหน้าเดียว [`deploy-guide.md`](deploy-guide.md)):
-  - มี git ในเครื่อง: commit `src/eligibility.js` กับ `cases/team-NN.json` แล้ว push เข้า `team-NN`
-  - ใช้ AI แบบแชตอย่างเดียว: เปิด repo บนหน้าเว็บ GitHub สลับไป branch `team-NN` แก้ `src/eligibility.js` สร้างไฟล์ `cases/team-NN.json` วางเคส แล้ว commit บนหน้าเว็บ
+  - มี git ในเครื่อง: commit `CRITERIA.md`, `src/eligibility.js` และ `cases/team-NN.json` แล้ว push เข้า `team-NN`
+  - ใช้ AI แบบแชตอย่างเดียว: เปิด repo บนหน้าเว็บ GitHub สลับไป branch `team-NN` แล้วใช้หน้าเว็บสร้าง `CRITERIA.md`, แก้ `src/eligibility.js` และสร้าง `cases/team-NN.json`
   - ใช้ AI แบบแก้ไฟล์ในเครื่องให้ commit และ push: ส่ง [Prompt 5](prompts/5-push.md) ให้ AI
 - **เคสที่ push ต้องผ่านกับโค้ดที่ push ทุกเคส** เทสต์ตอน push รันทุกไฟล์ใน `cases/` กับ `src/eligibility.js` ของ branch คู่ เคสตกแม้ข้อเดียว Worker ของคู่ไม่เปลี่ยน
   - ก่อน push วางเคสชุดที่จะ push กับโค้ดที่จะ push บนเว็บกลาง คอลัมน์ "โค้ดที่แก้" ต้องผ่านหมด
