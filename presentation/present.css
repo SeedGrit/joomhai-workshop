@@ -45,6 +45,9 @@ h1,.slide h2 { font:400 clamp(2rem,5.1vw,4.7rem)/1.21 var(--display); color:var(
 code { font:.8em ui-monospace,monospace; overflow-wrap:anywhere; color:var(--soft-gold); }
 .visual figure img { display:block; width:100%; height:auto; border:1px solid var(--edge); border-radius:.8rem; }
 .visual figcaption { color:var(--mist); margin-block-start:.45rem; font-size:.9rem; }
+.join-qr { width:min(100%,clamp(16rem,30vw,24rem)); margin-inline:auto; text-align:center; }
+.join-qr svg { display:block; width:100%; aspect-ratio:1; border-radius:.5rem; }
+.join-qr figcaption { margin-block-start:.7rem; font-size:clamp(1rem,2vw,1.4rem); overflow-wrap:anywhere; }
 .sample { aspect-ratio:16/9; display:grid; place-content:center; justify-items:center; text-align:center; background:#fcfcfc; color:#12203d; border-radius:1rem; padding:1rem; }
 .sample strong { font-size:clamp(3.5rem,8.5vw,9rem); line-height:1.03; }
 .sample p { font-size:clamp(1rem,2.6vw,2.5rem); }
