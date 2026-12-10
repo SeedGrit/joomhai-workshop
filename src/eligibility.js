@@ -24,5 +24,47 @@
  * @returns {Entry[]}  ผู้มีสิทธิ์ (เป็นส่วนหนึ่งของ entries เรียงตามลำดับเดิม)
  */
 export function eligibleEntries(entries, history) {
-  return entries.filter((entry) => entry.status === "active");
+  const entryIds = new Set();
+  for (const entry of entries) {
+    const id = entry.id.trim();
+    if (id === "") {
+      throw new Error("C3: รหัสผู้ร่วมสนุกว่าง");
+    }
+    if (entryIds.has(id)) {
+      throw new Error(`C3: รหัส ${id} ซ้ำ`);
+    }
+    entryIds.add(id);
+  }
+
+  const roundNumbers = new Set();
+  const winnerIds = new Set();
+  for (const round of history) {
+    const roundNo = String(round.roundNo).trim();
+    if (!/^[1-9][0-9]*$/.test(roundNo)) {
+      throw new Error(`C5: เลขรอบผิดรูปแบบ (${JSON.stringify(roundNo)})`);
+    }
+    if (roundNumbers.has(roundNo)) {
+      throw new Error(`C5: เลขรอบ ${roundNo} ซ้ำ`);
+    }
+    roundNumbers.add(roundNo);
+
+    const winnerId = round.winnerId.trim();
+    if (!entryIds.has(winnerId)) {
+      throw new Error(`C6: ไม่พบรหัสผู้ได้รางวัล ${JSON.stringify(winnerId)} ในรายชื่อ (รอบ ${roundNo})`);
+    }
+    if (winnerIds.has(winnerId)) {
+      throw new Error(`C7: รหัส ${winnerId} ได้รับรางวัลซ้ำ`);
+    }
+    winnerIds.add(winnerId);
+  }
+
+  for (let roundNo = 1; roundNo <= history.length; roundNo += 1) {
+    if (!roundNumbers.has(String(roundNo))) {
+      throw new Error(`C5: รอบ ${roundNo} ขาดหาย`);
+    }
+  }
+
+  return entries
+    .filter((entry) => entry.status.trim() === "active" && !winnerIds.has(entry.id.trim()))
+    .map((entry) => ({ ...entry, id: entry.id.trim() }));
 }
