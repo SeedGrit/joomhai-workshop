@@ -54,6 +54,7 @@ fullscreen.addEventListener('click', async () => {
 document.addEventListener('fullscreenchange', () => { fullscreen.textContent = document.fullscreenElement ? 'ออกจากเต็มจอ' : 'เต็มจอ'; });
 document.addEventListener('keydown', event => {
   if (event.altKey || event.metaKey || event.ctrlKey || event.defaultPrevented || document.querySelector('dialog[open]')) return;
+  if (event.target.matches('input, textarea, select') || event.target.isContentEditable) return;
   if (event.key === 'ArrowLeft') { event.preventDefault(); go(-1); }
   if (event.key === 'ArrowRight') { event.preventDefault(); go(1); }
 });

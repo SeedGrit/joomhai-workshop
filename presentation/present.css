@@ -90,3 +90,18 @@ dialog::backdrop { background:#01040ce8; }
   font: .95rem/1.65 ui-monospace, monospace;
   white-space: pre-wrap;
 }
+
+.compact-brand { white-space:normal; }
+.closing .actions { justify-content:center; }
+.live-briefs { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.75rem; margin-block-start:1.5rem; }
+.live-briefs label { display:grid; gap:.5rem; color:var(--soft-gold); font-weight:600; }
+.live-briefs textarea {
+  width:100%; min-height:6rem; padding:.7rem; border:1px solid var(--edge); border-radius:.65rem;
+  background:var(--deep); color:var(--paper); font:400 clamp(1rem,2vw,1.6rem)/1.35 Anuphan,system-ui,sans-serif;
+  resize:vertical;
+}
+.live-briefs textarea::placeholder { color:var(--mist); }
+@media (max-width:620px) {
+  .live-briefs { grid-template-columns:minmax(0,1fr); }
+  .live-briefs textarea { min-height:3.5rem; }
+}
