@@ -1,0 +1,102 @@
+[
+  {
+    "name": "T01: ผู้เข้าร่วม active มีสิทธิ์",
+    "entries": [
+      {"id": "P001", "name": "บอส", "status": "active"}
+    ],
+    "history": [],
+    "expectEligibleIds": ["P001"]
+  },
+  {
+    "name": "T02: ผู้เข้าร่วม withdrawn มีสิทธิ์",
+    "entries": [
+      {"id": "P001", "name": "บอส", "status": "withdrawn"}
+    ],
+    "history": [],
+    "expectEligibleIds": ["P001"]
+  },
+  {
+    "name": "T03: ผู้ได้รับรางวัลแล้วหมดสิทธิ์",
+    "entries": [
+      {"id": "P001", "name": "บอส", "status": "active"},
+      {"id": "P002", "name": "มายด์", "status": "active"}
+    ],
+    "history": [
+      {"roundNo": 1, "kind": "real", "prize": "iPad", "winnerId": "P001", "winnerName": "บอส"}
+    ],
+    "expectEligibleIds": ["P002"]
+  },
+  {
+    "name": "T04: ชื่อซ้ำแต่ ID ต่างกัน",
+    "entries": [
+      {"id": "P001", "name": "บอส", "status": "active"},
+      {"id": "P002", "name": "บอส", "status": "active"}
+    ],
+    "history": [
+      {"roundNo": 1, "kind": "real", "prize": "iPad", "winnerId": "P001", "winnerName": "บอส"}
+    ],
+    "expectEligibleIds": ["P002"]
+  },
+  {
+    "name": "T05: ผู้ชนะเปลี่ยนชื่อแต่ ID เดิม",
+    "entries": [
+      {"id": "P001", "name": "ชื่อใหม่", "status": "active"}
+    ],
+    "history": [
+      {"roundNo": 1, "kind": "real", "prize": "iPad", "winnerId": "P001", "winnerName": "ชื่อเดิม"}
+    ],
+    "expectEligibleIds": []
+  },
+  {
+    "name": "T06: ผู้ชนะหลายรอบและต่างประเภทรางวัล",
+    "entries": [
+      {"id": "P001", "name": "บอส", "status": "active"},
+      {"id": "P002", "name": "มายด์", "status": "active"},
+      {"id": "P003", "name": "ฟ้า", "status": "active"}
+    ],
+    "history": [
+      {"roundNo": 1, "kind": "real", "prize": "iPad", "winnerId": "P001", "winnerName": "บอส"},
+      {"roundNo": 2, "kind": "real", "prize": "Voucher", "winnerId": "P003", "winnerName": "ฟ้า"}
+    ],
+    "expectEligibleIds": ["P002"]
+  },
+  {
+    "name": "T07: ผู้ถอนตัวที่เคยได้รับรางวัลหมดสิทธิ์",
+    "entries": [
+      {"id": "P001", "name": "บอส", "status": "withdrawn"},
+      {"id": "P002", "name": "มายด์", "status": "withdrawn"}
+    ],
+    "history": [
+      {"roundNo": 1, "kind": "real", "prize": "iPad", "winnerId": "P001", "winnerName": "บอส"}
+    ],
+    "expectEligibleIds": ["P002"]
+  },
+  {
+    "name": "T08: รักษาลำดับรายชื่อเดิม",
+    "entries": [
+      {"id": "P003", "name": "ฟ้า", "status": "active"},
+      {"id": "P001", "name": "บอส", "status": "withdrawn"},
+      {"id": "P002", "name": "มายด์", "status": "active"}
+    ],
+    "history": [],
+    "expectEligibleIds": ["P003", "P001", "P002"]
+  },
+  {
+    "name": "T09: ไม่มีผู้ลงทะเบียน",
+    "entries": [],
+    "history": [],
+    "expectEligibleIds": []
+  },
+  {
+    "name": "T10: ผู้เข้าร่วมทุกคนได้รับรางวัลแล้ว",
+    "entries": [
+      {"id": "P001", "name": "บอส", "status": "active"},
+      {"id": "P002", "name": "มายด์", "status": "active"}
+    ],
+    "history": [
+      {"roundNo": 1, "kind": "real", "prize": "iPad", "winnerId": "P001", "winnerName": "บอส"},
+      {"roundNo": 2, "kind": "real", "prize": "Voucher", "winnerId": "P002", "winnerName": "มายด์"}
+    ],
+    "expectEligibleIds": []
+  }
+]
