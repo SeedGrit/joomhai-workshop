@@ -1,0 +1,131 @@
+[
+  {
+    "name": "C1 คนที่ถอนตัวไม่มีสิทธิ์ แม้ยังไม่เคยได้รางวัล",
+    "entries": [
+      { "id": "P001", "name": "มายด์", "status": "active" },
+      { "id": "P002", "name": "ภูมิ", "status": "withdrawn" },
+      { "id": "P003", "name": "บอส", "status": "active" }
+    ],
+    "history": [],
+    "expectEligibleIds": ["P001", "P003"]
+  },
+  {
+    "name": "C1 ขอบ: ถอนตัวทุกคน ไม่มีใครมีสิทธิ์",
+    "entries": [
+      { "id": "P001", "name": "มายด์", "status": "withdrawn" },
+      { "id": "P002", "name": "ภูมิ", "status": "withdrawn" },
+      { "id": "P003", "name": "บอส", "status": "withdrawn" }
+    ],
+    "history": [],
+    "expectEligibleIds": []
+  },
+  {
+    "name": "C2 ผู้ได้รางวัลรอบที่แล้วไม่มีสิทธิ์รอบถัดไป",
+    "entries": [
+      { "id": "P001", "name": "มายด์", "status": "active" },
+      { "id": "P002", "name": "ภูมิ", "status": "active" },
+      { "id": "P003", "name": "บอส", "status": "active" }
+    ],
+    "history": [
+      { "roundNo": 1, "prize": "เสื้อยืด", "winnerId": "P002", "winnerName": "ภูมิ" }
+    ],
+    "expectEligibleIds": ["P001", "P003"]
+  },
+  {
+    "name": "C2 หลายรอบ: ผู้ชนะทุกรอบไม่มีสิทธิ์ ไม่ใช่แค่รอบล่าสุด",
+    "entries": [
+      { "id": "P001", "name": "มายด์", "status": "active" },
+      { "id": "P002", "name": "ภูมิ", "status": "active" },
+      { "id": "P003", "name": "บอส", "status": "active" },
+      { "id": "P004", "name": "ฟ้า", "status": "active" }
+    ],
+    "history": [
+      { "roundNo": 1, "prize": "เสื้อยืด", "winnerId": "P001", "winnerName": "มายด์" },
+      { "roundNo": 2, "prize": "หูฟัง", "winnerId": "P003", "winnerName": "บอส" }
+    ],
+    "expectEligibleIds": ["P002", "P004"]
+  },
+  {
+    "name": "C2 ขอบ: ทุกคนได้รางวัลไปแล้ว ไม่มีใครมีสิทธิ์",
+    "entries": [
+      { "id": "P001", "name": "มายด์", "status": "active" },
+      { "id": "P002", "name": "ภูมิ", "status": "active" },
+      { "id": "P003", "name": "บอส", "status": "active" }
+    ],
+    "history": [
+      { "roundNo": 1, "prize": "เสื้อยืด", "winnerId": "P001", "winnerName": "มายด์" },
+      { "roundNo": 2, "prize": "หูฟัง", "winnerId": "P002", "winnerName": "ภูมิ" },
+      { "roundNo": 3, "prize": "กระติกน้ำ", "winnerId": "P003", "winnerName": "บอส" }
+    ],
+    "expectEligibleIds": []
+  },
+  {
+    "name": "C3 ชื่อเล่นซ้ำกับผู้ได้รางวัลแต่รหัสต่างกัน ยังมีสิทธิ์",
+    "entries": [
+      { "id": "P001", "name": "บอส", "status": "active" },
+      { "id": "P002", "name": "บอส", "status": "active" },
+      { "id": "P003", "name": "มายด์", "status": "active" }
+    ],
+    "history": [
+      { "roundNo": 1, "prize": "เสื้อยืด", "winnerId": "P001", "winnerName": "บอส" }
+    ],
+    "expectEligibleIds": ["P002", "P003"]
+  },
+  {
+    "name": "C3 ขอบ: winnerName ไม่ตรงกับชื่อในรายชื่อ แต่รหัสตรง ผู้นั้นหมดสิทธิ์",
+    "entries": [
+      { "id": "P001", "name": "มายด์", "status": "active" },
+      { "id": "P002", "name": "ภูมิ", "status": "active" },
+      { "id": "P003", "name": "บอส", "status": "active" }
+    ],
+    "history": [
+      { "roundNo": 1, "prize": "เสื้อยืด", "winnerId": "P003", "winnerName": "บอสส์" }
+    ],
+    "expectEligibleIds": ["P001", "P002"]
+  },
+  {
+    "name": "C5 ไม่มีใครซ้ำในผลลัพธ์ (ลำดับ P003 P001 P002 ตรวจด้วยตาตอนรีวิว)",
+    "entries": [
+      { "id": "P003", "name": "บอส", "status": "active" },
+      { "id": "P001", "name": "มายด์", "status": "active" },
+      { "id": "P002", "name": "ภูมิ", "status": "active" }
+    ],
+    "history": [],
+    "expectEligibleIds": ["P003", "P001", "P002"]
+  },
+  {
+    "name": "C6 ไม่มีประวัติเลย ทุกคนที่ active มีสิทธิ์",
+    "entries": [
+      { "id": "P001", "name": "มายด์", "status": "active" },
+      { "id": "P002", "name": "ภูมิ", "status": "active" },
+      { "id": "P003", "name": "บอส", "status": "active" }
+    ],
+    "history": [],
+    "expectEligibleIds": ["P001", "P002", "P003"]
+  },
+  {
+    "name": "C7 รหัสผู้ชนะไม่อยู่ในรายชื่อ ข้ามไป ไม่มีใครหมดสิทธิ์",
+    "entries": [
+      { "id": "P001", "name": "มายด์", "status": "active" },
+      { "id": "P002", "name": "ภูมิ", "status": "active" },
+      { "id": "P003", "name": "บอส", "status": "active" }
+    ],
+    "history": [
+      { "roundNo": 1, "prize": "เสื้อยืด", "winnerId": "P999", "winnerName": "ไม่มีในรายชื่อ" }
+    ],
+    "expectEligibleIds": ["P001", "P002", "P003"]
+  },
+  {
+    "name": "C7 ขอบ: รอบที่รหัสไม่อยู่ในรายชื่อไม่ทำให้รอบอื่นเสียผล ผู้ชนะรอบอื่นยังหมดสิทธิ์",
+    "entries": [
+      { "id": "P001", "name": "มายด์", "status": "active" },
+      { "id": "P002", "name": "ภูมิ", "status": "active" },
+      { "id": "P003", "name": "บอส", "status": "active" }
+    ],
+    "history": [
+      { "roundNo": 1, "prize": "เสื้อยืด", "winnerId": "P999", "winnerName": "ไม่มีในรายชื่อ" },
+      { "roundNo": 2, "prize": "หูฟัง", "winnerId": "P002", "winnerName": "ภูมิ" }
+    ],
+    "expectEligibleIds": ["P001", "P003"]
+  }
+]
