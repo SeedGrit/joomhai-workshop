@@ -1,0 +1,171 @@
+[
+  {
+    "name": "C1 ยังไม่มีประวัติ (จับไปแล้ว 0 รอบ): ทุกคนที่เป็น active มีสิทธิ์",
+    "entries": [
+      { "id": "P001", "name": "ส้ม", "status": "active" },
+      { "id": "P002", "name": "แตงโม", "status": "active" },
+      { "id": "P003", "name": "มะปราง", "status": "active" }
+    ],
+    "history": [],
+    "expectEligibleIds": ["P001", "P002", "P003"]
+  },
+  {
+    "name": "C1 ประวัติ 2 รายการหมายถึงจับไปแล้ว 2 รอบ: ผู้ได้รางวัลทั้งสองคนไม่มีสิทธิ์",
+    "entries": [
+      { "id": "P001", "name": "ส้ม", "status": "active" },
+      { "id": "P002", "name": "แตงโม", "status": "active" },
+      { "id": "P003", "name": "มะปราง", "status": "active" },
+      { "id": "P004", "name": "ลำไย", "status": "active" }
+    ],
+    "history": [
+      { "roundNo": 1, "prize": "หม้อหุงข้าว", "winnerId": "P001", "winnerName": "ส้ม" },
+      { "roundNo": 2, "prize": "พัดลม", "winnerId": "P003", "winnerName": "มะปราง" }
+    ],
+    "expectEligibleIds": ["P002", "P004"]
+  },
+  {
+    "name": "C2 ตัดช่องว่างหัวท้ายรหัสในรายชื่อ: ' P001 ' ตรงกับ winnerId 'P001' จึงหมดสิทธิ์",
+    "entries": [
+      { "id": " P001 ", "name": "ส้ม", "status": "active" },
+      { "id": "P002", "name": "แตงโม", "status": "active" },
+      { "id": "P003", "name": "มะปราง", "status": "active" }
+    ],
+    "history": [
+      { "roundNo": 1, "prize": "หม้อหุงข้าว", "winnerId": "P001", "winnerName": "ส้ม" }
+    ],
+    "expectEligibleIds": ["P002", "P003"]
+  },
+  {
+    "name": "C2 ตัดช่องว่างหัวท้าย winnerId: ' P002 ' ตรงกับรหัส P002 จึงหมดสิทธิ์",
+    "entries": [
+      { "id": "P001", "name": "ส้ม", "status": "active" },
+      { "id": "P002", "name": "แตงโม", "status": "active" },
+      { "id": "P003", "name": "มะปราง", "status": "active" }
+    ],
+    "history": [
+      { "roundNo": 1, "prize": "หม้อหุงข้าว", "winnerId": " P002 ", "winnerName": "แตงโม" }
+    ],
+    "expectEligibleIds": ["P001", "P003"]
+  },
+  {
+    "name": "C2 เทียบรหัสแบบตรงตัวพิมพ์: P001 ได้รางวัล แต่ p001 เป็นคนละรหัสจึงยังมีสิทธิ์",
+    "entries": [
+      { "id": "P001", "name": "ส้ม", "status": "active" },
+      { "id": "p001", "name": "ส้มโอ", "status": "active" },
+      { "id": "P002", "name": "แตงโม", "status": "active" }
+    ],
+    "history": [
+      { "roundNo": 1, "prize": "หม้อหุงข้าว", "winnerId": "P001", "winnerName": "ส้ม" }
+    ],
+    "expectEligibleIds": ["p001", "P002"]
+  },
+  {
+    "name": "C3 ขอบ: 'P001' กับ 'p001' ต่างตัวพิมพ์ ไม่ถือว่าซ้ำ ทุกคนมีสิทธิ์",
+    "entries": [
+      { "id": "P001", "name": "ส้ม", "status": "active" },
+      { "id": "p001", "name": "แตงโม", "status": "active" },
+      { "id": "P003", "name": "มะปราง", "status": "active" }
+    ],
+    "history": [],
+    "expectEligibleIds": ["P001", "p001", "P003"]
+  },
+  {
+    "name": "C4 ชื่อเล่นซ้ำกัน: P001 'มิ้นท์' ได้รางวัล แต่ P003 'มิ้นท์' ที่ active ยังมีสิทธิ์",
+    "entries": [
+      { "id": "P001", "name": "มิ้นท์", "status": "active" },
+      { "id": "P002", "name": "แตงโม", "status": "active" },
+      { "id": "P003", "name": "มิ้นท์", "status": "active" }
+    ],
+    "history": [
+      { "roundNo": 1, "prize": "หม้อหุงข้าว", "winnerId": "P001", "winnerName": "มิ้นท์" }
+    ],
+    "expectEligibleIds": ["P002", "P003"]
+  },
+  {
+    "name": "C4 ขอบ: winnerName ไม่ตรงกับชื่อเล่นในรายชื่อ ใช้รหัสตัดสินอย่างเดียว P002 จึงหมดสิทธิ์",
+    "entries": [
+      { "id": "P001", "name": "ส้ม", "status": "active" },
+      { "id": "P002", "name": "แตงโม", "status": "active" },
+      { "id": "P003", "name": "มะปราง", "status": "active" }
+    ],
+    "history": [
+      { "roundNo": 1, "prize": "หม้อหุงข้าว", "winnerId": "P002", "winnerName": "ส้ม" }
+    ],
+    "expectEligibleIds": ["P001", "P003"]
+  },
+  {
+    "name": "C5 ขอบ: เลขรอบ 1..N ครบแต่สลับลำดับ (2, 1) ถือว่าถูกต้อง P001 และ P002 หมดสิทธิ์",
+    "entries": [
+      { "id": "P001", "name": "ส้ม", "status": "active" },
+      { "id": "P002", "name": "แตงโม", "status": "active" },
+      { "id": "P003", "name": "มะปราง", "status": "active" }
+    ],
+    "history": [
+      { "roundNo": 2, "prize": "พัดลม", "winnerId": "P002", "winnerName": "แตงโม" },
+      { "roundNo": 1, "prize": "หม้อหุงข้าว", "winnerId": "P001", "winnerName": "ส้ม" }
+    ],
+    "expectEligibleIds": ["P003"]
+  },
+  {
+    "name": "C8 สถานะ withdrawn ไม่มีสิทธิ์",
+    "entries": [
+      { "id": "P001", "name": "ส้ม", "status": "active" },
+      { "id": "P002", "name": "แตงโม", "status": "withdrawn" },
+      { "id": "P003", "name": "มะปราง", "status": "active" }
+    ],
+    "history": [],
+    "expectEligibleIds": ["P001", "P003"]
+  },
+  {
+    "name": "C9 ผู้ได้รางวัลรอบ 1 ยัง active แต่หมดสิทธิ์ในการคัดรอบ 4",
+    "entries": [
+      { "id": "P001", "name": "ส้ม", "status": "active" },
+      { "id": "P002", "name": "แตงโม", "status": "active" },
+      { "id": "P003", "name": "มะปราง", "status": "active" },
+      { "id": "P004", "name": "ลำไย", "status": "active" },
+      { "id": "P005", "name": "ขนุน", "status": "active" }
+    ],
+    "history": [
+      { "roundNo": 1, "prize": "หม้อหุงข้าว", "winnerId": "P001", "winnerName": "ส้ม" },
+      { "roundNo": 2, "prize": "พัดลม", "winnerId": "P002", "winnerName": "แตงโม" },
+      { "roundNo": 3, "prize": "กระติกน้ำ", "winnerId": "P003", "winnerName": "มะปราง" }
+    ],
+    "expectEligibleIds": ["P004", "P005"]
+  },
+  {
+    "name": "C10 ผลลัพธ์เรียงตามลำดับในรายชื่อเดิม ไม่ใช่ตามรหัส: P003, P001, P002 โดย P001 ได้รางวัล ได้ [P003, P002]",
+    "entries": [
+      { "id": "P003", "name": "มะปราง", "status": "active" },
+      { "id": "P001", "name": "ส้ม", "status": "active" },
+      { "id": "P002", "name": "แตงโม", "status": "active" }
+    ],
+    "history": [
+      { "roundNo": 1, "prize": "หม้อหุงข้าว", "winnerId": "P001", "winnerName": "ส้ม" }
+    ],
+    "expectEligibleIds": ["P003", "P002"]
+  },
+  {
+    "name": "C10 ขอบ: ทุกคนได้รางวัลไปแล้ว ผลเป็นรายชื่อว่างและไม่ใช่ข้อผิดพลาด",
+    "entries": [
+      { "id": "P001", "name": "ส้ม", "status": "active" },
+      { "id": "P002", "name": "แตงโม", "status": "active" },
+      { "id": "P003", "name": "มะปราง", "status": "active" }
+    ],
+    "history": [
+      { "roundNo": 1, "prize": "หม้อหุงข้าว", "winnerId": "P002", "winnerName": "แตงโม" },
+      { "roundNo": 2, "prize": "พัดลม", "winnerId": "P001", "winnerName": "ส้ม" },
+      { "roundNo": 3, "prize": "กระติกน้ำ", "winnerId": "P003", "winnerName": "มะปราง" }
+    ],
+    "expectEligibleIds": []
+  },
+  {
+    "name": "C10 ขอบ: ไม่มีประวัติแต่ทุกคน withdrawn ผลเป็นรายชื่อว่างและไม่ใช่ข้อผิดพลาด",
+    "entries": [
+      { "id": "P001", "name": "ส้ม", "status": "withdrawn" },
+      { "id": "P002", "name": "แตงโม", "status": "withdrawn" },
+      { "id": "P003", "name": "มะปราง", "status": "withdrawn" }
+    ],
+    "history": [],
+    "expectEligibleIds": []
+  }
+]
