@@ -1,28 +1,32 @@
-/**
- * ใครมีสิทธิ์ลุ้นรอบถัดไป
- *
- * รูปแบบข้อมูล
- *
- * @typedef {Object} Entry  ผู้ลงทะเบียน 1 คน
- * @property {string} id      รหัส เช่น "P001" (ไม่ซ้ำกัน)
- * @property {string} name    ชื่อเล่น เช่น "บอส"
- * @property {"active" | "withdrawn"} status  "active" = ลงทะเบียนอยู่, "withdrawn" = ถอนตัวแล้ว
- *
- * @typedef {Object} Round  รอบที่จับไปแล้ว 1 รอบ
- * @property {number} roundNo     ลำดับรอบ เริ่มที่ 1
- * @property {string} kind        ประเภทรอบ ในข้อมูลชุดแรกเป็น "real"
- * @property {string} prize       ชื่อรางวัล
- * @property {string} winnerId    id ของผู้ได้รางวัลรอบนั้น
- * @property {string} winnerName  ชื่อของผู้ได้รางวัลรอบนั้น
- */
-
-/**
- * คืนรายชื่อผู้มีสิทธิ์ลุ้นรอบถัดไป
- *
- * @param {Entry[]} entries  รายชื่อทั้งหมด
- * @param {Round[]} history  รอบที่จับไปแล้ว เรียงจากรอบแรก
- * @returns {Entry[]}  ผู้มีสิทธิ์ (เป็นส่วนหนึ่งของ entries เรียงตามลำดับเดิม)
- */
 export function eligibleEntries(entries, history) {
-  return entries.filter((entry) => entry.status === "active");
+  // เก็บ ID ของผู้ที่เคยได้รับรางวัลแล้ว
+  const winnerIds = new Set(
+    history.map((round) => round.winnerId)
+  );
+
+  // เก็บ ID ที่ตรวจสอบไปแล้ว เพื่อป้องกันรหัสซ้ำ
+  const seenIds = new Set();
+
+  return entries.filter((entry) => {
+    // C4: ไม่มีรหัสผู้เข้าร่วม ให้ระงับสิทธิ์
+    if (!entry.id || !entry.id.trim()) {
+      return false;
+    }
+
+    // C4: รหัสซ้ำ ให้นับเพียงหนึ่งคน
+    if (seenIds.has(entry.id)) {
+      return false;
+    }
+
+    seenIds.add(entry.id);
+
+    // C2, C3: ผู้ที่เคยได้รับรางวัลแล้วหมดสิทธิ์
+    if (winnerIds.has(entry.id)) {
+      return false;
+    }
+
+    
+    // C1: ทุกสถานะมีสิทธิ์ลุ้นรางวัล
+    return true;
+  });
 }
