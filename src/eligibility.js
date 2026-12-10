@@ -21,8 +21,54 @@
  *
  * @param {Entry[]} entries  รายชื่อทั้งหมด
  * @param {Round[]} history  รอบที่จับไปแล้ว เรียงจากรอบแรก
- * @returns {Entry[]}  ผู้มีสิทธิ์ (เป็นส่วนหนึ่งของ entries เรียงตามลำดับเดิม)
+ * @returns {Entry[]}  ผู้มีสิทธิ์ เรียงตาม id จากน้อยไปมาก
  */
 export function eligibleEntries(entries, history) {
-  return entries.filter((entry) => entry.status === "active");
+  // C10 — รหัสซ้ำในรายชื่อ (ละเมิด A1): หยุดประมวลผล ไม่เดาว่าจะเก็บตัวไหน
+  const seenIds = new Set();
+  for (const entry of entries) {
+    if (seenIds.has(entry.id)) {
+      throw new Error(`รหัสซ้ำในรายชื่อ: "${entry.id}" (ละเมิด A1) — หยุดประมวลผล [C10]`);
+    }
+    seenIds.add(entry.id);
+  }
+
+  // C5 — normalize ก่อนจับคู่: trim หัว-ท้าย แล้วเทียบตรงตัว (case-sensitive)
+  const entryIds = new Set(entries.map((entry) => entry.id.trim()));
+
+  // สร้างชุดรหัสที่ตัดสิทธิ์จากประวัติ
+  const winnerIds = new Set();
+  const historySeen = new Set();
+  for (const round of history) {
+    const winnerId = round.winnerId.trim(); // C2 + C5 — จับคู่ด้วยรหัสเท่านั้น
+    // C9 — ประวัติมีรหัสไม่พบในรายชื่อ: ข้าม + log + จดถามผู้จัด
+    if (!entryIds.has(winnerId)) {
+      console.warn(`[C9] ประวัติมีรหัส "${round.winnerId}" ที่ไม่พบในรายชื่อ — ข้ามรายการนี้ (จดถามผู้จัด)`);
+      continue;
+    }
+    // C12 — รหัสเดียวซ้ำหลายรอบ (ละเมิด A4): ตัดตามปกติ + จด anomaly
+    if (historySeen.has(winnerId)) {
+      console.warn(`[C12] ประวัติมีรหัส "${round.winnerId}" ซ้ำหลายรอบ — ตัดสิทธิ์ตามปกติ (จด anomaly ถามผู้จัด)`);
+    }
+    historySeen.add(winnerId);
+    winnerIds.add(winnerId); // C3 — ปรากฏ ≥ 1 ครั้ง = หมดสิทธิ์ถาวร
+  }
+
+  // C1 — มีสิทธิ์ก็ต่อเมื่อครบ AND: อยู่ในรายชื่อ + สถานะผ่านเกณฑ์ + ไม่เคยได้รางวัล
+  const eligible = entries.filter(
+    (entry) =>
+      // C4 — ผ่านเฉพาะ "active"; C11 — สถานะว่าง/ค่านอกเหนือถูกตัดออกโดยปริยาย
+      entry.status === "active" &&
+      // C3 — รหัสไม่เคยปรากฏในประวัติ
+      !winnerIds.has(entry.id.trim()),
+  );
+
+  // C6 — ผลลัพธ์เป็น entry เดิม (มี id + name + status ครบ)
+  // C7 — เรียงตาม id จากน้อยไปมาก (reproducible); C8 — ว่างได้ ไม่ใช่ error
+  // .sort แก้เฉพาะอาร์เรย์ใหม่จาก filter ไม่แตะ entries ที่รับเข้ามา
+  return eligible.sort((a, b) => {
+    const ida = a.id.trim();
+    const idb = b.id.trim();
+    return ida < idb ? -1 : ida > idb ? 1 : 0;
+  });
 }
