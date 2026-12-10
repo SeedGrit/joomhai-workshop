@@ -24,5 +24,17 @@
  * @returns {Entry[]}  ผู้มีสิทธิ์ (เป็นส่วนหนึ่งของ entries เรียงตามลำดับเดิม)
  */
 export function eligibleEntries(entries, history) {
-  return entries.filter((entry) => entry.status === "active");
+  // C3: เทียบด้วยรหัสเท่านั้น ตัดช่องว่างหน้าและหลังแล้วต้องตรงทุกตัวอักษร (ตัวพิมพ์ต่างกันถือว่าคนละรหัส)
+  const normalizeId = (id) => (typeof id === "string" ? id.trim() : id);
+
+  // C2, C5, C8: รหัสของผู้ได้รางวัลจากทุกรายการในประวัติ
+  // ไม่สนเลขรอบ รางวัล หรือ winnerName และรอบเดียวกันมีผู้ได้รางวัลได้หลายคน
+  // C4: รหัสที่ไม่อยู่ในรายชื่อจะไม่ตรงกับใคร จึงไม่มีผลกับผลลัพธ์
+  const winnerIds = new Set(history.map((round) => normalizeId(round.winnerId)));
+
+  // C1: มีสิทธิ์เฉพาะสถานะ "active"  C2: ไม่เคยได้รางวัล
+  // C6/C7: filter คืนอาร์เรย์ใหม่ของออบเจกต์เดิม เรียงตามลำดับเดิม ไม่แก้ข้อมูลที่รับเข้ามา และคืน [] เมื่อไม่มีใครมีสิทธิ์
+  return entries.filter(
+    (entry) => entry.status === "active" && !winnerIds.has(normalizeId(entry.id)),
+  );
 }
