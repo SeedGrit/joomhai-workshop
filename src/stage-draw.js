@@ -19,10 +19,10 @@ function el(tag, props = {}, ...children) {
 }
 
 /**
- * @param {{getHostKey: () => string | null, onRoomChange: (state: Object) => void}} options
+ * @param {{getHostKey: () => string | null, onRoomChange: (state: Object) => void, onRoomReset: () => void}} options
  * @returns {{update(state: {version: number, entries: Object[], history: Object[]}): void, hide(): void, refresh(): void}}
  */
-export function initDraw({ getHostKey, onRoomChange }) {
+export function initDraw({ getHostKey, onRoomChange, onRoomReset }) {
   // version = รุ่นของสถานะจากห้องที่จอใช้อยู่, floor = รุ่นต่ำสุดที่ยอมรับ (รุ่นที่การบันทึก/ล้างของจอนี้ตอบกลับ)
   const room = { version: -1, floor: -1, entries: [], history: [], revealing: false, showingSimulation: false };
   // notice = ข้อความจากการกดล่าสุด (เช่น บันทึกผลไม่สำเร็จ) คงอยู่จนกดครั้งถัดไป
@@ -177,16 +177,17 @@ export function initDraw({ getHostKey, onRoomChange }) {
 
   async function reset() {
     if (view.busy) return;
-    if (!confirm("เริ่มใหม่และล้างทั้งห้อง?\n\nรายชื่อและประวัติรางวัลจะถูกลบ ทุกคนต้องเข้าร่วมใหม่ แล้วเริ่มที่รอบ 1\nย้อนกลับไม่ได้")) return;
+    if (!confirm("เริ่มใหม่และล้างทั้งห้อง?\n\nล้างรายชื่อและประวัติรางวัล กลับไปใช้โค้ดเดิม และให้ทุกคนเข้าร่วมใหม่เพื่อเริ่มรอบ 1\nย้อนกลับไม่ได้")) return;
     view.busy = true;
     setMessage("", false);
     try {
       const state = await api("POST", undefined, "clear-room");
       room.floor = Math.max(room.floor, state.version);
+      onRoomReset();
       onRoomChange(state);
       countInput.value = countInput.defaultValue;
       $("prize").value = $("prize").defaultValue;
-      setMessage("ล้างทั้งห้องแล้ว · ให้ทุกคนสแกนเข้าร่วมใหม่", false);
+      setMessage("ล้างทั้งห้องและกลับไปใช้โค้ดเดิมแล้ว · ให้ทุกคนสแกนเข้าร่วมใหม่", false);
     } catch (e) {
       setMessage(`ล้างห้องไม่สำเร็จ: ${e?.name === "TimeoutError" || e instanceof TypeError ? "ขาดการเชื่อมต่อ" : e.message}`);
     } finally {

@@ -16,7 +16,7 @@ function runJob(source, input, timeoutMs) {
 
 /**
  * @param {{refresh: () => void}} options  refresh = ให้แผงผู้มีสิทธิ์คำนวณใหม่ด้วยโค้ดที่ใช้อยู่
- * @returns {{update(state: {entries: Object[], history: Object[]}): void}}
+ * @returns {{update(state: {entries: Object[], history: Object[]}): void, reset(): void}}
  */
 export function initPairCode({ refresh }) {
   /** @type {{entries: Object[], history: Object[]} | null} */
@@ -104,6 +104,12 @@ export function initPairCode({ refresh }) {
   renderLabel();
 
   return {
+    reset() {
+      switcher.useOriginal();
+      $("pair-code-team-form").reset();
+      $("pair-code-paste-form").reset();
+      setMessage("");
+    },
     update(next) {
       state = { entries: next.entries, history: next.history };
     },

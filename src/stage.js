@@ -132,7 +132,11 @@ function renderHost(state) {
 }
 
 // ticket 03: แผงสุ่ม ผู้มีสิทธิ์ ประวัติ และรอบจำลอง
-const draw = initDraw({ getHostKey: () => hostKey, onRoomChange: renderHost });
+const draw = initDraw({
+  getHostKey: () => hostKey,
+  onRoomChange: renderHost,
+  onRoomReset: () => pairCode.reset(),
+});
 // ticket 05: ใช้โค้ดของ team-NN หรือโค้ดที่วาง (ไม่ได้รับกุญแจวิทยากร)
 const pairCode = initPairCode({ refresh: () => draw.refresh() });
 
