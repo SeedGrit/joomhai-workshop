@@ -254,7 +254,9 @@ test("ฟอนต์: ไฟล์ฟอนต์ทุกไฟล์มีส
     const licence = read(`${dir}/OFL.txt`);
     assert.match(licence, /SIL OPEN FONT LICENSE Version 1\.1/);
     assert.equal(readFileSync(join(root, rel)).subarray(0, 4).toString("latin1"), "wOF2", rel);
-    assert.ok(statSync(join(root, rel)).size < 60_000, `${rel} ใหญ่เกิน`);
+    // ยกเว้นฟอนต์แปรน้ำหนักของแบบรีวิว (ไฟล์เดียวครบ 100–900 ไทยและละติน ขนาดตาม handoff 71,616 ไบต์)
+    const limit = rel === "src/review-assets/SeedLoopless-VF-th-latn.2.woff2" ? 75_000 : 60_000;
+    assert.ok(statSync(join(root, rel)).size < limit, `${rel} ใหญ่เกิน`);
   }
 });
 

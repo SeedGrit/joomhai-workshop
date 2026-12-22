@@ -2,7 +2,7 @@
 // assets.run_worker_first: true ทุกคำขอผ่านฟังก์ชันนี้ก่อน เสิร์ฟได้เฉพาะรายการในไฟล์นี้ นอกนั้น 404
 //   /            → 307 ไป /review
 //   /review      แบบรีวิวของผู้ฟัง · /reviews ผลรีวิวของผู้จัด (/reviews#key=<HOST_KEY>)
-//   ไฟล์ JS/CSS/ฟอนต์/ไอคอนที่สองหน้านี้โหลด (test/review-worker.test.js ตรวจว่าครบและไม่เกิน)
+//   ไฟล์ JS/CSS/ฟอนต์/ไอคอน/ภาพที่สองหน้านี้โหลด (test/review-worker.test.js ตรวจว่าครบและไม่เกิน)
 //   /api/review /api/reviews → Durable Object ReviewBox (worker/review-box.js) API อื่นของห้องไม่มีที่นี่
 //   /robots.txt  ห้ามเครื่องมือค้นหาทั้งเว็บ
 // ทุกคำตอบมี X-Robots-Tag: noindex, nofollow
@@ -15,7 +15,7 @@ export const NO_INDEX = "noindex, nofollow";
 
 // หน้า (html_handling "auto-trailing-slash" ของ assets เสิร์ฟ review.html ที่ /review)
 export const REVIEW_PAGES = Object.freeze(["/review", "/reviews"]);
-// ไฟล์ที่หน้าโหลด: <link>/<script> ใน HTML, import ใน JS, url() ใน CSS
+// ไฟล์ที่หน้าโหลด: <link>/<script>/<img> ใน HTML, import ใน JS, url() ใน CSS
 export const REVIEW_FILES = Object.freeze([
   "/favicon.svg",
   "/src/style.css",
@@ -25,6 +25,18 @@ export const REVIEW_FILES = Object.freeze([
   "/src/nickname.js",
   "/src/reviews-host.js",
   "/src/reviews-csv.js",
+  // แบบของ Muse สำหรับหน้าผู้ร่วมงาน (review.html และ url() ใน src/review.css)
+  "/src/review-assets/SeedLoopless-VF-th-latn.2.woff2",
+  "/src/review-assets/VibeVai.svg",
+  "/src/review-assets/Meetup.svg",
+  "/src/review-assets/star-off.svg",
+  "/src/review-assets/star-on.svg",
+  "/src/review-assets/gift-green.svg",
+  "/src/review-assets/gift.svg",
+  "/src/review-assets/celebrate.svg",
+  "/src/review-assets/muse.webp",
+  "/src/review-assets/matt.webp",
+  "/src/review-assets/max.webp",
 ]);
 // ฟอนต์ที่ style.css / live.css อ้างถึง (เฉพาะ .woff2 ในสองโฟลเดอร์นี้)
 const FONT_PATH = /^\/src\/(?:fonts|stage-fonts\/[a-z0-9-]+)\/[a-z0-9-]+\.woff2$/;

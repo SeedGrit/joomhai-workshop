@@ -255,9 +255,11 @@ test("หน้าแบบรีวิวและหน้าผลรีว�
     const html = read(page);
     assert.doesNotMatch(html, /(href|src)=["'](https?:)?\/\//, page);
     assert.match(html.split("</head>")[0], /<link rel="icon" type="image\/svg\+xml" href="\/favicon\.svg">/, page);
-    assert.match(html, /<meta name="theme-color" content="#030818">/, page);
   }
-  assert.match(read("review.html"), /ผู้จัดเท่านั้นที่อ่านรีวิวนี้/);
+  // หน้าผู้ร่วมงานใช้สีของแบบ VibeVai Meetup หน้าผู้จัดคงสีเดิม
+  assert.match(read("review.html"), /<meta name="theme-color" content="#E3F0DA">/);
+  assert.match(read("reviews.html"), /<meta name="theme-color" content="#030818">/);
+  assert.match(read("review.html"), /ผู้จัดเท่านั้นที่อ่านรีวิวได้/);
   for (const page of ["review.html", "reviews.html"]) {
     assert.match(read(page), /<meta name="robots" content="noindex, nofollow">/, page);
     assert.doesNotMatch(read(page), /YWC|วิทยากร/i, page);
@@ -272,7 +274,10 @@ test("หน้าแบบรีวิวและหน้าผลรีว�
   assert.match(host, /history\.replaceState/);
   assert.doesNotMatch(host, /localStorage|\?key=|searchParams/);
   assert.match(host, /confirm\(/);
-  assert.doesNotMatch(read("src/review.css"), /#ffc928|var\(--winner\)|url\(/i);
+  const css = read("src/review.css");
+  assert.doesNotMatch(css, /#ffc928|var\(--winner\)/i);
+  // url() ใน CSS ชี้เฉพาะไฟล์ของแบบใน src/review-assets/ (ไม่โหลดจากเน็ต)
+  for (const [, ref] of css.matchAll(/url\(([^)]*)\)/g)) assert.match(ref, /^"review-assets\/[A-Za-z0-9.-]+"$/, ref);
 });
 
 test("Worker ของคู่ไม่มีหน้าแบบรีวิวและสคริปต์ของมัน", () => {

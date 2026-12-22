@@ -1,47 +1,217 @@
-/* แบบรีวิว (/review) และหน้าผลรีวิวของผู้จัด (/reviews)
-   โหลดต่อจาก src/style.css และ src/live.css: ใช้สี ฟอนต์ พื้นหลัง และแผงชุดเดียวกับหน้าเข้าร่วม (body มีคลาส join-page)
-   ไม่ใช้สีเหลืองผู้ได้รางวัล ดาวใช้ --gold ของชุดสีเดียวกับหน้าเข้าร่วม */
+/* แบบรีวิวของผู้ร่วมงาน (/review · body.review-page) และหน้าผลรีวิวของผู้จัด (/reviews · body.reviews-page)
+   - /review: แบบของ Muse สำหรับ VibeVai Meetup 26 ธ.ค. 2569 (handoff 2026-12-22-meetup-review) โหลดไฟล์นี้ไฟล์เดียว
+     ทุกกฎอยู่ใต้ .review-page จึงไม่ทับหน้าอื่น ภาพและฟอนต์อยู่ใน src/review-assets/ (สิทธิ์ฟอนต์อยู่ข้างไฟล์ฟอนต์)
+   - /reviews: โหลดต่อจาก src/style.css และ src/live.css ใช้ชุดสีของหน้าเข้าร่วม (body มีคลาส join-page)
+   ไม่ใช้สีเหลืองผู้ได้รางวัลของหน้าเวที */
+
+/* Seed Loopless (Google Sans Thai Loopless) · SIL OFL 1.1 ดู review-assets/OFL.txt และ TRADEMARKS.md */
+@font-face {
+  font-family: "Seed Loopless";
+  src: url("review-assets/SeedLoopless-VF-th-latn.2.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+/* ======== หน้าผู้ร่วมงาน (/review) ======== */
+html:has(> body.review-page) { background: #A8D7C5; }
+.review-page {
+  --rv-ink: #153B31;
+  --rv-ink-soft: #426558;
+  --rv-muted: #4B695E;
+  --rv-paper: #FFFEF5;
+  --rv-green: #18513C;
+  --rv-green-ok: #257132;
+  --rv-lime: #DBF47E;
+  --rv-rust: #B54A12;
+  --rv-line: #96BCA4;
+  --rv-field-line: #88A598;
+  --rv-error: #B3261E;
+  margin: 0; min-height: 100vh; min-height: 100svh;
+  background:
+    radial-gradient(circle, #367E6A35 .75px, transparent 1px) center top / 17px 17px,
+    linear-gradient(145deg, #E3F0DA 6%, #A8D7C5 97%);
+  color: var(--rv-ink);
+  font: 450 16px/1.45 "Seed Loopless", "Noto Sans Thai", "Thonburi", sans-serif;
+  text-align: center;
+  -webkit-text-size-adjust: 100%;
+}
+/* ล้างค่าเริ่มต้นด้วย :where() (ความเจาะจง 0) ให้คลาส .rv-* ด้านล่างชนะเสมอ */
+:where(.review-page) *, :where(.review-page) *::before, :where(.review-page) *::after { box-sizing: border-box; }
+:where(.review-page) :where(h1, p, fieldset) { margin: 0; }
+:where(.review-page) fieldset { border: 0; padding: 0; min-width: 0; }
+:where(.review-page) :where(button, input, textarea) { font: inherit; color: inherit; }
+:where(.review-page) img { display: block; }
+.review-page [hidden] { display: none !important; }
+.review-page .visually-hidden {
+  position: absolute; width: 1px; height: 1px; overflow: hidden;
+  clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap;
+}
+.review-page .boot-note { max-width: 428px; margin: 16px auto 0; padding: 12px 16px; border-radius: 12px; background: #FDECEA; color: var(--rv-error); }
+
+/* ---- พื้นหลังและหัว: โลโก้เรียงกลาง วงแหวนคู่แบบโปสเตอร์ ---- */
+.rv-page {
+  position: relative; isolation: isolate;
+  overflow: hidden; overflow: clip;
+  padding: 27px 16px 24px;
+}
+.rv-page::before {
+  content: ""; position: absolute; z-index: -1;
+  top: -34px; left: 50%; transform: translateX(-50%);
+  width: 398px; height: 398px; border-radius: 50%;
+  border: 1px solid #398B6B42; outline: 1px solid #398B6B42; outline-offset: 10px;
+}
+.rv-head { display: flex; flex-direction: column; align-items: center; }
+.rv-logo { display: flex; flex-direction: column; align-items: center; }
+.rv-logo-brand { width: 190px; height: auto; }
+.rv-logo-meet { width: 105px; height: auto; margin: 4px 0 10px; }
+.rv-event { font-size: 19px; line-height: 24px; font-weight: 680; }
+.rv-date { font-size: 14px; line-height: 22px; color: #345F4D; }
+
+/* ---- กล่อง ---- */
+.rv-card {
+  position: relative; max-width: 428px; margin: 19px auto 0;
+  background: var(--rv-paper); border: 1px solid var(--rv-line); border-radius: 24px;
+  padding: 21px 20px 18px; box-shadow: 0 7px 22px #1646330C;
+}
+
+/* ---- ดาว 1–5: radio ซ่อนแบบยังโฟกัสได้ เลือก N = เติมดาว 1..N ---- */
+.rv-question { font-size: 25px; line-height: 34px; font-weight: 700; }
+.rv-stars {
+  position: relative; display: flex; justify-content: space-between;
+  max-width: 280px; margin: 8px auto 2px;
+}
+.rv-stars input { position: absolute; top: 50%; left: 50%; width: 1px; height: 1px; margin: 0; opacity: 0; pointer-events: none; }
+.rv-stars label {
+  width: 48px; height: 48px; border-radius: 12px; cursor: pointer;
+  background: url("review-assets/star-off.svg") center / 37px no-repeat;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform .12s ease;
+}
+.rv-stars input:checked + label, .rv-stars label:has(~ input:checked) { background-image: url("review-assets/star-on.svg"); }
+.rv-stars label:active { transform: scale(.92); }
+.rv-stars input:focus-visible + label { outline: 3px solid var(--rv-green); outline-offset: 0; }
+.rv-hint, .rv-note, .rv-count { color: var(--rv-muted); font-size: 14px; font-weight: 450; }
+.rv-rating { padding-bottom: 17px; margin-bottom: 16px; border-bottom: 1px dashed #A7C4AE; }
 
 /* ---- ช่องกรอก ---- */
-.review-page fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
-.review-page legend { padding: 0; }
-.review-required, .review-optional { color: var(--mist); font-size: 14px; font-weight: 400; }
-.review-field-label { margin-top: 22px; }
-.review-page .review-text, .review-page .review-name {
-  display: block; width: 100%; margin-top: 9px; padding: 10px 12px;
-  color: var(--paper); background: var(--field);
-  border: 1px solid #B9C2D988; border-radius: 8px;
-  font: 400 17px/1.5 var(--font);
+.rv-field + .rv-field { margin-top: 15px; }
+.rv-row, .rv-name {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  font-size: 17px; line-height: 26px; font-weight: 640; text-align: left;
 }
-.review-page .review-text { resize: vertical; min-height: 92px; }
-.review-page .review-name { height: 55px; padding-block: 0; }
-.review-page :is(.review-text, .review-name)::placeholder { color: #B9C2D9; opacity: 1; }
-.review-page :is(.review-text, .review-name):focus { border-color: var(--gold); }
-.review-counter { margin: 4px 0 0; text-align: right; color: var(--mist); font-size: 13px; font-variant-numeric: tabular-nums; }
-.review-counter.is-over { color: var(--alert); font-weight: 600; }
-
-/* ---- ดาว 1–5: radio ซ่อนแบบยังโฟกัสได้ ดาวที่เลือกและดาวก่อนหน้าเป็นสีทอง ---- */
-.review-star-row { display: flex; gap: 6px; margin-top: 10px; }
-.review-star-row input { position: absolute; opacity: 0; width: 1px; height: 1px; }
-.review-star-row label {
-  width: 48px; height: 48px; cursor: pointer;
-  display: grid; place-items: center;
-  font-size: 40px; line-height: 1; color: #B9C2D966;
+.rv-row label, .rv-name label { font-weight: 640; }
+.rv-count { font-size: 13px; font-variant-numeric: tabular-nums; flex: none; }
+.rv-count.is-over { color: var(--rv-error); font-weight: 640; }
+.rv-input {
+  display: block; width: 100%; margin-top: 5px; padding: 11px 13px;
+  background: #fff; border: 1px solid var(--rv-field-line); border-radius: 12px;
+  font: 400 16px/22px "Seed Loopless", "Noto Sans Thai", "Thonburi", sans-serif; color: var(--rv-ink); text-align: left;
 }
-.review-star-row label::before { content: "★"; }
-/* ดาวที่เลือก และดาวทางซ้ายทั้งหมด (label ที่อยู่ก่อน radio ที่ถูกเลือก) */
-.review-star-row input:checked + label, .review-star-row label:has(~ input:checked) { color: var(--gold); }
-.review-star-row label:hover { color: var(--gold-soft); }
-.review-star-row input:focus-visible + label { outline: 3px solid var(--gold); outline-offset: 2px; border-radius: 8px; }
+textarea.rv-input { min-height: 74px; height: 74px; resize: vertical; }
+.rv-input::placeholder { color: #5B7169; opacity: 1; }
+.rv-input:focus { outline: none; border-color: var(--rv-green); box-shadow: 0 0 0 3px #18513C33; }
+.rv-input[aria-invalid="true"] { border-color: var(--rv-error); }
+.rv-name { gap: 16px; }
+.rv-name label { flex: none; }
+.rv-name .rv-input { flex: 1; min-width: 0; height: 46px; margin: 0; }
+.rv-error { color: var(--rv-error); font-size: 14px; line-height: 20px; font-weight: 560; text-align: left; }
+.rv-error:empty { display: none; }
+.rv-field .rv-error, .rv-rating .rv-error { margin-top: 6px; }
+.rv-rating .rv-error { text-align: center; }
+.rv-error-submit { margin-top: 15px; text-align: center; }
+.rv-edit-note {
+  margin: -6px auto 12px; padding: 6px 12px; width: fit-content; max-width: 100%;
+  border-radius: 999px; background: #E3F0DA; color: var(--rv-green); font-size: 14px; font-weight: 560;
+}
 
-.review-thanks { font-family: var(--display); font-size: 30px; line-height: 1.45; color: var(--gold); }
-.review-page .review-edit, .reviews-page .reviews-actions button {
+/* ---- ปุ่มส่งและข้อความท้าย ---- */
+.rv-submit {
+  display: flex; align-items: center; justify-content: center; gap: 9px;
+  width: 100%; height: 54px; margin-top: 18px; padding: 0 16px;
+  border: 0; border-radius: 14px; cursor: pointer;
+  background: var(--rv-green); color: var(--rv-paper);
+  font-size: 19px; font-weight: 650;
+  -webkit-tap-highlight-color: transparent;
+}
+.rv-submit:hover:not(:disabled) { background: #123F2F; }
+.rv-submit:focus-visible { outline: 3px solid var(--rv-green); outline-offset: 3px; }
+.rv-submit:disabled { cursor: progress; opacity: .78; }
+.rv-submit:disabled .rv-arrow { display: none; }
+.rv-arrow { fill: none; stroke: var(--rv-lime); stroke-width: 2.3; stroke-linecap: round; stroke-linejoin: round; }
+.rv-note { margin-top: 11px; font-size: 13px; text-wrap: balance; }
+.rv-gift {
+  display: flex; align-items: center; justify-content: center; gap: 7px;
+  margin-top: 15px; font-size: 15px; font-weight: 540; color: #1B503D;
+}
+
+/* ---- หน้าส่งสำเร็จ: ภาพทีม แถบเขียวเข้มของที่ระลึก ---- */
+.review-page .rv-page:has(#thanks-panel:not([hidden])) { padding-top: 48px; }
+.rv-thanks { margin-top: 28px; padding: 28px 0 0; overflow: hidden; }
+.rv-team {
+  display: flex; align-items: center; justify-content: center; height: 102px;
+  background: url("review-assets/celebrate.svg") center / contain no-repeat;
+}
+.rv-team img {
+  position: relative; width: 22%; max-width: 78px; height: auto; aspect-ratio: 1;
+  border-radius: 50%; border: 3px solid var(--rv-paper);
+}
+.rv-team img:nth-child(2) { width: 26%; max-width: 93px; margin: -14px -10px 0; z-index: 1; }
+.rv-status {
+  display: flex; align-items: center; justify-content: center; gap: 7px;
+  margin: 16px 0 7px; color: var(--rv-green-ok); font-size: 16px; font-weight: 620;
+}
+.rv-thanks-title { font-size: 28px; line-height: 1.35; font-weight: 700; padding-inline: 16px; }
+.rv-thanks-title:focus { outline: none; }
+.rv-thanks-title:focus-visible { outline: 3px solid var(--rv-green); outline-offset: 2px; border-radius: 8px; }
+.rv-thanks-sub { margin-top: 5px; padding-inline: 16px; color: var(--rv-ink-soft); }
+.rv-ticket {
+  margin-top: 29px; padding: 26px 16px;
+  background: var(--rv-green); color: #E7F4DB; font-size: 17px;
+}
+.rv-ticket img { margin: auto; }
+.rv-ticket-label { margin-top: 9px; font-size: 21px; font-weight: 550; }
+.rv-amount { color: var(--rv-lime); font-size: 58px; line-height: 1.14; font-weight: 720; }
+.rv-amount span { font-size: 34px; font-weight: 620; }
+.rv-ticket-rule { margin: 18px 12px 0; padding-top: 18px; border-top: 1px dashed #AAD9BC99; }
+.rv-edit {
+  display: flex; align-items: center; justify-content: center; gap: 7px;
+  min-height: 46px; margin: 12px auto 0; padding: 0 12px;
+  background: none; border: 0; border-radius: 10px; cursor: pointer;
+  color: #194B39; font-size: 16px; font-weight: 620;
+  text-decoration: underline; text-underline-offset: 4px;
+}
+.rv-edit svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
+.rv-edit:focus-visible { outline: 3px solid var(--rv-green); outline-offset: 2px; }
+
+/* จอแคบ (≤ 370 px): ขอบ 12 px ระยะในกล่อง 15 px */
+@media (max-width: 370px) {
+  .rv-page { padding-inline: 12px; }
+  .rv-card { padding-inline: 15px; }
+  .rv-thanks { padding-inline: 0; }
+  .rv-row { font-size: 16px; }
+  .rv-input { padding-inline: 10px; }
+  .rv-thanks-title { font-size: 25px; }
+  .rv-ticket { font-size: 16px; }
+}
+/* จอเตี้ย: หน้าสำเร็จพอดีจอมากขึ้น */
+@media (max-height: 750px) {
+  .review-page .rv-page:has(#thanks-panel:not([hidden])) { padding-top: 20px; }
+  .rv-thanks { margin-top: 15px; padding-top: 15px; }
+  .rv-ticket { margin-top: 18px; padding-block: 16px; }
+  .rv-status { margin-top: 4px; }
+  .rv-ticket-rule { margin-top: 12px; padding-top: 12px; }
+  .rv-edit { margin-top: 5px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rv-stars label { transition: none; }
+}
+
+/* ======== หน้าผลรีวิวของผู้จัด (/reviews): กว้างกว่าหน้ามือถือ ตารางเลื่อนแนวนอนได้ ======== */
+.reviews-page .reviews-actions button {
   margin-top: 18px; padding: 10px 18px; border-radius: 8px;
   background: transparent; color: var(--gold-soft); border: 1px solid #EECB785E; font-weight: 600;
 }
-.review-page .review-edit:hover:not(:disabled), .reviews-page .reviews-actions button:hover:not(:disabled) { border-color: var(--gold); }
-
-/* ---- หน้าผลรีวิวของผู้จัด: กว้างกว่าหน้ามือถือ ตารางเลื่อนแนวนอนได้ ---- */
+.reviews-page .reviews-actions button:hover:not(:disabled) { border-color: var(--gold); }
 .reviews-page .join-layout, .reviews-page .join-intro { max-width: 64rem; }
 .reviews-page .topbar { max-width: 64rem; }
 .reviews-summary { display: flex; flex-wrap: wrap; gap: 12px 32px; margin: 0; }

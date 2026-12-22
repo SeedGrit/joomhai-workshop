@@ -39,16 +39,18 @@ test("Worker แบบรีวิว: / ส่ง 307 ไป /review (เก็
     assert.match(html, /<meta name="robots" content="noindex, nofollow">/, path);
   }
   const review = await (await call("/review")).text();
-  assert.match(review, /<h1 data-event="title">รีวิวงาน Meetup 26 ธ.ค. 2569<\/h1>/);
-  assert.match(review, /ผู้จัดเท่านั้นที่อ่านรีวิวนี้/);
+  assert.match(review, /<title data-event="title">รีวิวงาน Meetup 26 ธ.ค. 2569<\/title>/);
+  assert.match(review, /<span class="visually-hidden" lang="en" data-event="name">VibeVai Meetup<\/span>/);
+  assert.match(review, /ผู้จัดเท่านั้นที่อ่านรีวิวได้/);
 });
 
 test("Worker แบบรีวิว: ชื่องานเปลี่ยนได้ด้วย vars (escape HTML) ไม่ตั้ง = ข้อความเริ่มต้นใน HTML", async () => {
   const custom = await setup({ EVENT_NAME: "Demo <Day>", EVENT_TITLE: "รีวิว A & B" });
   const html = await (await custom.call("/review")).text();
-  assert.match(html, /<p class="wordmark" lang="en" data-event="name">Demo &#60;Day&#62;<\/p>/);
+  assert.match(html, /<span class="visually-hidden" lang="en" data-event="name">Demo &#60;Day&#62;<\/span>/);
   assert.match(html, /<title data-event="title">รีวิว A &#38; B<\/title>/);
-  assert.match(html, /<h1 data-event="title">รีวิว A &#38; B<\/h1>/);
+  const host = await (await custom.call("/reviews")).text();
+  assert.match(host, /<p class="wordmark" lang="en" data-event="name">Demo &#60;Day&#62;<\/p>/);
   const plain = await setup({});
   assert.equal(await (await plain.call("/review")).text(), read("review.html"));
   assert.equal(brandHtml('<b data-event="name">x</b>', { EVENT_NAME: "  " }), '<b data-event="name">x</b>');
@@ -127,6 +129,24 @@ test("Worker แบบรีวิว: ไฟล์ทุกตัวที่�
   }
   for (const path of REVIEW_FILES) assert.ok(needed.has(path), `${path} อยู่ในรายการแต่หน้าไม่ได้โหลด`);
   assert.ok([...needed].some((p) => p.endsWith(".woff2")), "ต้องมีฟอนต์");
+});
+
+test("Worker แบบรีวิว: ฟอนต์ของแบบมีไฟล์สิทธิ์อยู่ข้างกัน แต่ไฟล์สิทธิ์ไม่ได้เสิร์ฟเป็นหน้าเว็บ", async () => {
+  const { call } = await setup();
+  for (const file of ["SeedLoopless-VF-th-latn.2.woff2", "OFL.txt", "TRADEMARKS.md", "Leckerli-One-OFL.txt"]) {
+    assert.ok(existsSync(join(root, "src/review-assets", file)), file);
+  }
+  for (const path of ["/src/review-assets/OFL.txt", "/src/review-assets/TRADEMARKS.md", "/src/review-assets/Leckerli-One-OFL.txt", "/src/review-assets/nope.svg"]) {
+    const res = await call(path);
+    assert.equal(res.status, 404, path);
+    await res.arrayBuffer();
+  }
+  const font = await call("/src/review-assets/SeedLoopless-VF-th-latn.2.woff2");
+  assert.equal(font.status, 200);
+  assert.equal((await font.arrayBuffer()).byteLength, 71616);
+  const avatar = await call("/src/review-assets/matt.webp");
+  assert.equal(avatar.headers.get("content-type"), "image/webp");
+  await avatar.arrayBuffer();
 });
 
 test("Worker แบบรีวิว: API รีวิวใช้กล่องของตัวเอง ส่ง/อ่าน/ล้างได้ ต้องมีกุญแจผู้จัด", async () => {
