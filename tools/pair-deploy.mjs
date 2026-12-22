@@ -17,8 +17,9 @@ export const REPO_ROOT = fileURLToPath(new URL("..", import.meta.url));
 const ROOT_ASSETS = new Set(["index.html", "runner.html", "404.html", "favicon.svg", "SPEC.md"]);
 const SRC_EXT = /\.(js|css|json|svg|png|webp|ico|woff2|txt)$/; // txt = สัญญาอนุญาตฟอนต์ข้างไฟล์ฟอนต์
 const LATER_PAGES = /^(join|stage)([.\-_]|$)/; // โค้ดของหน้าเข้าร่วม/จอเวที ถ้าวางไว้ใน src/
-// หน้าแรกเวิร์กชอป (workshop.html ไม่อยู่ใน PAGES) เป็นของ Worker กลางเท่านั้น: CSS/JS ของหน้านี้ใน src/ ก็ไม่ขึ้นเว็บของคู่
-const CENTRAL_ONLY = /^workshop([.\-_]|$)/;
+// หน้าแรกเวิร์กชอป (workshop.html ไม่อยู่ใน PAGES) และแบบรีวิว (review.html, reviews.html) เป็นของ Worker กลางเท่านั้น
+// CSS/JS ของหน้าเหล่านี้ใน src/ ก็ไม่ขึ้นเว็บของคู่
+const CENTRAL_ONLY = /^(workshop|reviews?)([.\-_]|$)/;
 // ยกเว้น src/stage-fonts/ (Chonburi + Anuphan): หน้าจับรางวัล/หน้ารันเคสใช้ฟอนต์ดีไซน์ YWC21 ชุดเดียวกับจอเวที
 const SHARED_FONTS = "stage-fonts";
 

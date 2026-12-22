@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#030818">
+  <!-- หน้าของวิทยากรเท่านั้น: เปิดด้วย /reviews#key=<กุญแจวิทยากร> ไม่ให้เครื่องมือค้นหาเก็บ และไม่ส่ง referrer -->
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <title>ผลรีวิว (วิทยากร)</title>
+  <link rel="stylesheet" href="src/style.css">
+  <link rel="stylesheet" href="src/live.css">
+  <link rel="stylesheet" href="src/review.css">
+  <script type="module" src="src/reviews-host.js"></script>
+</head>
+<body class="join-page reviews-page">
+  <div class="scene" aria-hidden="true"><i class="scene-stars"></i><i class="scene-horizon"></i><i class="scene-frame"></i></div>
+
+  <header class="topbar">
+    <p class="wordmark">จุ่มให้</p>
+    <p class="camp" lang="en">YWC21</p>
+  </header>
+
+  <div class="join-intro">
+    <h1>ผลรีวิว</h1>
+    <p>เห็นเฉพาะวิทยากร (เปิดด้วยลิงก์วิทยากร)</p>
+  </div>
+
+  <p class="boot-note" id="boot-note">
+    ถ้ายังเห็นข้อความนี้ แปลว่าหน้าเว็บโหลดสคริปต์ไม่ได้ ลองโหลดหน้าใหม่อีกครั้ง
+  </p>
+
+  <main class="join-layout">
+    <p class="join-error" id="reviews-error" role="alert"></p>
+
+    <section class="panel" id="reviews-panel" hidden>
+      <dl class="reviews-summary">
+        <div><dt>จำนวนรีวิว</dt><dd id="reviews-count">0</dd></div>
+        <div><dt>คะแนนเฉลี่ย</dt><dd id="reviews-average">–</dd></div>
+      </dl>
+      <div class="reviews-actions">
+        <button type="button" id="reviews-refresh">โหลดใหม่</button>
+        <button type="button" id="reviews-download">ดาวน์โหลด CSV</button>
+        <button type="button" id="reviews-clear" class="reviews-danger">ล้างรีวิวทั้งหมด</button>
+      </div>
+    </section>
+
+    <section class="panel" id="reviews-list-panel" hidden>
+      <p class="reviews-empty" id="reviews-empty" hidden>ยังไม่มีรีวิว</p>
+      <div class="reviews-table-wrap">
+        <table class="reviews-table" id="reviews-table" hidden>
+          <thead>
+            <tr><th scope="col">เวลา</th><th scope="col">ชื่อเล่น</th><th scope="col">คะแนน</th><th scope="col">ชอบอะไร</th><th scope="col">อยากให้ปรับอะไร</th></tr>
+          </thead>
+          <tbody id="reviews-body"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

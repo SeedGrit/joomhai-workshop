@@ -15,7 +15,8 @@ import { centralRoute } from "../worker/central-routes.js";
 
 // กุญแจวิทยากรสำหรับพัฒนาในเครื่องเท่านั้น: ใช้เมื่อไม่ได้ตั้ง HOST_KEY และเปิดที่ localhost
 export const DEV_HOST_KEY = "dev-host-key";
-const MAX_API_BODY = 4096;
+// เพดานหยาบของเซิร์ฟเวอร์ในเครื่อง ห้องตัดสินเพดานจริงของแต่ละเส้นทางเอง (แบบรีวิวรับได้ถึง 16 KB)
+const MAX_API_BODY = 64 * 1024;
 const ALARM_CHECK_MS = 60 * 1000;
 
 const TYPES = {
@@ -201,6 +202,7 @@ export async function startServer({
     console.log(`เปิดเบราว์เซอร์ที่ ${url}/  (หน้าจับรางวัล: /draw  หน้ารันเคส: /runner)  กด Ctrl+C เพื่อหยุด`);
     console.log(`หน้าเข้าร่วม: ${url}/join`);
     console.log(`จอเวที (ลิงก์วิทยากร): ${url}/stage#key=${encodeURIComponent(hostKey ?? "")}`);
+    console.log(`แบบรีวิว: ${url}/review  ผลรีวิว (ลิงก์วิทยากร): ${url}/reviews#key=${encodeURIComponent(hostKey ?? "")}`);
   }
   return { server, url, hostKey };
 }

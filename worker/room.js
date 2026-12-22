@@ -11,11 +11,13 @@
 //   GET  /api/stage  (Authorization: Bearer <กุญแจวิทยากร>)
 //                                   → 200 {version, count, entries: Entry[], history: Round[]} | 401 {error}
 //   ส่วนคุมรายชื่อและลบอัตโนมัติ (ticket 02) ดูหัวข้อ "คุมรายชื่อและลบอัตโนมัติ" ด้านล่าง
+//   แบบรีวิว (POST /api/review, GET/DELETE /api/reviews) อยู่ใน worker/reviews.js เก็บแยกคีย์ ไม่ถูกลบพร้อมห้อง
 // ticket ถัดไปเพิ่มเส้นทางใน ROUTES (บันทึกรอบ ลบชื่อ ล้างประวัติ ล้างห้อง) และ alarm ลบอัตโนมัติ
 
 import { checkNickname } from "../src/nickname.js";
 import { makeRound, roundWinners } from "../src/round.js";
 import { SIM_ROUNDS, winStats } from "../src/stage-logic.js";
+import { reviewRoutes } from "./reviews.js";
 
 export const MAX_ENTRIES = 200;
 const MAX_BODY_BYTES = 2048;
@@ -414,6 +416,10 @@ export function createRoom({ store, hostKey = "", now = Date.now }) {
   };
   // ticket 03: บันทึกรอบและล้างประวัติ
   Object.assign(ROUTES, roundRoutes({ exclusive, load, save, isHost }));
+  // แบบรีวิว: คีย์ของตัวเองในที่เก็บเดียวกัน ใช้คิว exclusive เดียวกับห้อง
+  Object.assign(ROUTES, reviewRoutes({
+    store, exclusive, isHost, readJson, json, now, tokenPattern: TOKEN_PATTERN, badTokenMessage: MESSAGES.badToken,
+  }));
 
   /** ปลุกลบอัตโนมัติ: Durable Object เรียกผ่าน Room.alarm() ลบเมื่อครบ 24 ชั่วโมง ถ้ายังไม่ถึงก็ตั้งปลุกใหม่ */
   const alarm = () =>

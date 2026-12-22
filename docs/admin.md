@@ -125,6 +125,13 @@ Worker กลางเสิร์ฟหน้าแรกเวิร์กช�
   เว้นว่างหรือรูปแบบไม่ถูก = ส่วน "ดูไฟล์ใน GitHub" และลิงก์ GitHub ท้ายหน้าซ่อน เมื่อตั้งแล้วแถวไฟล์เปิด `blob/main/<ไฟล์>` แถว `docs/prompts/` เปิด `tree/main/docs/prompts` และแถว README เปิดราก repo
   แก้แล้ว commit และ deploy Worker กลาง (`npx --yes wrangler@4.171.0 deploy`) ตั้งเมื่อ repo เปิด public แล้วเท่านั้น
 
+### แบบรีวิว (`/review` และ `/reviews`)
+
+- ผู้เรียนเปิด `https://joomhai-workshop.<subdomain>.workers.dev/review` ส่งรีวิวได้เครื่องละหนึ่งอัน ส่งซ้ำแล้วแทนอันเดิม ห้องรับสูงสุด 500 รีวิว
+- ผลรีวิวเปิดด้วย `/reviews#key=<HOST_KEY>` แบบเดียวกับลิงก์วิทยากรของจอเวที (กุญแจอยู่หลัง `#` และหน้าลบออกจากแถบที่อยู่หลังเปิด) มีปุ่ม "ดาวน์โหลด CSV" (UTF-8 เปิดใน Excel/Google Sheets ได้) และปุ่ม "ล้างรีวิวทั้งหมด"
+- รีวิวเก็บในห้องเดียวกันแต่แยกคีย์ นาฬิกาปลุก 24 ชั่วโมงและปุ่ม "เริ่มใหม่" ไม่ลบรีวิว ดาวน์โหลด CSV เก็บไว้แล้วกด "ล้างรีวิวทั้งหมด" เอง (หรือลบ Worker กลาง)
+- ในเครื่อง: `http://127.0.0.1:5173/review` และ `http://127.0.0.1:5173/reviews#key=dev-host-key` โค้ดอยู่ใน `worker/reviews.js`
+
 ### สคริปต์ (Node ล้วน ไม่มี dependency)
 
 ต้องมี Node.js 22.12 ขึ้นไป (wrangler@4.171.0 ไม่ยอมรันบนรุ่นต่ำกว่า) และรันบน macOS หรือ Linux (บน Windows ใช้ WSL เพราะสคริปต์เรียก `npx` ตรงโดยไม่ผ่าน shell)
@@ -173,7 +180,7 @@ node tools/delete-pairs.mjs          # หลังตั้งตัวแป�
 1. GitHub: ถอดสิทธิ์ collaborator ของผู้เรียน แล้วปิด workflow `pair-deploy` (แท็บ Actions → pair-deploy → `...` → Disable workflow)
 2. รอให้รอบที่กำลังรันในแท็บ Actions จบหรือกดยกเลิก
 3. `node tools/delete-pairs.mjs` ลบ Worker ของคู่
-4. หน้าควบคุม: กด "เริ่มใหม่" และยืนยัน (ไม่ต้องรอ 24 ชั่วโมง) ถ้าเจ้าของไม่ใช้ Worker กลางต่อ ลบด้วย `npx --yes wrangler@4.171.0 delete` จาก checkout ของ `main` (ใช้ `wrangler.jsonc` ลบทั้ง Worker กลางและห้อง) ทำก่อนลบ token
+4. หน้าควบคุม: กด "เริ่มใหม่" และยืนยัน (ไม่ต้องรอ 24 ชั่วโมง) แล้วที่ `/reviews#key=<HOST_KEY>` ดาวน์โหลด CSV และกด "ล้างรีวิวทั้งหมด" (รีวิวไม่ถูกลบด้วย "เริ่มใหม่") ถ้าเจ้าของไม่ใช้ Worker กลางต่อ ลบด้วย `npx --yes wrangler@4.171.0 delete` จาก checkout ของ `main` (ใช้ `wrangler.jsonc` ลบทั้ง Worker กลางและห้อง) ทำก่อนลบ token
 5. Cloudflare: ลบ API token (และบัญชีเวิร์กชอปถ้าไม่ใช้แล้ว)
 6. GitHub: ลบ secret `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` จาก environment `workshop-pairs`
 7. ลบหรือเก็บ branch `team-NN` ตามที่เจ้าของตัดสิน (สคริปต์ไม่ลบ branch)

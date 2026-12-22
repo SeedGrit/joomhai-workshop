@@ -1,0 +1,64 @@
+/* แบบรีวิว (/review) และหน้าผลรีวิวของวิทยากร (/reviews)
+   โหลดต่อจาก src/style.css และ src/live.css: ใช้สี ฟอนต์ พื้นหลัง และแผงชุดเดียวกับหน้าเข้าร่วม (body มีคลาส join-page)
+   ไม่ใช้สีเหลืองผู้ได้รางวัล ดาวใช้ --gold ของดีไซน์ YWC21 */
+
+/* ---- ช่องกรอก ---- */
+.review-page fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+.review-page legend { padding: 0; }
+.review-required, .review-optional { color: var(--mist); font-size: 14px; font-weight: 400; }
+.review-field-label { margin-top: 22px; }
+.review-page .review-text, .review-page .review-name {
+  display: block; width: 100%; margin-top: 9px; padding: 10px 12px;
+  color: var(--paper); background: var(--field);
+  border: 1px solid #B9C2D988; border-radius: 8px;
+  font: 400 17px/1.5 var(--font);
+}
+.review-page .review-text { resize: vertical; min-height: 92px; }
+.review-page .review-name { height: 55px; padding-block: 0; }
+.review-page :is(.review-text, .review-name)::placeholder { color: #B9C2D9; opacity: 1; }
+.review-page :is(.review-text, .review-name):focus { border-color: var(--gold); }
+.review-counter { margin: 4px 0 0; text-align: right; color: var(--mist); font-size: 13px; font-variant-numeric: tabular-nums; }
+.review-counter.is-over { color: var(--alert); font-weight: 600; }
+
+/* ---- ดาว 1–5: radio ซ่อนแบบยังโฟกัสได้ ดาวที่เลือกและดาวก่อนหน้าเป็นสีทอง ---- */
+.review-star-row { display: flex; gap: 6px; margin-top: 10px; }
+.review-star-row input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.review-star-row label {
+  width: 48px; height: 48px; cursor: pointer;
+  display: grid; place-items: center;
+  font-size: 40px; line-height: 1; color: #B9C2D966;
+}
+.review-star-row label::before { content: "★"; }
+/* ดาวที่เลือก และดาวทางซ้ายทั้งหมด (label ที่อยู่ก่อน radio ที่ถูกเลือก) */
+.review-star-row input:checked + label, .review-star-row label:has(~ input:checked) { color: var(--gold); }
+.review-star-row label:hover { color: var(--gold-soft); }
+.review-star-row input:focus-visible + label { outline: 3px solid var(--gold); outline-offset: 2px; border-radius: 8px; }
+
+.review-thanks { font-family: var(--display); font-size: 30px; line-height: 1.45; color: var(--gold); }
+.review-page .review-edit, .reviews-page .reviews-actions button {
+  margin-top: 18px; padding: 10px 18px; border-radius: 8px;
+  background: transparent; color: var(--gold-soft); border: 1px solid #EECB785E; font-weight: 600;
+}
+.review-page .review-edit:hover:not(:disabled), .reviews-page .reviews-actions button:hover:not(:disabled) { border-color: var(--gold); }
+
+/* ---- หน้าผลรีวิวของวิทยากร: กว้างกว่าหน้ามือถือ ตารางเลื่อนแนวนอนได้ ---- */
+.reviews-page .join-layout, .reviews-page .join-intro { max-width: 64rem; }
+.reviews-page .topbar { max-width: 64rem; }
+.reviews-summary { display: flex; flex-wrap: wrap; gap: 12px 32px; margin: 0; }
+.reviews-summary div { min-width: 8rem; }
+.reviews-summary dt { color: var(--mist); font-size: 15px; }
+.reviews-summary dd { margin: 0; color: var(--gold); font: 700 40px/1.2 var(--font); font-variant-numeric: tabular-nums; }
+.reviews-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.reviews-actions button { margin-top: 0 !important; }
+.reviews-page .reviews-actions .reviews-danger { color: var(--alert); border-color: #FFB4B466; }
+.reviews-table-wrap { overflow-x: auto; }
+.reviews-table { width: 100%; border-collapse: collapse; font-size: 15px; }
+.reviews-table th, .reviews-table td {
+  padding: 10px 8px; text-align: left; vertical-align: top;
+  border-bottom: 1px solid var(--hairline);
+}
+.reviews-table th { color: var(--mist); font-weight: 600; white-space: nowrap; }
+.reviews-table td { color: var(--paper); white-space: pre-wrap; overflow-wrap: anywhere; min-width: 6rem; }
+.reviews-table td.reviews-rating { color: var(--gold); white-space: nowrap; }
+.reviews-table td.reviews-time { color: var(--mist); white-space: nowrap; }
+.reviews-empty { color: var(--mist); margin: 0; }

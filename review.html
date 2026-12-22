@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#030818">
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <title>รีวิวการบรรยาย</title>
+  <link rel="stylesheet" href="src/style.css">
+  <link rel="stylesheet" href="src/live.css">
+  <link rel="stylesheet" href="src/review.css">
+  <script type="module" src="src/review.js"></script>
+</head>
+<body class="join-page review-page">
+  <!-- ลายพื้นหลังชุดเดียวกับหน้าเข้าร่วม -->
+  <div class="scene" aria-hidden="true"><i class="scene-stars"></i><i class="scene-horizon"></i><i class="scene-frame"></i></div>
+
+  <header class="topbar">
+    <p class="wordmark">จุ่มให้</p>
+    <p class="camp" lang="en">YWC21</p>
+  </header>
+
+  <div class="join-intro">
+    <h1>รีวิว<wbr>การบรรยาย</h1>
+    <p>ใช้เวลาไม่ถึงนาที ช่วยให้ครั้งหน้าดีขึ้น</p>
+  </div>
+
+  <p class="boot-note" id="boot-note">
+    ถ้ายังเห็นข้อความนี้ แปลว่าหน้าเว็บโหลดสคริปต์ไม่ได้ ลองโหลดหน้าใหม่อีกครั้ง
+  </p>
+
+  <main class="join-layout">
+    <section class="panel" id="review-panel" hidden>
+      <form id="review-form" novalidate>
+        <fieldset class="review-stars">
+          <legend class="join-label">ให้คะแนน <span class="review-required">(จำเป็น)</span></legend>
+          <div class="review-star-row">
+            <input type="radio" name="rating" id="rating-1" value="1"><label for="rating-1" title="1 ดาว"><span class="visually-hidden">1 ดาว</span></label>
+            <input type="radio" name="rating" id="rating-2" value="2"><label for="rating-2" title="2 ดาว"><span class="visually-hidden">2 ดาว</span></label>
+            <input type="radio" name="rating" id="rating-3" value="3"><label for="rating-3" title="3 ดาว"><span class="visually-hidden">3 ดาว</span></label>
+            <input type="radio" name="rating" id="rating-4" value="4"><label for="rating-4" title="4 ดาว"><span class="visually-hidden">4 ดาว</span></label>
+            <input type="radio" name="rating" id="rating-5" value="5"><label for="rating-5" title="5 ดาว"><span class="visually-hidden">5 ดาว</span></label>
+          </div>
+        </fieldset>
+
+        <label for="review-liked" class="join-label review-field-label">ชอบอะไร <span class="review-optional">(ไม่บังคับ)</span></label>
+        <textarea id="review-liked" class="review-text" maxlength="1000" rows="3"></textarea>
+        <p class="review-counter" id="review-liked-count" aria-live="polite">0/500</p>
+
+        <label for="review-improve" class="join-label review-field-label">อยากให้ปรับอะไร <span class="review-optional">(ไม่บังคับ)</span></label>
+        <textarea id="review-improve" class="review-text" maxlength="1000" rows="3"></textarea>
+        <p class="review-counter" id="review-improve-count" aria-live="polite">0/500</p>
+
+        <label for="review-name" class="join-label review-field-label">ชื่อเล่น <span class="review-optional">(ไม่บังคับ เว้นว่างได้)</span></label>
+        <input id="review-name" class="review-name" type="text" maxlength="100" autocomplete="nickname" placeholder="เช่น มะลิ">
+
+        <p class="join-error" id="review-error" role="alert"></p>
+        <button type="submit" class="btn-draw join-button" id="review-button">ส่งรีวิว</button>
+        <p class="join-privacy">วิทยากรอ่านรีวิวนี้คนเดียว ไม่ขึ้นจอและไม่เปิดให้คนอื่นเห็น ส่งซ้ำจากเครื่องนี้ได้ รีวิวใหม่จะแทนอันเดิม</p>
+      </form>
+    </section>
+
+    <section class="panel join-done" id="thanks-panel" hidden aria-live="polite">
+      <p class="join-check" aria-hidden="true">✓</p>
+      <p class="review-thanks">ขอบคุณสำหรับรีวิว</p>
+      <p>วิทยากรได้รับแล้ว</p>
+      <button type="button" class="review-edit" id="review-edit">แก้ไขรีวิว</button>
+    </section>
+  </main>
+</body>
+</html>
