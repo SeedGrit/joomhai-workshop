@@ -1,4 +1,4 @@
-// หน้าผลรีวิวของวิทยากร: ลิงก์คือ /reviews#key=<กุญแจวิทยากร> แบบเดียวกับจอเวที
+// หน้าผลรีวิวของผู้จัด: ลิงก์คือ /reviews#key=<HOST_KEY> แบบเดียวกับจอเวที
 // กุญแจอ่านจาก fragment (ไม่ถูกส่งไปเซิร์ฟเวอร์) แล้วลบออกจากแถบที่อยู่ เก็บใน sessionStorage ของแท็บนี้เท่านั้น
 // ไม่ใส่ใน query และไม่เก็บถาวรในเครื่อง ทุกข้อความของรีวิววาดด้วย textContent
 import { formatTime, reviewsCsv } from "./reviews-csv.js";
@@ -107,7 +107,7 @@ async function clearAll() {
 
 $("boot-note").remove();
 if (!hostKey) {
-  showError("ต้องเปิดหน้านี้ด้วยลิงก์วิทยากร (/reviews#key=…)");
+  showError("ต้องเปิดหน้านี้ด้วยลิงก์ผู้จัด (/reviews#key=…)");
 } else {
   $("reviews-refresh").addEventListener("click", refresh);
   $("reviews-download").addEventListener("click", download);

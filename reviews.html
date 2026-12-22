@@ -4,11 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#030818">
-  <!-- หน้าของวิทยากรเท่านั้น: เปิดด้วย /reviews#key=<กุญแจวิทยากร> ไม่ให้เครื่องมือค้นหาเก็บ และไม่ส่ง referrer -->
+  <!-- หน้าของผู้จัดเท่านั้น: เปิดด้วย /reviews#key=<HOST_KEY> ไม่ให้เครื่องมือค้นหาเก็บ และไม่ส่ง referrer -->
   <meta name="robots" content="noindex, nofollow">
   <meta name="referrer" content="no-referrer">
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
-  <title>ผลรีวิว (วิทยากร)</title>
+  <title>ผลรีวิว (ผู้จัด)</title>
   <link rel="stylesheet" href="src/style.css">
   <link rel="stylesheet" href="src/live.css">
   <link rel="stylesheet" href="src/review.css">
@@ -17,14 +17,14 @@
 <body class="join-page reviews-page">
   <div class="scene" aria-hidden="true"><i class="scene-stars"></i><i class="scene-horizon"></i><i class="scene-frame"></i></div>
 
+  <!-- ชื่องาน: Worker แบบรีวิวแทนข้อความในแท็ก data-event="name" ด้วย vars EVENT_NAME ของ wrangler.review.jsonc -->
   <header class="topbar">
-    <p class="wordmark">จุ่มให้</p>
-    <p class="camp" lang="en">YWC21</p>
+    <p class="wordmark" lang="en" data-event="name">VibeVai Meetup</p>
   </header>
 
   <div class="join-intro">
     <h1>ผลรีวิว</h1>
-    <p>เห็นเฉพาะวิทยากร (เปิดด้วยลิงก์วิทยากร)</p>
+    <p>เห็นเฉพาะผู้จัด (เปิดด้วยลิงก์ผู้จัด)</p>
   </div>
 
   <p class="boot-note" id="boot-note">

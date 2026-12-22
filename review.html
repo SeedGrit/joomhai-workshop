@@ -4,8 +4,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#030818">
+  <!-- แบบรีวิวของงานเดียว ไม่ให้เครื่องมือค้นหาเก็บ (Worker แบบรีวิวส่ง X-Robots-Tag และ robots.txt ด้วย) -->
+  <meta name="robots" content="noindex, nofollow">
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
-  <title>รีวิวการบรรยาย</title>
+  <title data-event="title">รีวิวงาน Meetup 26 ธ.ค. 2569</title>
   <link rel="stylesheet" href="src/style.css">
   <link rel="stylesheet" href="src/live.css">
   <link rel="stylesheet" href="src/review.css">
@@ -15,14 +17,14 @@
   <!-- ลายพื้นหลังชุดเดียวกับหน้าเข้าร่วม -->
   <div class="scene" aria-hidden="true"><i class="scene-stars"></i><i class="scene-horizon"></i><i class="scene-frame"></i></div>
 
+  <!-- ชื่องาน: Worker แบบรีวิวแทนข้อความในแท็ก data-event ด้วย vars EVENT_NAME / EVENT_TITLE ของ wrangler.review.jsonc -->
   <header class="topbar">
-    <p class="wordmark">จุ่มให้</p>
-    <p class="camp" lang="en">YWC21</p>
+    <p class="wordmark" lang="en" data-event="name">VibeVai Meetup</p>
   </header>
 
   <div class="join-intro">
-    <h1>รีวิว<wbr>การบรรยาย</h1>
-    <p>ใช้เวลาไม่ถึงนาที ช่วยให้ครั้งหน้าดีขึ้น</p>
+    <h1 data-event="title">รีวิวงาน Meetup 26 ธ.ค. 2569</h1>
+    <p>ใช้เวลาไม่ถึงนาที ช่วยให้งานครั้งหน้าดีขึ้น</p>
   </div>
 
   <p class="boot-note" id="boot-note">
@@ -56,14 +58,14 @@
 
         <p class="join-error" id="review-error" role="alert"></p>
         <button type="submit" class="btn-draw join-button" id="review-button">ส่งรีวิว</button>
-        <p class="join-privacy">วิทยากรอ่านรีวิวนี้คนเดียว ไม่ขึ้นจอและไม่เปิดให้คนอื่นเห็น ส่งซ้ำจากเครื่องนี้ได้ รีวิวใหม่จะแทนอันเดิม</p>
+        <p class="join-privacy">ผู้จัดเท่านั้นที่อ่านรีวิวนี้ ไม่ขึ้นจอและไม่เปิดให้คนอื่นเห็น ส่งซ้ำจากเครื่องนี้ได้ รีวิวใหม่จะแทนอันเดิม</p>
       </form>
     </section>
 
     <section class="panel join-done" id="thanks-panel" hidden aria-live="polite">
       <p class="join-check" aria-hidden="true">✓</p>
       <p class="review-thanks">ขอบคุณสำหรับรีวิว</p>
-      <p>วิทยากรได้รับแล้ว</p>
+      <p>ผู้จัดได้รับแล้ว</p>
       <button type="button" class="review-edit" id="review-edit">แก้ไขรีวิว</button>
     </section>
   </main>

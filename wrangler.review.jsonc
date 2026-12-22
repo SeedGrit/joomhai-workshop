@@ -1,0 +1,39 @@
+// config ของ Worker แบบรีวิว (review.menn.me) สำหรับ VibeVai Meetup 26 ธ.ค. 2569 ไม่ใช่ของ Worker กลาง (wrangler.jsonc)
+// Worker แยกตัว ชื่อ ที่เก็บ (Durable Object) และ secret แยกจาก Worker กลางทั้งหมด deploy ตัวนี้ไม่แตะ ywc21.menn.me
+// deploy: npx --yes wrangler@4.171.0 deploy -c wrangler.review.jsonc
+// กุญแจผู้จัด: npx --yes wrangler@4.171.0 secret put HOST_KEY -c wrangler.review.jsonc (ผลรีวิวเปิดที่ /reviews#key=<HOST_KEY>)
+// ไม่มีรหัสบัญชีหรือ token ในไฟล์นี้: wrangler อ่านจากการ login หรือ CLOUDFLARE_ACCOUNT_ID / CLOUDFLARE_API_TOKEN
+// ขั้นตอนเต็มอยู่ใน docs/admin.md หัวข้อ "Worker แบบรีวิว (review.menn.me)"
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "review-menn",
+  "main": "worker/review-worker.js",
+  "compatibility_date": "2026-12-01",
+  // โดเมนเอง: Cloudflare สร้าง DNS และใบรับรองให้ตอน deploy (โซน menn.me ต้องอยู่ในบัญชีเดียวกัน)
+  "routes": [{ "pattern": "review.menn.me", "custom_domain": true }],
+  // ไม่เปิดที่อยู่ workers.dev และลิงก์ preview: เข้าได้ทางโดเมนเองทางเดียว
+  "workers_dev": false,
+  "preview_urls": false,
+  // ชื่องานบนหน้า /review และ /reviews (worker/review-site.js แทนข้อความในแท็ก data-event) ลบทิ้ง = ใช้ข้อความใน HTML
+  "vars": {
+    "EVENT_NAME": "VibeVai Meetup",
+    "EVENT_TITLE": "รีวิวงาน Meetup 26 ธ.ค. 2569"
+  },
+  "assets": {
+    // รากของ repo ตัดไฟล์ด้วย .assetsignore เหมือน Worker กลาง แต่ทุกคำขอเข้า Worker ก่อน (run_worker_first: true)
+    //   แล้ว worker/review-site.js เสิร์ฟเฉพาะสองหน้าของแบบรีวิวและไฟล์ที่มันโหลด หน้าอื่นของ repo ได้ 404
+    "directory": "./",
+    "binding": "ASSETS",
+    "run_worker_first": true,
+    "html_handling": "auto-trailing-slash",
+    // Worker ตอบ 404 เองก่อนถึงไฟล์นิ่ง ค่านี้ใช้แค่กรณีไฟล์ในรายการหายไปจาก repo
+    "not_found_handling": "none"
+  },
+  "durable_objects": {
+    "bindings": [{ "name": "REVIEWS", "class_name": "ReviewBox" }]
+  },
+  // Durable Object แบบ SQLite ประกาศด้วย exports แบบเดียวกับ wrangler.jsonc (ใช้ร่วมกับ "migrations" ไม่ได้)
+  "exports": {
+    "ReviewBox": { "type": "durable-object", "storage": "sqlite" }
+  }
+}

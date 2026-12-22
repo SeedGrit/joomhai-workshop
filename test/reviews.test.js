@@ -257,8 +257,11 @@ test("หน้าแบบรีวิวและหน้าผลรีว�
     assert.match(html.split("</head>")[0], /<link rel="icon" type="image\/svg\+xml" href="\/favicon\.svg">/, page);
     assert.match(html, /<meta name="theme-color" content="#030818">/, page);
   }
-  assert.match(read("review.html"), /วิทยากรอ่านรีวิวนี้คนเดียว/);
-  assert.match(read("reviews.html"), /<meta name="robots" content="noindex, nofollow">/);
+  assert.match(read("review.html"), /ผู้จัดเท่านั้นที่อ่านรีวิวนี้/);
+  for (const page of ["review.html", "reviews.html"]) {
+    assert.match(read(page), /<meta name="robots" content="noindex, nofollow">/, page);
+    assert.doesNotMatch(read(page), /YWC|วิทยากร/i, page);
+  }
   for (const js of ["src/review.js", "src/reviews-host.js", "src/reviews-csv.js"]) {
     const code = read(js);
     assert.doesNotMatch(code, /innerHTML|insertAdjacentHTML|outerHTML|document\.write/, js);
@@ -285,7 +288,7 @@ before(async () => {
 after(() => new Promise((done) => server.close(done)));
 
 test("เซิร์ฟเวอร์ในเครื่อง: /review และ /reviews เปิดได้ และ API รีวิวใช้ได้", async () => {
-  for (const [path, words] of [["/review", "รีวิวการบรรยาย"], ["/reviews", "ผลรีวิว"], ["/review.html", "รีวิวการบรรยาย"]]) {
+  for (const [path, words] of [["/review", "รีวิวงาน Meetup"], ["/reviews", "ผลรีวิว"], ["/review.html", "รีวิวงาน Meetup"]]) {
     const res = await fetch(`${base}${path}`);
     assert.equal(res.status, 200, path);
     assert.equal(res.headers.get("content-type"), "text/html; charset=utf-8", path);

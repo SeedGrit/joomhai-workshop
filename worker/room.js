@@ -24,7 +24,7 @@ const MAX_BODY_BYTES = 2048;
 const MAX_ROUND_BODY_BYTES = 4096;
 const MAX_SIMULATION_BODY_BYTES = 48 * 1024;
 const STATE_KEY = "room";
-const TOKEN_PATTERN = /^[A-Za-z0-9_-]{16,64}$/;
+export const TOKEN_PATTERN = /^[A-Za-z0-9_-]{16,64}$/;
 
 const MESSAGES = {
   badJson: "ข้อมูลที่ส่งมาอ่านไม่ได้ ลองโหลดหน้าใหม่แล้วกดอีกครั้ง",
@@ -288,7 +288,9 @@ export function memoryStore() {
 
 // ---- HTTP ----
 
-function json(status, body) {
+// ตัวช่วย HTTP ด้านล่าง (json readJson hostChecker serialQueue routeRequest) ใช้ร่วมกับ Worker แบบรีวิว (worker/review-box.js)
+
+export function json(status, body) {
   return new Response(JSON.stringify(body), {
     status,
     headers: {
@@ -324,7 +326,7 @@ async function readLimited(request, limit) {
   return bytes;
 }
 
-async function readJson(request, limit = MAX_BODY_BYTES) {
+export async function readJson(request, limit = MAX_BODY_BYTES) {
   const declared = Number(request.headers.get("content-length"));
   if (declared > limit) return { error: json(413, { error: MESSAGES.tooLarge }) };
   const bytes = await readLimited(request, limit);
@@ -355,6 +357,41 @@ function bearer(request) {
   return m ? m[1] : null;
 }
 
+export const BAD_TOKEN_MESSAGE = MESSAGES.badToken;
+
+/** ตัวตรวจกุญแจวิทยากร/ผู้จัดจาก Authorization: Bearer ถ้า hostKey ว่าง ไม่มีใครผ่าน */
+export function hostChecker(hostKey) {
+  return async function isHost(request) {
+    const given = bearer(request);
+    if (!hostKey || given === null) return false;
+    return sameSecret(given, hostKey);
+  };
+}
+
+/** คิวทำคำขอทีละคำขอ ให้อ่าน-แก้-เขียนสถานะไม่ทับกัน */
+export function serialQueue() {
+  let queue = Promise.resolve();
+  return (fn) => {
+    const run = queue.then(fn, fn);
+    queue = run.catch(() => {});
+    return run;
+  };
+}
+
+/** ส่งคำขอไปตามตาราง {พาธ: {เมธอด: handler}} ไม่มีพาธ = 404 ไม่มีเมธอด = 405 (JSON ทั้งคู่) */
+export function routeRequest(routes, request) {
+  const { pathname } = new URL(request.url);
+  const route = Object.hasOwn(routes, pathname) ? routes[pathname] : null;
+  if (!route) return json(404, { error: MESSAGES.notFound });
+  const handler = Object.hasOwn(route, request.method) ? route[request.method] : null;
+  if (!handler) {
+    const res = json(405, { error: MESSAGES.methodNotAllowed });
+    res.headers.set("allow", Object.keys(route).join(", "));
+    return res;
+  }
+  return handler(request);
+}
+
 /**
  * สร้างห้อง
  * @param {Object} options
@@ -364,12 +401,7 @@ function bearer(request) {
  */
 export function createRoom({ store, hostKey = "", now = Date.now }) {
   // ทำคำขอทีละคำขอ ให้อ่าน-แก้-เขียนสถานะไม่ทับกัน
-  let queue = Promise.resolve();
-  const exclusive = (fn) => {
-    const run = queue.then(fn, fn);
-    queue = run.catch(() => {});
-    return run;
-  };
+  const exclusive = serialQueue();
 
   // ห้องที่ครบ 24 ชั่วโมงแล้วถูกมองว่าว่างทันที แม้นาฬิกาปลุกยังไม่ดัง
   // และสั่งลบในที่เก็บจริงตามคิว (ไม่รอ: load อาจถูกเรียกใน exclusive อยู่แล้ว alarm() ตรวจซ้ำกับสถานะล่าสุดก่อนลบ)
@@ -381,11 +413,7 @@ export function createRoom({ store, hostKey = "", now = Date.now }) {
   };
   const save = (state) => store.put(STATE_KEY, state);
 
-  async function isHost(request) {
-    const given = bearer(request);
-    if (!hostKey || given === null) return false;
-    return sameSecret(given, hostKey);
-  }
+  const isHost = hostChecker(hostKey);
 
   const ROUTES = {
     ...moderationRoutes({ exclusive, load, save, isHost, store }),
@@ -442,16 +470,7 @@ export function createRoom({ store, hostKey = "", now = Date.now }) {
     },
     /** @param {Request} request */
     async fetch(request) {
-      const { pathname } = new URL(request.url);
-      const route = Object.hasOwn(ROUTES, pathname) ? ROUTES[pathname] : null;
-      if (!route) return json(404, { error: MESSAGES.notFound });
-      const handler = Object.hasOwn(route, request.method) ? route[request.method] : null;
-      if (!handler) {
-        const res = json(405, { error: MESSAGES.methodNotAllowed });
-        res.headers.set("allow", Object.keys(route).join(", "));
-        return res;
-      }
-      return handler(request);
+      return routeRequest(ROUTES, request);
     },
   };
 }

@@ -19,6 +19,7 @@
 /package-lock.json
 /wrangler.jsonc
 /wrangler.pair.jsonc
+/wrangler.review.jsonc
 /wrangler.json
 /wrangler.toml
 /LICENSE

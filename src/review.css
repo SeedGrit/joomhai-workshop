@@ -1,6 +1,6 @@
-/* แบบรีวิว (/review) และหน้าผลรีวิวของวิทยากร (/reviews)
+/* แบบรีวิว (/review) และหน้าผลรีวิวของผู้จัด (/reviews)
    โหลดต่อจาก src/style.css และ src/live.css: ใช้สี ฟอนต์ พื้นหลัง และแผงชุดเดียวกับหน้าเข้าร่วม (body มีคลาส join-page)
-   ไม่ใช้สีเหลืองผู้ได้รางวัล ดาวใช้ --gold ของดีไซน์ YWC21 */
+   ไม่ใช้สีเหลืองผู้ได้รางวัล ดาวใช้ --gold ของชุดสีเดียวกับหน้าเข้าร่วม */
 
 /* ---- ช่องกรอก ---- */
 .review-page fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
@@ -41,7 +41,7 @@
 }
 .review-page .review-edit:hover:not(:disabled), .reviews-page .reviews-actions button:hover:not(:disabled) { border-color: var(--gold); }
 
-/* ---- หน้าผลรีวิวของวิทยากร: กว้างกว่าหน้ามือถือ ตารางเลื่อนแนวนอนได้ ---- */
+/* ---- หน้าผลรีวิวของผู้จัด: กว้างกว่าหน้ามือถือ ตารางเลื่อนแนวนอนได้ ---- */
 .reviews-page .join-layout, .reviews-page .join-intro { max-width: 64rem; }
 .reviews-page .topbar { max-width: 64rem; }
 .reviews-summary { display: flex; flex-wrap: wrap; gap: 12px 32px; margin: 0; }
