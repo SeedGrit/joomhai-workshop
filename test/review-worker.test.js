@@ -64,7 +64,7 @@ test("Worker แบบรีวิว: ชื่องานเปลี่ย�
   assert.match(html, /<span class="visually-hidden" lang="en" data-event="name">Demo &#60;Day&#62;<\/span>/);
   assert.match(html, /<title data-event="title">รีวิว A &#38; B<\/title>/);
   const host = await (await custom.call("/reviews")).text();
-  assert.match(host, /<p class="wordmark" lang="en" data-event="name">Demo &#60;Day&#62;<\/p>/);
+  assert.match(host, /<span class="visually-hidden" lang="en" data-event="name">Demo &#60;Day&#62;<\/span>/);
   const plain = await setup({});
   assert.equal(await (await plain.call("/review")).text(), read("review.html"));
   assert.equal(brandHtml('<b data-event="name">x</b>', { EVENT_NAME: "  " }), '<b data-event="name">x</b>');
@@ -132,7 +132,8 @@ test("Worker แบบรีวิว: ไฟล์ทุกตัวที่�
   };
   for (const page of ["review.html", "reviews.html"]) visit(page);
   // เรียก API ด้วย fetch("api/...") แบบสัมพัทธ์จากหน้า
-  for (const js of ["src/review.js", "src/reviews-host.js"]) assert.match(read(js), /fetch\("api\/reviews?"/, js);
+  assert.match(read("src/review.js"), /fetch\("api\/review"/);
+  assert.match(read("src/reviews-auth.js"), /fetchImpl\("api\/reviews"/);
   needed.delete("/review.html");
   needed.delete("/reviews.html");
   for (const path of needed) {

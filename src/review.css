@@ -1,7 +1,8 @@
 /* แบบรีวิวของผู้ร่วมงาน (/review · body.review-page) และหน้าผลรีวิวของผู้จัด (/reviews · body.reviews-page)
    - /review: แบบของ Muse สำหรับ VibeVai Meetup 26 ธ.ค. 2569 (handoff 2026-12-22-meetup-review) โหลดไฟล์นี้ไฟล์เดียว
      ทุกกฎอยู่ใต้ .review-page จึงไม่ทับหน้าอื่น ภาพและฟอนต์อยู่ใน src/review-assets/ (สิทธิ์ฟอนต์อยู่ข้างไฟล์ฟอนต์)
-   - /reviews: โหลดต่อจาก src/style.css และ src/live.css ใช้ชุดสีของหน้าเข้าร่วม (body มีคลาส join-page)
+   - /reviews: body มีทั้ง review-page และ reviews-page ใช้ตัวแปร ฟอนต์ การ์ด และปุ่มชุดเดียวกับ /review
+     กฎเฉพาะหน้าผู้จัดอยู่ท้ายไฟล์ (คลาส .rvs-*) ไม่โหลด style.css/live.css
    ไม่ใช้สีเหลืองผู้ได้รางวัลของหน้าเวที */
 
 /* Seed Loopless (Google Sans Thai Loopless) · SIL OFL 1.1 ดู review-assets/OFL.txt และ TRADEMARKS.md */
@@ -208,29 +209,112 @@ textarea.rv-input { min-height: 74px; height: 74px; resize: vertical; }
   .rv-stars label { transition: none; }
 }
 
-/* ======== หน้าผลรีวิวของผู้จัด (/reviews): กว้างกว่าหน้ามือถือ ตารางเลื่อนแนวนอนได้ ======== */
-.reviews-page .reviews-actions button {
-  margin-top: 18px; padding: 10px 18px; border-radius: 8px;
-  background: transparent; color: var(--gold-soft); border: 1px solid #EECB785E; font-weight: 600;
+/* ======== หน้าผลรีวิวของผู้จัด (/reviews · body.review-page.reviews-page) ========
+   ใช้ตัวแปร --rv-* การ์ด .rv-card ช่อง .rv-input และปุ่ม .rv-submit ของหน้าผู้ร่วมงาน
+   มือถือ: การ์ดเรียงลงคอลัมน์เดียว · จอกว้าง (≥ 900 px): สรุปคะแนนด้านซ้าย (ติดจอ) รายการรีวิวด้านขวา กว้างสุด 1120 px */
+.reviews-page :where(h2, ul, dl, dd) { margin: 0; padding: 0; }
+.reviews-page ul { list-style: none; }
+.reviews-page .rvs-loading { margin: 24px auto 0; color: var(--rv-muted); }
+
+/* ---- การ์ดเข้าสู่ระบบ ---- */
+.rvs-signin { margin-top: 22px; padding-bottom: 20px; }
+.rvs-sub { margin-top: 4px; color: var(--rv-ink-soft); text-wrap: balance; }
+.rvs-key-field { margin-top: 18px; text-align: left; }
+.rvs-label { display: block; font-size: 17px; line-height: 26px; font-weight: 640; }
+.rvs-secret { position: relative; margin-top: 5px; }
+.rvs-secret .rv-input { margin: 0; height: 50px; padding-right: 56px; font-size: 17px; letter-spacing: .02em; }
+.rvs-reveal {
+  position: absolute; top: 2px; right: 2px; bottom: 2px; width: 50px;
+  display: flex; align-items: center; justify-content: center;
+  background: none; border: 0; border-radius: 10px; cursor: pointer; color: var(--rv-ink-soft);
+  -webkit-tap-highlight-color: transparent;
 }
-.reviews-page .reviews-actions button:hover:not(:disabled) { border-color: var(--gold); }
-.reviews-page .join-layout, .reviews-page .join-intro { max-width: 64rem; }
-.reviews-page .topbar { max-width: 64rem; }
-.reviews-summary { display: flex; flex-wrap: wrap; gap: 12px 32px; margin: 0; }
-.reviews-summary div { min-width: 8rem; }
-.reviews-summary dt { color: var(--mist); font-size: 15px; }
-.reviews-summary dd { margin: 0; color: var(--gold); font: 700 40px/1.2 var(--font); font-variant-numeric: tabular-nums; }
-.reviews-actions { display: flex; flex-wrap: wrap; gap: 10px; }
-.reviews-actions button { margin-top: 0 !important; }
-.reviews-page .reviews-actions .reviews-danger { color: var(--alert); border-color: #FFB4B466; }
-.reviews-table-wrap { overflow-x: auto; }
-.reviews-table { width: 100%; border-collapse: collapse; font-size: 15px; }
-.reviews-table th, .reviews-table td {
-  padding: 10px 8px; text-align: left; vertical-align: top;
-  border-bottom: 1px solid var(--hairline);
+.rvs-reveal:hover { color: var(--rv-green); }
+.rvs-reveal:focus-visible { outline: 3px solid var(--rv-green); outline-offset: -3px; }
+.rvs-reveal svg { fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.rvs-reveal[aria-pressed="true"] .rvs-eye-show, .rvs-reveal[aria-pressed="false"] .rvs-eye-hide { display: none; }
+.rvs-key-field .rv-error { margin-top: 8px; padding: 8px 11px; border-radius: 10px; background: #FDECEA; font-size: 15px; }
+.rvs-signin .rv-submit { margin-top: 16px; }
+
+/* ---- ผลรีวิว ---- */
+.rvs-results { max-width: 1120px; margin: 22px auto 0; text-align: left; }
+.rvs-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; max-width: 428px; margin: 0 auto; }
+.rvs-title { font-size: 25px; line-height: 34px; font-weight: 700; }
+/* หัวเรื่องรับโฟกัสจากสคริปต์หลังเข้าสู่ระบบ (tabindex=-1 ไม่อยู่ในลำดับ Tab) ไม่ต้องมีกรอบ */
+.rvs-title:focus { outline: none; }
+.rvs-link {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 12px;
+  background: #FFFEF5B3; border: 1px solid var(--rv-line); border-radius: 999px; cursor: pointer;
+  color: var(--rv-green); font-size: 15px; font-weight: 620;
 }
-.reviews-table th { color: var(--mist); font-weight: 600; white-space: nowrap; }
-.reviews-table td { color: var(--paper); white-space: pre-wrap; overflow-wrap: anywhere; min-width: 6rem; }
-.reviews-table td.reviews-rating { color: var(--gold); white-space: nowrap; }
-.reviews-table td.reviews-time { color: var(--mist); white-space: nowrap; }
-.reviews-empty { color: var(--mist); margin: 0; }
+.rvs-link:hover { background: var(--rv-paper); border-color: var(--rv-green); }
+.rvs-link:focus-visible { outline: 3px solid var(--rv-green); outline-offset: 2px; }
+.rvs-link svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.rvs-error {
+  max-width: 428px; margin: 12px auto 0; padding: 10px 14px; border-radius: 12px;
+  background: #FDECEA; color: var(--rv-error); font-size: 15px; font-weight: 560;
+}
+.rvs-error:empty { display: none; }
+.rvs-grid { display: grid; gap: 16px; margin-top: 4px; }
+.rvs-grid .rv-card { margin-top: 12px; max-width: 428px; width: 100%; }
+
+.rvs-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.rvs-stats div { padding: 12px 14px; border-radius: 16px; background: #E3F0DA; }
+.rvs-stats dt { color: var(--rv-ink-soft); font-size: 14px; font-weight: 560; }
+.rvs-stats dd { color: var(--rv-green); font-size: 38px; line-height: 1.15; font-weight: 720; font-variant-numeric: tabular-nums; }
+.rvs-dist { display: grid; gap: 6px; margin-top: 16px; }
+.rvs-dist li { display: grid; grid-template-columns: 3.4em 1fr 2.2em; align-items: center; gap: 10px; font-size: 14px; }
+.rvs-dist-label { color: var(--rv-ink-soft); white-space: nowrap; }
+.rvs-dist-bar { height: 10px; border-radius: 999px; background: #E3F0DA; overflow: hidden; }
+.rvs-dist-bar i { display: block; height: 100%; border-radius: inherit; background: var(--rv-green); }
+.rvs-dist-count { text-align: right; font-variant-numeric: tabular-nums; font-weight: 620; }
+.rvs-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 18px; padding-top: 16px; border-top: 1px dashed #A7C4AE; }
+.rvs-button {
+  min-height: 46px; padding: 0 14px; border-radius: 12px; cursor: pointer;
+  background: #fff; border: 1px solid var(--rv-field-line); color: var(--rv-green);
+  font-size: 16px; font-weight: 620;
+  -webkit-tap-highlight-color: transparent;
+}
+.rvs-button:hover:not(:disabled) { border-color: var(--rv-green); background: #F4FAEF; }
+.rvs-button:focus-visible { outline: 3px solid var(--rv-green); outline-offset: 2px; }
+.rvs-button:disabled { cursor: not-allowed; opacity: .5; }
+#reviews-download { background: var(--rv-green); border-color: var(--rv-green); color: var(--rv-paper); }
+#reviews-download:hover:not(:disabled) { background: #123F2F; }
+.rvs-danger { grid-column: 1 / -1; color: var(--rv-error); border-color: #E2A9A4; }
+.rvs-danger:hover:not(:disabled) { border-color: var(--rv-error); background: #FDF3F2; }
+
+.rvs-list { max-width: 428px; width: 100%; margin: 0 auto; }
+.rvs-list-title { margin-top: 12px; font-size: 19px; line-height: 26px; font-weight: 680; }
+.rvs-list-hint { margin-left: 6px; color: var(--rv-muted); font-size: 14px; font-weight: 450; }
+.reviews-page .rvs-empty { margin-top: 10px; text-align: center; color: var(--rv-muted); }
+.rvs-items { display: grid; gap: 12px; margin-top: 10px; }
+.rvs-item {
+  min-width: 0; padding: 16px 18px; background: var(--rv-paper);
+  border: 1px solid var(--rv-line); border-radius: 20px; box-shadow: 0 7px 22px #1646330C;
+}
+.rvs-item-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.rvs-name { min-width: 0; font-size: 17px; font-weight: 650; overflow-wrap: anywhere; }
+.rvs-name.is-anon { color: var(--rv-muted); font-weight: 520; }
+.rvs-score { flex: none; display: flex; align-items: center; }
+.rvs-stars { color: #E0A019; font-size: 18px; letter-spacing: 1px; line-height: 1; }
+.rvs-time { margin-top: 2px; color: var(--rv-muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+.rvs-quote { margin-top: 12px; padding-left: 12px; border-left: 3px solid var(--rv-lime); }
+.rvs-quote + .rvs-quote { border-left-color: #A8D7C5; }
+.rvs-quote-title { color: var(--rv-ink-soft); font-size: 13px; font-weight: 620; }
+.rvs-quote-text { margin-top: 1px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.rvs-only-stars { margin-top: 10px; color: var(--rv-muted); font-size: 14px; }
+
+@media (min-width: 900px) {
+  .reviews-page .rv-page { padding: 40px 32px 56px; }
+  .rvs-toolbar, .rvs-error { max-width: none; }
+  .rvs-grid { grid-template-columns: 360px minmax(0, 1fr); gap: 28px; align-items: start; }
+  .rvs-side { position: sticky; top: 24px; }
+  .rvs-grid .rv-card { max-width: none; }
+  .rvs-list { max-width: none; }
+  .rvs-items { grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; }
+  .rvs-title { font-size: 30px; line-height: 40px; }
+}
+@media (max-width: 370px) {
+  .rvs-stats dd { font-size: 32px; }
+  .rvs-item { padding-inline: 15px; }
+}

@@ -1,86 +1,151 @@
-// หน้าผลรีวิวของผู้จัด: ลิงก์คือ /reviews#key=<HOST_KEY> แบบเดียวกับจอเวที
-// กุญแจอ่านจาก fragment (ไม่ถูกส่งไปเซิร์ฟเวอร์) แล้วลบออกจากแถบที่อยู่ เก็บใน sessionStorage ของแท็บนี้เท่านั้น
-// ไม่ใส่ใน query และไม่เก็บถาวรในเครื่อง ทุกข้อความของรีวิววาดด้วย textContent
+// หน้าผลรีวิวของผู้จัด (/reviews): เข้าด้วยลิงก์ /reviews#key=<HOST_KEY> หรือพิมพ์กุญแจในการ์ด «กุญแจผู้จัด»
+// การตรวจและจำกุญแจอยู่ใน src/reviews-auth.js (localStorage ของเบราว์เซอร์นี้ · «ออกจากระบบ» ลบทิ้ง)
+// กุญแจส่งเฉพาะใน header Authorization ไม่ใส่ใน query ไม่พิมพ์ลง console ทุกข้อความของรีวิววาดด้วย textContent
 import { formatTime, reviewsCsv } from "./reviews-csv.js";
+import { AUTH_TEXT, callReviews, keyStore, restoreSession, signIn } from "./reviews-auth.js";
 
 const $ = (id) => document.getElementById(id);
-const KEY_STORAGE = "joomhai.hostKey";
-const TIMEOUT_MS = 15000;
-const deadline = (ms) => (typeof AbortSignal.timeout === "function" ? AbortSignal.timeout(ms) : undefined);
+const store = keyStore(globalThis.localStorage);
+const api = (...args) => fetch(...args);
+const EMPTY = Object.freeze({ count: 0, average: null, reviews: [] });
 
-function takeHostKey() {
-  const fromHash = new URLSearchParams(location.hash.slice(1)).get("key");
-  if (fromHash) {
-    try {
-      sessionStorage.setItem(KEY_STORAGE, fromHash);
-    } catch {}
-    history.replaceState(null, "", location.pathname + location.search);
-    return fromHash;
-  }
-  try {
-    return sessionStorage.getItem(KEY_STORAGE);
-  } catch {
-    return null;
-  }
+let hostKey = null;
+let current = EMPTY;
+
+// ---- การ์ดเข้าสู่ระบบ ----
+const keyInput = $("signin-key");
+
+function setSigninError(text) {
+  $("signin-error").textContent = text;
+  if (text) keyInput.setAttribute("aria-invalid", "true");
+  else keyInput.removeAttribute("aria-invalid");
 }
 
-const hostKey = takeHostKey();
-let current = { count: 0, average: null, reviews: [] };
+function setReveal(on) {
+  keyInput.type = on ? "text" : "password";
+  $("signin-reveal").setAttribute("aria-pressed", String(on));
+}
 
+function setBusy(busy) {
+  $("signin-button").disabled = busy;
+  $("signin-button-text").textContent = busy ? "กำลังตรวจกุญแจ…" : "เข้าดูผลรีวิว";
+}
+
+function showSignin(message = "") {
+  hostKey = null;
+  current = EMPTY;
+  $("reviews-body").replaceChildren();
+  $("results-panel").hidden = true;
+  $("loading-note").hidden = true;
+  $("signin-panel").hidden = false;
+  keyInput.value = "";
+  setReveal(false);
+  setSigninError(message);
+  keyInput.focus();
+}
+
+async function onSignin(event) {
+  event.preventDefault();
+  if ($("signin-button").disabled) return;
+  setBusy(true);
+  const result = await signIn(keyInput.value, { fetch: api, store });
+  setBusy(false);
+  if (result.ok) {
+    hostKey = result.key;
+    keyInput.value = "";
+    setSigninError("");
+    showResults(result.data);
+    $("results-heading").focus();
+    return;
+  }
+  setSigninError(result.message);
+  keyInput.focus();
+  keyInput.select();
+}
+
+// ---- ผลรีวิว ----
 const showError = (text) => {
   $("reviews-error").textContent = text;
 };
 
-function cell(text, className) {
-  const td = document.createElement("td");
-  if (className) td.className = className;
-  td.textContent = text;
-  return td;
+const el = (tag, className, text) => {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined) node.textContent = text;
+  return node;
+};
+
+function reviewItem(r) {
+  const li = el("li", "rvs-item");
+  const head = el("div", "rvs-item-head");
+  const who = el("p", r.name ? "rvs-name" : "rvs-name is-anon", r.name || "(ไม่ระบุชื่อ)");
+  const score = el("p", "rvs-score");
+  const starsText = el("span", "rvs-stars", "★".repeat(r.rating) + "☆".repeat(5 - r.rating));
+  starsText.setAttribute("aria-hidden", "true");
+  score.append(starsText, el("span", "visually-hidden", `${r.rating} จาก 5 ดาว`));
+  head.append(who, score);
+  li.append(head, el("p", "rvs-time", formatTime(r.at)));
+  for (const [title, text] of [["ชอบอะไร", r.liked], ["อยากให้ปรับอะไร", r.improve]]) {
+    if (!text) continue;
+    const block = el("div", "rvs-quote");
+    block.append(el("p", "rvs-quote-title", title), el("p", "rvs-quote-text", text));
+    li.append(block);
+  }
+  if (!r.liked && !r.improve) li.append(el("p", "rvs-only-stars", "ให้ดาวอย่างเดียว"));
+  return li;
+}
+
+function renderDistribution(reviews) {
+  const total = reviews.length;
+  const rows = [5, 4, 3, 2, 1].map((n) => {
+    const count = reviews.filter((r) => r.rating === n).length;
+    const li = el("li");
+    const bar = el("span", "rvs-dist-bar");
+    bar.setAttribute("aria-hidden", "true");
+    const fill = el("i");
+    fill.style.width = total ? `${(count / total) * 100}%` : "0";
+    bar.append(fill);
+    li.append(el("span", "rvs-dist-label", `${n} ดาว`), bar, el("span", "rvs-dist-count", String(count)));
+    return li;
+  });
+  $("reviews-dist").replaceChildren(...rows);
 }
 
 function render(data) {
   current = data;
   $("reviews-count").textContent = String(data.count);
   $("reviews-average").textContent = data.average === null ? "–" : data.average.toFixed(2);
-  const rows = data.reviews.map((r) => {
-    const tr = document.createElement("tr");
-    tr.append(
-      cell(formatTime(r.at), "reviews-time"),
-      cell(r.name || "(ไม่ระบุ)"),
-      cell(`${"★".repeat(r.rating)} ${r.rating}`, "reviews-rating"),
-      cell(r.liked),
-      cell(r.improve),
-    );
-    return tr;
-  });
-  $("reviews-body").replaceChildren(...rows);
-  $("reviews-table").hidden = rows.length === 0;
-  $("reviews-empty").hidden = rows.length !== 0;
-  $("reviews-download").disabled = rows.length === 0;
-  $("reviews-clear").disabled = rows.length === 0;
-  $("reviews-panel").hidden = false;
-  $("reviews-list-panel").hidden = false;
+  renderDistribution(data.reviews);
+  // ล่าสุดขึ้นก่อน (API เรียงจากเก่าไปใหม่ CSV คงลำดับของ API)
+  const items = [...data.reviews].reverse().map(reviewItem);
+  $("reviews-body").replaceChildren(...items);
+  $("reviews-body").hidden = items.length === 0;
+  $("reviews-empty").hidden = items.length !== 0;
+  $("reviews-download").disabled = items.length === 0;
+  $("reviews-clear").disabled = items.length === 0;
 }
 
-async function call(method) {
-  const res = await fetch("api/reviews", {
-    method,
-    cache: "no-store",
-    signal: deadline(TIMEOUT_MS),
-    headers: { authorization: `Bearer ${hostKey}` },
-  });
-  const body = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(body.error || "โหลดรีวิวไม่สำเร็จ ลองอีกครั้ง");
-  return body;
+function showResults(data, message = "") {
+  $("signin-panel").hidden = true;
+  $("loading-note").hidden = true;
+  $("results-panel").hidden = false;
+  render(data ?? EMPTY);
+  showError(message);
 }
 
-async function refresh() {
-  try {
-    render(await call("GET"));
+async function run(method) {
+  const result = await callReviews(api, hostKey, method);
+  if (result.ok) {
+    render(result.data);
     showError("");
-  } catch (err) {
-    showError(err instanceof TypeError || err?.name === "TimeoutError" ? "เชื่อมต่อไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองอีกครั้ง" : err.message);
+    return;
   }
+  if (result.reason === "wrong") {
+    store.clear();
+    showSignin(AUTH_TEXT.expired);
+    return;
+  }
+  showError(result.message);
 }
 
 function download() {
@@ -95,22 +160,39 @@ function download() {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-async function clearAll() {
+function clearAll() {
   if (!confirm(`ล้างรีวิวทั้งหมด ${current.count} รายการ? ลบแล้วกู้คืนไม่ได้ (ดาวน์โหลด CSV เก็บไว้ก่อนได้)`)) return;
-  try {
-    render(await call("DELETE"));
-    showError("");
-  } catch (err) {
-    showError(err.message);
+  return run("DELETE");
+}
+
+function signOut() {
+  store.clear();
+  showSignin("");
+}
+
+$("signin-form").addEventListener("submit", onSignin);
+$("signin-reveal").addEventListener("click", () => {
+  setReveal(keyInput.type === "password");
+  keyInput.focus();
+});
+$("reviews-refresh").addEventListener("click", () => run("GET"));
+$("reviews-download").addEventListener("click", download);
+$("reviews-clear").addEventListener("click", clearAll);
+$("reviews-logout").addEventListener("click", signOut);
+$("boot-note").remove();
+$("loading-note").hidden = false;
+
+async function boot() {
+  const result = await restoreSession({ location, history, store, fetch: api });
+  if (result.view === "signin") showSignin(result.message);
+  else {
+    hostKey = result.key;
+    showResults(result.data, result.message ?? "");
   }
 }
 
-$("boot-note").remove();
-if (!hostKey) {
-  showError("ต้องเปิดหน้านี้ด้วยลิงก์ผู้จัด (/reviews#key=…)");
-} else {
-  $("reviews-refresh").addEventListener("click", refresh);
-  $("reviews-download").addEventListener("click", download);
-  $("reviews-clear").addEventListener("click", clearAll);
-  refresh();
-}
+// วางลิงก์ #key=… ในแท็บที่เปิดหน้านี้อยู่แล้ว (เบราว์เซอร์ไม่โหลดหน้าใหม่เมื่อเปลี่ยนแค่ fragment)
+addEventListener("hashchange", () => {
+  if (new URLSearchParams(location.hash.slice(1)).has("key")) boot();
+});
+await boot();

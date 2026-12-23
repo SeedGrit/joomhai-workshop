@@ -128,7 +128,8 @@ Worker กลางเสิร์ฟหน้าแรกเวิร์กช�
 ### แบบรีวิว (`/review` และ `/reviews`)
 
 - ผู้เรียนเปิด `https://joomhai-workshop.<subdomain>.workers.dev/review` ส่งรีวิวได้เครื่องละหนึ่งอัน ส่งซ้ำแล้วแทนอันเดิม ห้องรับสูงสุด 500 รีวิว
-- ผลรีวิวเปิดด้วย `/reviews#key=<HOST_KEY>` แบบเดียวกับลิงก์วิทยากรของจอเวที (กุญแจอยู่หลัง `#` และหน้าลบออกจากแถบที่อยู่หลังเปิด) มีปุ่ม "ดาวน์โหลด CSV" (UTF-8 เปิดใน Excel/Google Sheets ได้) และปุ่ม "ล้างรีวิวทั้งหมด"
+- ผลรีวิว: เปิด `/reviews` แล้วพิมพ์กุญแจผู้จัด (`HOST_KEY`) ในช่อง «กุญแจผู้จัด» กด Enter หรือ «เข้าดูผลรีวิว» หน้าตรวจกุญแจกับเซิร์ฟเวอร์ (ส่งทาง header `Authorization` เท่านั้น) ถูกแล้วจำไว้ใน localStorage ของเบราว์เซอร์นั้น กด «ออกจากระบบ» เพื่อลบ (ใช้เครื่องร่วมกับคนอื่นต้องกดทุกครั้ง)
+  ลิงก์ `/reviews#key=<HOST_KEY>` ยังใช้ได้ (กุญแจอยู่หลัง `#` หน้าลบออกจากแถบที่อยู่และจำไว้เช่นกัน) เปลี่ยน `HOST_KEY` แล้วกุญแจที่จำไว้ใช้ไม่ได้ หน้ากลับไปถามกุญแจเอง มีปุ่ม "ดาวน์โหลด CSV" (UTF-8 เปิดใน Excel/Google Sheets ได้) และปุ่ม "ล้างรีวิวทั้งหมด"
 - รีวิวเก็บในห้องเดียวกันแต่แยกคีย์ นาฬิกาปลุก 24 ชั่วโมงและปุ่ม "เริ่มใหม่" ไม่ลบรีวิว ดาวน์โหลด CSV เก็บไว้แล้วกด "ล้างรีวิวทั้งหมด" เอง (หรือลบ Worker กลาง)
 - ในเครื่อง: `http://127.0.0.1:5173/review` และ `http://127.0.0.1:5173/reviews#key=dev-host-key` โค้ดอยู่ใน `worker/reviews.js`
 - งานที่ไม่ใช่คาบเวิร์กชอป (เช่น Meetup) ใช้ Worker แบบรีวิวแยกตัวในหัวข้อถัดไป ไม่ใช้ Worker กลาง
@@ -148,10 +149,10 @@ Worker กลางเสิร์ฟหน้าแรกเวิร์กช�
 1. `npx --yes wrangler@4.171.0 deploy -c wrangler.review.jsonc`
 2. สุ่มกุญแจผู้จัดใหม่ (อย่าใช้ซ้ำกับ Worker กลาง) ด้วย `node -e "console.log(require('node:crypto').randomBytes(24).toString('base64url'))"`
    แล้ว `npx --yes wrangler@4.171.0 secret put HOST_KEY -c wrangler.review.jsonc` วางกุญแจนั้น (คำสั่งนี้ deploy รุ่นใหม่ให้ทันที)
-3. ลิงก์ผู้เข้าร่วม (ทำ QR): `https://review.menn.me/review` · ลิงก์ผู้จัด: `https://review.menn.me/reviews#key=<HOST_KEY>` (ห้ามแชร์)
+3. ลิงก์ผู้เข้าร่วม (ทำ QR): `https://review.menn.me/review` · ผู้จัด: เปิด `https://review.menn.me/reviews` แล้วพิมพ์กุญแจผู้จัด หรือใช้ลิงก์ `https://review.menn.me/reviews#key=<HOST_KEY>` (ห้ามแชร์)
 4. หลังงาน: ดาวน์โหลด CSV แล้วกด "ล้างรีวิวทั้งหมด" ถ้าไม่ใช้ต่อ ลบทั้ง Worker และรีวิวด้วย `npx --yes wrangler@4.171.0 delete -c wrangler.review.jsonc`
 
-ลองในเครื่อง: `node tools/serve-review.mjs` แล้วเปิด `http://127.0.0.1:5174/review` และ `http://127.0.0.1:5174/reviews#key=dev-host-key`
+ลองในเครื่อง: `node tools/serve-review.mjs` แล้วเปิด `http://127.0.0.1:5174/review` และ `http://127.0.0.1:5174/reviews` (พิมพ์กุญแจ `dev-host-key`) หรือ `http://127.0.0.1:5174/reviews#key=dev-host-key`
 
 ### สคริปต์ (Node ล้วน ไม่มี dependency)
 

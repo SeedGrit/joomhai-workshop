@@ -250,29 +250,37 @@ test("CSV: BOM ของ UTF-8 หัวตารางไทย ครอบ \"
 
 // ---- หน้าเว็บ ----
 
-test("หน้าแบบรีวิวและหน้าผลรีวิว: ไม่โหลดจากเน็ต ใช้ไอคอนเดียวกัน วาดข้อความด้วย textContent กุญแจไม่อยู่ใน query/localStorage", () => {
+test("หน้าแบบรีวิวและหน้าผลรีวิว: ไม่โหลดจากเน็ต ใช้ไอคอนและแบบเดียวกัน วาดข้อความด้วย textContent กุญแจไม่อยู่ใน query", () => {
   for (const page of ["review.html", "reviews.html"]) {
     const html = read(page);
     assert.doesNotMatch(html, /(href|src)=["'](https?:)?\/\//, page);
     assert.match(html.split("</head>")[0], /<link rel="icon" type="image\/svg\+xml" href="\/favicon\.svg">/, page);
   }
-  // หน้าผู้ร่วมงานใช้สีของแบบ VibeVai Meetup หน้าผู้จัดคงสีเดิม
-  assert.match(read("review.html"), /<meta name="theme-color" content="#E3F0DA">/);
-  assert.match(read("reviews.html"), /<meta name="theme-color" content="#030818">/);
+  // สองหน้าใช้แบบ VibeVai Meetup ชุดเดียวกัน (src/review.css) ไม่โหลด style.css/live.css ของหน้าเวที
+  for (const page of ["review.html", "reviews.html"]) {
+    const html = read(page);
+    assert.match(html, /<meta name="theme-color" content="#E3F0DA">/, page);
+    assert.match(html, /<link rel="stylesheet" href="src\/review\.css">/, page);
+    assert.doesNotMatch(html, /href="[^"]*(?:style|live)\.css"/, page);
+    assert.match(html, /<body class="review-page[ "]/, page);
+  }
   assert.match(read("review.html"), /ผู้จัดเท่านั้นที่อ่านรีวิวได้/);
   for (const page of ["review.html", "reviews.html"]) {
     assert.match(read(page), /<meta name="robots" content="noindex, nofollow">/, page);
     assert.doesNotMatch(read(page), /YWC|วิทยากร/i, page);
   }
-  for (const js of ["src/review.js", "src/reviews-host.js", "src/reviews-csv.js"]) {
+  for (const js of ["src/review.js", "src/reviews-host.js", "src/reviews-csv.js", "src/reviews-auth.js"]) {
     const code = read(js);
     assert.doesNotMatch(code, /innerHTML|insertAdjacentHTML|outerHTML|document\.write/, js);
     assert.doesNotMatch(code, /fetch\(["'`]https?:/, js);
   }
-  const host = read("src/reviews-host.js");
-  assert.match(host, /location\.hash/);
-  assert.match(host, /history\.replaceState/);
-  assert.doesNotMatch(host, /localStorage|\?key=|searchParams/);
+  // กุญแจผู้จัด: อ่านจาก #key= แล้วลบออกจากแถบที่อยู่ จำใน localStorage ไม่อยู่ใน query ไม่พิมพ์ลง console
+  const host = read("src/reviews-host.js") + read("src/reviews-auth.js");
+  assert.match(host, /location\.hash|loc\.hash/);
+  assert.match(host, /replaceState/);
+  assert.match(host, /localStorage/);
+  assert.doesNotMatch(host, /\?key=|searchParams|sessionStorage|console\./);
+  assert.match(host, /authorization: `Bearer \$\{key\}`/);
   assert.match(host, /confirm\(/);
   const css = read("src/review.css");
   assert.doesNotMatch(css, /#ffc928|var\(--winner\)/i);
@@ -281,7 +289,7 @@ test("หน้าแบบรีวิวและหน้าผลรีว�
 });
 
 test("Worker ของคู่ไม่มีหน้าแบบรีวิวและสคริปต์ของมัน", () => {
-  const files = pairSiteFiles(["review.html", "reviews.html", "src/review.js", "src/review.css", "src/reviews-host.js", "src/reviews-csv.js", "src/app.js"]);
+  const files = pairSiteFiles(["review.html", "reviews.html", "src/review.js", "src/review.css", "src/reviews-host.js", "src/reviews-csv.js", "src/reviews-auth.js", "src/app.js"]);
   assert.deepEqual(files, ["src/app.js"]);
 });
 
@@ -299,7 +307,7 @@ test("เซิร์ฟเวอร์ในเครื่อง: /review แ�
     assert.equal(res.headers.get("content-type"), "text/html; charset=utf-8", path);
     assert.match(await res.text(), new RegExp(words), path);
   }
-  for (const path of ["/src/review.js", "/src/review.css", "/src/reviews-host.js", "/src/reviews-csv.js"]) {
+  for (const path of ["/src/review.js", "/src/review.css", "/src/reviews-host.js", "/src/reviews-csv.js", "/src/reviews-auth.js"]) {
     const res = await fetch(`${base}${path}`);
     assert.equal(res.status, 200, path);
     await res.arrayBuffer();

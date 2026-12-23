@@ -1,8 +1,9 @@
 // ทางเข้าของ Worker แบบรีวิว (review.menn.me · wrangler.review.jsonc) แยกจาก Worker กลางโดยสิ้นเชิง
 // assets.run_worker_first: true ทุกคำขอผ่านฟังก์ชันนี้ก่อน เสิร์ฟได้เฉพาะรายการในไฟล์นี้ นอกนั้น 404
 //   /            → 307 ไป /review
-//   /review      แบบรีวิวของผู้ฟัง · /reviews ผลรีวิวของผู้จัด (/reviews#key=<HOST_KEY>)
+//   /review      แบบรีวิวของผู้ฟัง · /reviews ผลรีวิวของผู้จัด (พิมพ์กุญแจผู้จัดในหน้า หรือ /reviews#key=<HOST_KEY>)
 //   ไฟล์ JS/CSS/ฟอนต์/ไอคอน/ภาพที่สองหน้านี้โหลด (test/review-worker.test.js ตรวจว่าครบและไม่เกิน)
+//                ทั้งสองหน้าใช้ src/review.css ไฟล์เดียว ไม่โหลด style.css/live.css
 //   /api/review /api/reviews → Durable Object ReviewBox (worker/review-box.js) API อื่นของห้องไม่มีที่นี่
 //   /robots.txt  ห้ามเครื่องมือค้นหาทั้งเว็บ
 // ทุกคำตอบมี X-Robots-Tag: noindex, nofollow
@@ -18,13 +19,12 @@ export const REVIEW_PAGES = Object.freeze(["/review", "/reviews"]);
 // ไฟล์ที่หน้าโหลด: <link>/<script>/<img> ใน HTML, import ใน JS, url() ใน CSS
 export const REVIEW_FILES = Object.freeze([
   "/favicon.svg",
-  "/src/style.css",
-  "/src/live.css",
   "/src/review.css",
   "/src/review.js",
   "/src/nickname.js",
   "/src/reviews-host.js",
   "/src/reviews-csv.js",
+  "/src/reviews-auth.js",
   // แบบของ Muse สำหรับหน้าผู้ร่วมงาน (review.html และ url() ใน src/review.css)
   "/src/review-assets/SeedLoopless-VF-th-latn.2.woff2",
   "/src/review-assets/VibeVai.svg",
@@ -38,15 +38,13 @@ export const REVIEW_FILES = Object.freeze([
   "/src/review-assets/matt.webp",
   "/src/review-assets/max.webp",
 ]);
-// ฟอนต์ที่ style.css / live.css อ้างถึง (เฉพาะ .woff2 ในสองโฟลเดอร์นี้)
-const FONT_PATH = /^\/src\/(?:fonts|stage-fonts\/[a-z0-9-]+)\/[a-z0-9-]+\.woff2$/;
 export const REVIEW_API = Object.freeze(["/api/review", "/api/reviews"]);
 
 const EVENT_VARS = Object.freeze({ name: "EVENT_NAME", title: "EVENT_TITLE" });
 
 /** พาธนี้เป็นไฟล์นิ่งที่ Worker แบบรีวิวยอมเสิร์ฟไหม */
 export function isReviewAsset(pathname) {
-  return REVIEW_PAGES.includes(pathname) || REVIEW_FILES.includes(pathname) || FONT_PATH.test(pathname);
+  return REVIEW_PAGES.includes(pathname) || REVIEW_FILES.includes(pathname);
 }
 
 const escapeHtml = (s) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
