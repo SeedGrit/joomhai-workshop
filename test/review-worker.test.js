@@ -44,6 +44,14 @@ test("Worker แบบรีวิว: / ส่ง 307 ไป /review (เก็
   assert.match(review, /ผู้จัดเท่านั้นที่อ่านรีวิวได้/);
 });
 
+test("แบบรีวิว: ข้อความใต้ดาวคงเดิมเสมอ คะแนนที่เลือกแจ้งเฉพาะโปรแกรมอ่านหน้าจอ", () => {
+  const html = read("review.html");
+  const js = read("src/review.js");
+  assert.match(html, /<p class="rv-hint" id="rating-hint">แตะให้คะแนน 1–5 ดาว<\/p>\s*<p class="visually-hidden" id="rating-picked" aria-live="polite"><\/p>/);
+  assert.doesNotMatch(js, /\$\("rating-hint"\)/, "ห้ามเปลี่ยนข้อความใต้ดาวตอนเลือกคะแนน");
+  assert.match(js, /\$\("rating-picked"\)\.textContent = .*TEXT\.picked\(n\) : ""/);
+});
+
 test("Worker แบบรีวิว: ชื่องานเปลี่ยนได้ด้วย vars (escape HTML) ไม่ตั้ง = ข้อความเริ่มต้นใน HTML", async () => {
   const custom = await setup({ EVENT_NAME: "Demo <Day>", EVENT_TITLE: "รีวิว A & B" });
   const html = await (await custom.call("/review")).text();

@@ -11,7 +11,6 @@ const TIMEOUT_MS = 15000;
 const deadline = (ms) => (typeof AbortSignal.timeout === "function" ? AbortSignal.timeout(ms) : undefined);
 
 const TEXT = {
-  hint: "แตะให้คะแนน 1–5 ดาว",
   picked: (n) => `เลือกแล้ว ${n} จาก 5 ดาว`,
   needRating: "กรุณาให้คะแนน 1–5 ดาว",
   tooLong: `ข้อความยาวได้ไม่เกิน ${MAX_TEXT} ตัวอักษร`,
@@ -100,9 +99,10 @@ function updateCounter(id) {
   counter.classList.toggle("is-over", n > MAX_TEXT);
 }
 
+// ข้อความใต้ดาว (#rating-hint) คงเดิมเสมอ คะแนนที่เลือกแจ้งเฉพาะโปรแกรมอ่านหน้าจอ (#rating-picked ซ่อนจากจอ)
 function updateHint() {
   const n = checkedRating();
-  $("rating-hint").textContent = Number.isInteger(n) && n >= 1 ? TEXT.picked(n) : TEXT.hint;
+  $("rating-picked").textContent = Number.isInteger(n) && n >= 1 ? TEXT.picked(n) : "";
 }
 
 let editing = false;
