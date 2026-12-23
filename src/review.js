@@ -99,7 +99,7 @@ function updateCounter(id) {
   counter.classList.toggle("is-over", n > MAX_TEXT);
 }
 
-// ข้อความใต้ดาว (#rating-hint) คงเดิมเสมอ คะแนนที่เลือกแจ้งเฉพาะโปรแกรมอ่านหน้าจอ (#rating-picked ซ่อนจากจอ)
+// ใต้ดาวไม่มีข้อความบนจอ คะแนนที่เลือกแจ้งเฉพาะโปรแกรมอ่านหน้าจอ (#rating-picked ซ่อนจากจอ)
 function updateHint() {
   const n = checkedRating();
   $("rating-picked").textContent = Number.isInteger(n) && n >= 1 ? TEXT.picked(n) : "";

@@ -78,7 +78,7 @@ html:has(> body.review-page) { background: #A8D7C5; }
 .rv-question { font-size: 25px; line-height: 34px; font-weight: 700; }
 .rv-stars {
   position: relative; display: flex; justify-content: space-between;
-  max-width: 280px; margin: 8px auto 2px;
+  max-width: 280px; margin: 8px auto 0;
 }
 .rv-stars input { position: absolute; top: 50%; left: 50%; width: 1px; height: 1px; margin: 0; opacity: 0; pointer-events: none; }
 .rv-stars label {
@@ -90,8 +90,8 @@ html:has(> body.review-page) { background: #A8D7C5; }
 .rv-stars input:checked + label, .rv-stars label:has(~ input:checked) { background-image: url("review-assets/star-on.svg"); }
 .rv-stars label:active { transform: scale(.92); }
 .rv-stars input:focus-visible + label { outline: 3px solid var(--rv-green); outline-offset: 0; }
-.rv-hint, .rv-note, .rv-count { color: var(--rv-muted); font-size: 14px; font-weight: 450; }
-.rv-rating { padding-bottom: 17px; margin-bottom: 16px; border-bottom: 1px dashed #A7C4AE; }
+.rv-note, .rv-count { color: var(--rv-muted); font-size: 14px; font-weight: 450; }
+.rv-rating { padding-bottom: 14px; margin-bottom: 16px; border-bottom: 1px dashed #A7C4AE; }
 
 /* ---- ช่องกรอก ---- */
 .rv-field + .rv-field { margin-top: 15px; }

@@ -44,11 +44,17 @@ test("Worker แบบรีวิว: / ส่ง 307 ไป /review (เก็
   assert.match(review, /ผู้จัดเท่านั้นที่อ่านรีวิวได้/);
 });
 
-test("แบบรีวิว: ข้อความใต้ดาวคงเดิมเสมอ คะแนนที่เลือกแจ้งเฉพาะโปรแกรมอ่านหน้าจอ", () => {
+test("แบบรีวิว: ใต้ดาวไม่มีข้อความบนจอ คะแนนที่เลือกแจ้งเฉพาะโปรแกรมอ่านหน้าจอ", () => {
   const html = read("review.html");
   const js = read("src/review.js");
-  assert.match(html, /<p class="rv-hint" id="rating-hint">แตะให้คะแนน 1–5 ดาว<\/p>\s*<p class="visually-hidden" id="rating-picked" aria-live="polite"><\/p>/);
-  assert.doesNotMatch(js, /\$\("rating-hint"\)/, "ห้ามเปลี่ยนข้อความใต้ดาวตอนเลือกคะแนน");
+  assert.doesNotMatch(html, /rating-hint/, "ไม่มีบรรทัดคำแนะนำใต้ดาว");
+  assert.doesNotMatch(html, /แตะให้คะแนน/);
+  assert.match(html, /<fieldset class="rv-rating"[^>]* aria-describedby="rating-error">/);
+  assert.match(html, /<p class="visually-hidden" id="rating-picked" aria-live="polite"><\/p>/);
+  for (let n = 1; n <= 5; n++) {
+    assert.match(html, new RegExp(`<label for="rating-${n}" title="ให้ ${n} ดาว"><span class="visually-hidden">ให้ ${n} ดาว</span></label>`), `ดาว ${n}`);
+  }
+  assert.doesNotMatch(js, /rating-hint/);
   assert.match(js, /\$\("rating-picked"\)\.textContent = .*TEXT\.picked\(n\) : ""/);
 });
 
