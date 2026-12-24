@@ -223,8 +223,8 @@ textarea.rv-input { min-height: 74px; height: 74px; resize: vertical; }
 /* ======== หน้าผลรีวิวของผู้จัด (/reviews · body.review-page.reviews-page) ========
    ใช้ตัวแปร --rv-* การ์ด .rv-card ช่อง .rv-input และปุ่ม .rv-submit ของหน้าผู้ร่วมงาน
    มือถือ: การ์ดเรียงลงคอลัมน์เดียว · จอกว้าง (≥ 900 px): สรุปคะแนนด้านซ้าย (ติดจอ) รายการรีวิวด้านขวา กว้างสุด 1120 px */
-.reviews-page :where(h2, ul, dl, dd) { margin: 0; padding: 0; }
-.reviews-page ul { list-style: none; }
+.reviews-page :where(h2, ul, ol, dl, dd) { margin: 0; padding: 0; }
+.reviews-page :where(ul, ol) { list-style: none; }
 .reviews-page .rvs-loading { margin: 24px auto 0; color: var(--rv-muted); }
 
 /* ---- การ์ดเข้าสู่ระบบ ---- */
@@ -297,6 +297,21 @@ a.rvs-button { display: flex; align-items: center; justify-content: center; text
 .rvs-done { margin-top: 10px; color: var(--rv-green-ok); font-size: 15px; font-weight: 560; }
 .rvs-done:empty { display: none; }
 
+/* ---- ผู้โชคดี: รหัสไว้เทียบกับมือถือของผู้โชคดี ---- */
+.rvs-winners { padding: 16px 20px 18px; }
+.rvs-winners .rvs-list-title { margin-top: 0; }
+.rvs-winners-hint { margin-top: 2px; color: var(--rv-ink-soft); font-size: 14px; line-height: 21px; }
+.rvs-winners-error { margin-top: 10px; color: var(--rv-error); font-size: 15px; font-weight: 560; }
+.rvs-winners-error:empty { display: none; }
+.rvs-winners .rvs-empty { font-size: 15px; }
+.rvs-winner {
+  display: grid; grid-template-columns: 1.8em minmax(0, 1fr) auto; align-items: baseline; gap: 8px;
+  padding: 7px 0; border-top: 1px solid var(--rv-line);
+}
+.rvs-winners-list { margin-top: 10px; }
+.rvs-winner-no { color: var(--rv-ink-soft); font-size: 15px; font-variant-numeric: tabular-nums; }
+.rvs-winner-code { color: var(--rv-green); font-size: 20px; font-weight: 720; letter-spacing: .05em; font-variant-numeric: tabular-nums; }
+
 .rvs-list { max-width: 428px; width: 100%; margin: 0 auto; }
 .rvs-list-title { margin-top: 12px; font-size: 19px; line-height: 26px; font-weight: 680; }
 .rvs-list-hint { margin-left: 6px; color: var(--rv-muted); font-size: 14px; font-weight: 450; }
@@ -322,7 +337,8 @@ a.rvs-button { display: flex; align-items: center; justify-content: center; text
   .reviews-page .rv-page { padding: 40px 32px 56px; }
   .rvs-toolbar, .rvs-error { max-width: none; }
   .rvs-grid { grid-template-columns: 360px minmax(0, 1fr); gap: 28px; align-items: start; }
-  .rvs-side { position: sticky; top: 24px; }
+  /* สูงเกินจอ (ผู้โชคดีหลายคน) เลื่อนในคอลัมน์นี้ได้ padding กันเงาการ์ดถูกตัด */
+  .rvs-side { position: sticky; top: 24px; max-height: calc(100vh - 24px); overflow-y: auto; margin: 0 -12px; padding: 0 12px 28px; }
   .rvs-grid .rv-card { max-width: none; }
   .rvs-list { max-width: none; }
   .rvs-items { grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; }
@@ -337,7 +353,6 @@ a.rvs-button { display: flex; align-items: center; justify-content: center; text
    จอกว้าง (≥ 900 px): เต็มจอพอดีไม่เลื่อน ซ้าย = โลโก้และ QR ขวา = จำนวน รายชื่อ และแถบสุ่ม ขนาดคิดจากความสูงจอ (vh)
    จอแคบ: เรียงลงคอลัมน์เดียว เลื่อนได้ */
 .screen-page > .visually-hidden { top: 0; left: 0; } /* อยู่ท้าย body: ไม่ตรึงไว้จะดันหน้าให้เลื่อนได้ 1px */
-.screen-page ol { list-style: none; margin: 0; padding: 0; }
 .rvw-screen { max-width: 560px; margin: 0 auto; }
 .rvw-join { max-width: none; padding: 16px 20px; }
 .rvw-cta { font-size: 25px; line-height: 1.35; font-weight: 720; }
@@ -355,6 +370,7 @@ a.rvs-button { display: flex; align-items: center; justify-content: center; text
 
 .rvw-wall-card { max-width: none; margin-top: 10px; padding: 14px; }
 .rvw-empty { padding: 28px 8px; color: var(--rv-ink-soft); font-size: 20px; text-wrap: balance; }
+.rvw-unnamed { margin-top: 12px; color: var(--rv-ink-soft); font-size: 16px; line-height: 1.5; font-variant-numeric: tabular-nums; }
 .rvw-wall { --size: 19px; display: flex; flex-wrap: wrap; justify-content: center; align-content: flex-start; gap: calc(var(--size) * .32); font-size: var(--size); }
 .rvw-person, .rvw-more, .rvw-winner {
   display: inline-flex; align-items: baseline; gap: .4em; max-width: 100%; min-width: 0;
@@ -363,14 +379,12 @@ a.rvs-button { display: flex; align-items: center; justify-content: center; text
 .rvw-person { background: #E3F0DA; }
 .rvw-more { background: none; color: var(--rv-ink-soft); font-weight: 620; }
 .rvw-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 660; }
-.rvw-code { flex: none; color: var(--rv-ink-soft); font-size: .62em; font-weight: 560; letter-spacing: .03em; font-variant-numeric: tabular-nums; }
-.rvw-name.is-code { letter-spacing: .04em; font-variant-numeric: tabular-nums; }
+.rvw-name.is-unnamed { font-weight: 520; }
 .rvw-badge {
   flex: none; align-self: center; min-width: 1.6em; padding: 0 .4em; border-radius: 999px;
   background: var(--rv-lime); color: var(--rv-green); font-size: .7em; line-height: 1.6; font-weight: 760; text-align: center;
 }
 .rvw-person.is-winner { background: var(--rv-green); color: var(--rv-paper); }
-.rvw-person.is-winner .rvw-code { color: #C9E4CF; }
 .rvw-person.is-new { animation: rvw-pop .9s cubic-bezier(.2, 1.5, .4, 1) both; }
 @keyframes rvw-pop {
   0% { opacity: 0; transform: scale(.3); background: var(--rv-lime); }
@@ -398,7 +412,6 @@ a.rvs-button { display: flex; align-items: center; justify-content: center; text
 .screen-page .rvw-winners { display: flex; flex-wrap: wrap; align-content: flex-start; gap: 8px; overflow: auto; font-size: 20px; }
 .rvw-winners:focus-visible { outline: 3px solid var(--rv-lime); outline-offset: 3px; border-radius: 8px; }
 .rvw-winner { height: 1.65em; background: #FFFEF51F; color: var(--rv-paper); }
-.rvw-winner .rvw-code { color: #C9E4CF; font-size: .74em; }
 
 /* ---- เฉลยผู้โชคดีเต็มจอ ---- */
 .rvw-reveal {
@@ -410,11 +423,13 @@ a.rvs-button { display: flex; align-items: center; justify-content: center; text
 .rvw-reveal:focus { outline: none; }
 .rvw-reveal-title { font-size: clamp(22px, 5vh, 56px); line-height: 1.4; font-weight: 620; }
 .rvw-reveal-name { width: 100%; font-size: 27vh; line-height: 1.5; font-weight: 760; white-space: nowrap; }
-.rvw-reveal-name span { display: inline-block; }
-.rvw-reveal-code { min-height: 1.4em; font-size: clamp(32px, 9vh, 100px); line-height: 1.4; font-weight: 640; letter-spacing: .06em; font-variant-numeric: tabular-nums; }
-.rvw-reveal:not(.is-shown) .rvw-reveal-name, .rvw-reveal:not(.is-shown) .rvw-reveal-code { opacity: .62; }
+.rvw-reveal-name > span { display: inline-block; }
+/* ข้อความแทนชื่อยาว ขึ้นสองบรรทัดเสมอจึงอ่านออกจากไกล */
+.rvw-reveal-name.is-unnamed { line-height: 1.4; }
+.rvw-reveal-name.is-unnamed > span > span { display: block; }
+.rvw-reveal:not(.is-shown) .rvw-reveal-name { opacity: .62; }
 .rvw-reveal.is-shown .rvw-reveal-name { color: var(--rv-lime); }
-.rvw-reveal.is-shown .rvw-reveal-name span { animation: rvw-win .5s cubic-bezier(.2, 1.5, .4, 1) both; }
+.rvw-reveal.is-shown .rvw-reveal-name > span { animation: rvw-win .5s cubic-bezier(.2, 1.5, .4, 1) both; }
 @keyframes rvw-win { from { transform: scale(.7); } to { transform: none; } }
 .rvw-close {
   position: absolute; bottom: 4vh; min-width: 140px; min-height: 52px; padding: 0 28px; border-radius: 14px; cursor: pointer;
@@ -450,9 +465,10 @@ a.rvs-button { display: flex; align-items: center; justify-content: center; text
   .rvw-count-no { font-size: 10vh; line-height: 1; }
   .rvw-notice { font-size: max(15px, 2vh); }
   .rvw-top .rvs-link { flex: none; }
-  .is-live .rvw-wall-card { flex: 1; min-height: 0; width: 100%; margin: 0; padding: 1.8vh; display: flex; align-items: center; justify-content: center; }
+  .is-live .rvw-wall-card { flex: 1; min-height: 0; width: 100%; margin: 0; padding: 1.8vh; display: flex; flex-direction: column; align-items: center; justify-content: center; }
   .rvw-empty { font-size: 4vh; }
-  .rvw-wall { width: 100%; height: 100%; overflow: hidden; align-content: center; align-content: safe center; }
+  .rvw-unnamed { flex: none; margin-top: 1vh; font-size: 2.4vh; }
+  .rvw-wall { flex: 1; min-height: 0; width: 100%; overflow: hidden; align-content: center; align-content: safe center; }
   .rvw-band { flex: none; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 2vw; margin: 0; padding: 2vh 1.6vw; }
   .rvw-draw { min-height: 9vh; padding: 0 2vw; font-size: 4vh; border-radius: 2vh; }
   .rvw-left { margin-top: .8vh; font-size: 2.4vh; }
@@ -463,5 +479,5 @@ a.rvs-button { display: flex; align-items: center; justify-content: center; text
   .screen-page .rvw-winners.is-many { max-height: calc(4.95em + 1.4vh); font-size: 2.35vh; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .rvw-person.is-new, .rvw-reveal.is-shown .rvw-reveal-name span { animation: none; }
+  .rvw-person.is-new, .rvw-reveal.is-shown .rvw-reveal-name > span { animation: none; }
 }

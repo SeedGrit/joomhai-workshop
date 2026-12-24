@@ -4,18 +4,23 @@
 export const REVIEW_URL = "https://review.menn.me/review";
 export const POLL_MS = 2000;
 
-const winnerKey = (w) => `${w.no}:${w.code}`;
+/** ข้อความแทนชื่อของผู้โชคดีที่ไม่มีชื่อให้แสดง แยกเป็นสองวรรคสำหรับขึ้นบรรทัดใหม่ในหน้าเฉลย */
+export const UNNAMED_WINNER = Object.freeze(["ผู้ร่วมรีวิว", "ที่ไม่ได้แสดงชื่อ"]);
+export const winnerName = (winner) => winner.name || UNNAMED_WINNER.join("");
+
+const winnerKey = (w) => `${w.no}:${w.id}`;
 
 /**
- * @typedef {{code: string, name: string}} Person
- * @typedef {Person & {no: number}} Winner
+ * @typedef {{id: number, name: string}} Person  id ไว้แยกคนเท่านั้น ห้ามแสดงบนจอ
+ * @typedef {Person & {no: number}} Winner       name = "" เมื่อไม่มีชื่อให้แสดง
  * @typedef {Object} ScreenState
- * @property {number} count
+ * @property {number} count         ทุกคนที่ส่งรีวิว รวมคนที่ไม่ได้แสดงชื่อ
  * @property {number} remaining
- * @property {Person[]} people
+ * @property {Person[]} people      เฉพาะคนที่มีชื่อให้แสดง
  * @property {Winner[]} winners     ผู้โชคดีทั้งหมดที่เซิร์ฟเวอร์บอก (จำนวนนี้คือ after ตอนสุ่ม)
  * @property {Set<string>} hidden   ผู้โชคดีที่ยังไม่ได้เฉลยบนจอนี้ ห้ามแสดงที่ไหนเลย
- * @property {string[]} fresh       รหัสของคนที่เพิ่งเข้ามารอบนี้ (ชื่อเด้งเข้า)
+ * @property {number[]} fresh       id ของชื่อที่เพิ่งขึ้นจอรอบนี้ (ชื่อเด้งเข้า)
+ * @property {boolean} reset        รีวิวชุดก่อนถูกล้าง id ถูกใช้ซ้ำกับคนใหม่ ห้ามเอาของเดิมมาปน
  */
 
 /**
@@ -24,13 +29,16 @@ const winnerKey = (w) => `${w.no}:${w.code}`;
  * @returns {ScreenState}
  */
 export function applyState(prev, { count, remaining, people, winners }) {
-  const known = new Set(prev?.winners.map(winnerKey));
-  const seen = new Set(prev?.people.map((p) => p.code));
-  const hidden = prev ? winners.map(winnerKey).filter((key) => !known.has(key) || prev.hidden.has(key)) : [];
+  // รีวิวลบทีละรายการไม่ได้ จำนวนลดลง = ล้างทั้งหมดแล้วเริ่มใหม่
+  const reset = prev !== null && count < prev.count;
+  const old = reset ? null : prev;
+  const known = new Set(old?.winners.map(winnerKey));
+  const seen = new Set(old?.people.map((p) => p.id));
+  const hidden = prev ? winners.map(winnerKey).filter((key) => !known.has(key) || old.hidden.has(key)) : [];
   return {
-    count, remaining, people, winners,
+    count, remaining, people, winners, reset,
     hidden: new Set(hidden),
-    fresh: prev ? people.map((p) => p.code).filter((code) => !seen.has(code)) : [],
+    fresh: prev ? people.map((p) => p.id).filter((id) => !seen.has(id)) : [],
   };
 }
 
@@ -58,7 +66,7 @@ export function nextReveal(state) {
  * @returns {{person: Person | null, ms: number}[]}
  */
 export function shuffleFrames(people, winner, { random = Math.random } = {}) {
-  const pool = people.filter((p) => p.code !== winner.code);
+  const pool = people.filter((p) => p.id !== winner.id);
   const frames = [];
   let last = -1;
   for (let i = 0; i < 19; i++) {

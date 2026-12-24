@@ -1,4 +1,4 @@
-// ทดสอบจอรายชื่อของ Worker แบบรีวิว (/screen): รหัสบนจอ การสุ่มของที่ระลึก สิทธิ์ผู้จัด
+// ทดสอบจอรายชื่อของ Worker แบบรีวิว (/screen): จอมีแต่ชื่อ รหัสอยู่ฝั่งผู้จัด การสุ่มของที่ระลึก สิทธิ์ผู้จัด
 // และตรรกะของหน้า (โพล เฉลยผล ขนาดรายชื่อ) ใน src/review-screen-logic.js
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -13,9 +13,9 @@ import { handleReviewSite } from "../worker/review-site.js";
 import { cryptoRandomInt } from "../src/draw.js";
 import { qrMatrix } from "../src/qr.js";
 import { reviewsCsv } from "../src/reviews-csv.js";
-import { AUTH_TEXT, KEY_STORAGE, SCREEN_API, browserKeyStore, callReviews, keyStore, restoreSession, signIn } from "../src/reviews-auth.js";
+import { AUTH_TEXT, KEY_STORAGE, SCREEN_API, WINNERS_API, browserKeyStore, callReviews, keyStore, restoreSession, signIn } from "../src/reviews-auth.js";
 import {
-  CLOSE_LOCK_MS, QUIET_MS, REVIEW_URL, SHOWN_LOCK_MS, applyState, createPoller, createPressLock, createWakeLock, fitWall, nextReveal, shuffleFrames, unveil, visibleWinners,
+  CLOSE_LOCK_MS, QUIET_MS, REVIEW_URL, SHOWN_LOCK_MS, UNNAMED_WINNER, applyState, createPoller, createPressLock, createWakeLock, fitWall, nextReveal, shuffleFrames, unveil, visibleWinners, winnerName,
 } from "../src/review-screen-logic.js";
 import { CODE_RETRY_MS, createCodeAsker } from "../src/review-code.js";
 import { pairSiteFiles } from "../tools/pair-deploy.mjs";
@@ -26,8 +26,17 @@ const read = (rel) => readFileSync(join(root, rel), "utf8");
 const HOST_KEY = "review-screen-key-1234";
 const CODE = /^[A-HJ-NP-Z][2-9]{3}$/;
 const token = (n) => `screen-token-${String(n).padStart(8, "0")}`;
-const SCREEN_ROUTES = [["GET", "/api/screen"], ["POST", "/api/screen/draw"], ["DELETE", "/api/screen/draws"]];
+const SCREEN_ROUTES = [["GET", "/api/screen"], ["POST", "/api/screen/draw"], ["DELETE", "/api/screen/draws"], ["GET", "/api/screen/winners"]];
 const OLD = (n, extra = {}) => ({ token: token(n), name: `คนเก่า${n}`, rating: 5, liked: "", improve: "", at: 1000 + n, ...extra });
+
+/** ที่เก็บที่นับการเขียน เริ่มด้วยรีวิวที่ให้มา */
+async function countingStore(reviews) {
+  const inner = memoryStore();
+  await inner.put(REVIEWS_KEY, reviews);
+  const store = { puts: 0, get: inner.get, put: (k, v) => (store.puts++, inner.put(k, v)) };
+  return store;
+}
+const withoutCodes = (reviews) => reviews.map(({ code, ...rest }) => rest);
 
 function setup({ store = memoryStore(), randomInt } = {}) {
   let clock = 1_790_000_000_000;
@@ -45,6 +54,7 @@ function setup({ store = memoryStore(), randomInt } = {}) {
     me: (value) => call("POST", "/api/review/me", { key: null, body: { token: value } }),
     screen: () => call("GET", "/api/screen"),
     draw: (after) => call("POST", "/api/screen/draw", { body: { after } }),
+    winners: () => call("GET", "/api/screen/winners"),
     reset: () => call("DELETE", "/api/screen/draws"),
     clear: () => call("DELETE", "/api/reviews"),
     stored: () => store.get(REVIEWS_KEY),
@@ -83,15 +93,16 @@ test("หน้า /screen: HTML เปิดได้โดยไม่มี�
   assert.equal((await call("/screen.html")).status, 404);
 });
 
-test("จอรายชื่อ: ทุกคำตอบมีเฉพาะรหัสกับชื่อ ไม่มีคะแนน ข้อความ เวลา หรือโทเคน", async () => {
+test("จอรายชื่อ: ทุกคำตอบมีเฉพาะลำดับกับชื่อ ไม่มีรหัส คะแนน ข้อความ เวลา หรือโทเคน", async () => {
   const s = setup();
   const secrets = { liked: "ความลับที่ชอบ", improve: "ความลับที่ควรปรับ" };
   await s.submit(1, { name: "มะลิ", rating: 3, ...secrets });
   await s.submit(2, { name: "กุหลาบ", rating: 1, ...secrets, showName: false });
+  const codes = (await s.stored()).map((r) => r.code);
   const responses = [await s.screen(), await s.draw(0), await s.draw(0), await s.draw(1), await s.draw(2), await s.draw("x"), await s.reset()];
   assert.deepEqual(responses.map((r) => r.status), [200, 200, 200, 200, 409, 400, 200]);
   for (const r of responses) {
-    for (const word of ["ความลับ", "token", "screen-token", "rating", "liked", "improve", "drawNo", "showName", "กุหลาบ", '"at"']) {
+    for (const word of ["ความลับ", "token", "screen-token", "rating", "liked", "improve", "drawNo", "showName", "กุหลาบ", '"at"', "code", ...codes]) {
       assert.ok(!r.text.includes(word), `${word}: ${r.text}`);
     }
     if (r.status !== 200) {
@@ -100,8 +111,8 @@ test("จอรายชื่อ: ทุกคำตอบมีเฉพาะ
     }
     const keys = Object.keys(r.json).filter((k) => k !== "drawn").sort();
     assert.deepEqual(keys, ["count", "people", "remaining", "winners"]);
-    for (const p of r.json.people) assert.deepEqual(Object.keys(p).sort(), ["code", "name"]);
-    for (const w of r.json.winners) assert.deepEqual(Object.keys(w).sort(), ["code", "name", "no"]);
+    assert.deepEqual(r.json.people, [{ id: 1, name: "มะลิ" }]);
+    for (const w of r.json.winners) assert.deepEqual(Object.keys(w).sort(), ["id", "name", "no"]);
   }
   assert.equal("drawn" in responses[0].json, false);
   assert.match(responses[0].headers.get("cache-control"), /no-store/);
@@ -116,7 +127,7 @@ test("ผลรีวิวของผู้จัดและ CSV: ไม่�
   assert.ok(!text.includes(code) && !reviewsCsv(json.reviews).includes(code));
 });
 
-// ---- รหัสและชื่อบนจอ ----
+// ---- รหัสยืนยัน และชื่อบนจอ ----
 
 test("ส่งรีวิว: คำตอบมีรหัส ตัวอักษรหนึ่งตัวตามด้วยเลขสามหลักที่อ่านไม่สับสน ไม่ซ้ำกัน", async () => {
   const s = setup();
@@ -135,7 +146,7 @@ test("ส่งรีวิว: คำตอบมีรหัส ตัวอ�
   for (const c of used) assert.match(c, CODE);
 });
 
-test("ชื่อขึ้นจอเฉพาะเมื่อการส่งครั้งนั้นมี showName: true จริง ๆ ชื่อว่างแสดงเป็นรหัสอย่างเดียว", async () => {
+test("ชื่อขึ้นจอเฉพาะเมื่อการส่งครั้งนั้นมี showName: true จริง ๆ คนที่เหลือไม่อยู่ในรายชื่อแต่ยังถูกนับ", async () => {
   const s = setup();
   await s.submit(1, { name: "มะลิ" });
   await s.submit(2, { name: "กุหลาบ", showName: undefined });
@@ -143,58 +154,109 @@ test("ชื่อขึ้นจอเฉพาะเมื่อการส�
   await s.submit(4, { name: "บัว", showName: 1 });
   await s.submit(5, { name: "   " });
   const { json } = await s.screen();
-  assert.deepEqual(json.people.map((p) => p.name), ["มะลิ", "", "", "", ""]);
-  assert.equal(json.count, 5);
-  assert.equal(json.remaining, 5);
-  for (const p of json.people) assert.match(p.code, CODE);
+  assert.deepEqual(json, { count: 5, remaining: 5, people: [{ id: 1, name: "มะลิ" }], winners: [] });
   // แก้ไขจากหน้ารุ่นเก่า (ไม่มี showName) ซ่อนชื่อ แก้ไขจากหน้าใหม่แสดงชื่อ
   await s.submit(1, { name: "มะลิ", showName: undefined });
   await s.submit(2, { name: "กุหลาบ" });
-  assert.deepEqual((await s.screen()).json.people.map((p) => p.name), ["", "กุหลาบ", "", "", ""]);
+  assert.deepEqual((await s.screen()).json.people, [{ id: 2, name: "กุหลาบ" }]);
 });
 
-test("ชื่อซ้ำกัน: อยู่บนจอทั้งสองคน แยกด้วยรหัส", async () => {
+test("ลำดับ id: ตามการส่งครั้งแรก ใส่ชื่อเพิ่มทีหลังแทรกกลางรายชื่อ ลบชื่อแล้วหายไป id ของคนอื่นไม่ขยับ", async () => {
   const s = setup();
-  const a = await s.submit(1, { name: "บีม" });
-  const b = await s.submit(2, { name: "บีม" });
-  assert.deepEqual((await s.screen()).json.people, [{ code: a.json.code, name: "บีม" }, { code: b.json.code, name: "บีม" }]);
-  assert.notEqual(a.json.code, b.json.code);
+  await s.submit(1, { name: "มะลิ" });
+  await s.submit(2);
+  await s.submit(3, { name: "บีม" });
+  await s.submit(4, { name: "บีม" });
+  const rest = [{ id: 3, name: "บีม" }, { id: 4, name: "บีม" }]; // ชื่อซ้ำอยู่ครบทั้งสองคน
+  assert.deepEqual((await s.screen()).json.people, [{ id: 1, name: "มะลิ" }, ...rest]);
+  await s.submit(2, { name: "ฟ้าใส" });
+  assert.deepEqual((await s.screen()).json.people, [{ id: 1, name: "มะลิ" }, { id: 2, name: "ฟ้าใส" }, ...rest]);
+  await s.submit(1, { name: "" });
+  assert.deepEqual((await s.screen()).json.people, [{ id: 2, name: "ฟ้าใส" }, ...rest]);
+  assert.equal((await s.screen()).json.count, 4);
 });
 
-test("รีวิวรุ่นเก่า: เติมรหัสให้เองครั้งเดียว รหัสคงที่ ไม่ขึ้นชื่อ ช่องอื่นและลำดับไม่เปลี่ยน", async () => {
-  const store = memoryStore();
-  const old = [OLD(3), OLD(1), OLD(2)];
-  await store.put(REVIEWS_KEY, old);
-  let puts = 0;
-  const counting = { get: store.get, put: (k, v) => (puts++, store.put(k, v)) };
-  const s = setup({ store: counting });
-  const [first, again] = await Promise.all([s.screen(), s.screen()]);
-  assert.deepEqual(first.json, again.json);
-  assert.deepEqual((await s.screen()).json, first.json);
-  assert.equal(puts, 1, "บันทึกรหัสครั้งเดียว");
-  assert.deepEqual(first.json.people.map((p) => p.name), ["", "", ""]);
-  assert.ok(!first.text.includes("คนเก่า"));
+test("รีวิวรุ่นเก่า: เปิดจอหรือล้างผลสุ่มไม่เติมรหัส เปิดจอไม่เขียนที่เก็บเลย ชื่อเก่าไม่ออกจากเส้นทางของจอ", async () => {
+  const old = [OLD(3), OLD(1, { drawNo: 1 }), OLD(2)];
+  const store = await countingStore(old);
+  const s = setup({ store });
+  const screens = await Promise.all([s.screen(), s.screen(), s.screen()]);
+  assert.equal(store.puts, 0, "GET ต้องไม่เขียน");
+  assert.deepEqual(await s.stored(), old);
+  assert.deepEqual(screens[0].json, { count: 3, remaining: 2, people: [], winners: [{ no: 1, id: 2, name: "" }] });
+  // after ไม่ตรง: ไม่สุ่มและไม่เขียน
+  const answers = [...screens, await s.draw(0)];
+  assert.equal(store.puts, 0);
+  answers.push(await s.draw(1), await s.winners(), await s.reset());
+  for (const r of answers) {
+    assert.equal(r.status, 200);
+    assert.ok(!r.text.includes("คนเก่า"), r.text);
+  }
+  assert.deepEqual(answers.at(-1).json, { count: 3, remaining: 3, people: [], winners: [] });
+  // ล้างผลสุ่มของรีวิวที่ไม่มีรหัส: ลบ drawNo อย่างเดียว
+  const plain = setup({ store: await countingStore(old) });
+  await plain.reset();
+  assert.deepEqual(await plain.stored(), [OLD(3), OLD(1), OLD(2)]);
+});
+
+test("รีวิวรุ่นเก่า: เติมรหัสเมื่อเจ้าของถาม (me) หรือสุ่ม เท่านั้น เพิ่มแค่ช่อง code ช่องอื่น ลำดับ และโทเคนเหมือนเดิม", async () => {
+  const old = [OLD(3), OLD(1, { code: "K222", showName: true }), OLD(2)];
+  const checkSaved = (saved, expected) => {
+    assert.deepEqual(withoutCodes(saved), withoutCodes(expected));
+    assert.equal(saved[1].code, "K222", "รหัสเดิมไม่เปลี่ยน");
+    for (const r of saved) assert.match(r.code, CODE);
+    assert.equal(new Set(saved.map((r) => r.code)).size, 3);
+  };
+  const store = await countingStore(old);
+  const s = setup({ store });
+  // คนที่มีรหัสแล้ว และโทเคนที่ไม่มีรีวิว: ไม่เขียน
+  assert.deepEqual((await s.me(token(1))).json, { found: true, code: "K222" });
+  assert.deepEqual((await s.me(token(9))).json, { found: false });
+  assert.equal(store.puts, 0);
+  const [mine, again] = await Promise.all([s.me(token(2)), s.me(token(2))]);
+  assert.equal(store.puts, 1, "บันทึกรหัสครั้งเดียว");
   const saved = await s.stored();
-  assert.deepEqual(saved.map(({ code, ...rest }) => rest), old);
-  assert.deepEqual(saved.map((r) => r.code), first.json.people.map((p) => p.code));
-  assert.equal(new Set(saved.map((r) => r.code)).size, 3);
+  checkSaved(saved, old);
+  assert.deepEqual(mine.json, { found: true, code: saved[2].code });
+  assert.deepEqual(again.json, mine.json);
   // ครบแล้วคืนรายการเดิม ไม่สร้างใหม่
   assert.equal(ensureCodes(saved), saved);
-  // สุ่มได้คนเก่า ก็ขึ้นเป็นรหัสอย่างเดียว
-  assert.equal((await s.draw(0)).json.winners[0].name, "");
+  // สุ่มโดยไม่มีใครถามก่อน
+  const drawStore = await countingStore(old);
+  const d = setup({ store: drawStore, randomInt: () => 2 });
+  await d.draw(0);
+  assert.equal(drawStore.puts, 1);
+  checkSaved(await d.stored(), [old[0], old[1], { ...old[2], drawNo: 1 }]);
 });
 
-test("รีวิวรุ่นเก่า: เส้นทางสุ่มและ me เติมรหัสเองได้โดยไม่ต้องเปิดจอก่อน", async () => {
-  for (const path of ["draw", "me"]) {
-    const store = memoryStore();
-    await store.put(REVIEWS_KEY, [OLD(1), OLD(2)]);
-    const s = setup({ store });
-    const r = path === "draw" ? await s.draw(0) : await s.me(token(2));
-    assert.equal(r.status, 200, path);
-    const saved = await s.stored();
-    for (const x of saved) assert.match(x.code, CODE);
-    if (path === "me") assert.deepEqual(r.json, { found: true, code: saved[1].code });
-  }
+test("ผู้โชคดีของผู้จัด: ลำดับ ชื่อเมื่อยินยอม และรหัสที่ตรงกับหน้าขอบคุณ เรียงตามการสุ่ม ไม่มีอย่างอื่น", async () => {
+  const s = setup({ randomInt: (n) => n - 1 }); // ได้คนท้ายสุดที่เหลือเสมอ
+  const secrets = { liked: "ความลับที่ชอบ", improve: "ความลับที่ควรปรับ" };
+  assert.deepEqual((await s.winners()).json, { winners: [] });
+  const sent = [];
+  for (const [i, body] of [{ name: "บีม" }, { name: "บีม" }, {}, { name: "กุหลาบ", showName: false }].entries()) sent.push((await s.submit(i, { ...secrets, ...body })).json.code);
+  for (let i = 0; i < 3; i++) await s.draw(i);
+  const r = await s.winners();
+  assert.deepEqual(r.json, { winners: [{ no: 1, name: "", code: sent[3] }, { no: 2, name: "", code: sent[2] }, { no: 3, name: "บีม", code: sent[1] }] });
+  for (const w of r.json.winners) assert.equal((await s.me(token(4 - w.no))).json.code, w.code);
+  assert.match(r.headers.get("cache-control"), /no-store/);
+  assert.equal((await s.call("POST", "/api/screen/winners", { body: {} })).status, 405);
+  await s.reset();
+  assert.deepEqual((await s.winners()).json, { winners: [] });
+});
+
+test("ผู้โชคดีของผู้จัด: ผู้โชคดีที่ไม่มีรหัสได้รหัสตอนอ่าน ครบแล้วไม่เขียน คนที่ยังไม่ได้รางวัลไม่มีรหัสไม่ใช่เหตุให้เขียน", async () => {
+  const store = await countingStore([OLD(1, { drawNo: 1 }), OLD(2)]);
+  const s = setup({ store });
+  const first = await s.winners();
+  assert.match(first.json.winners[0].code, CODE);
+  assert.equal(first.json.winners[0].name, "");
+  assert.deepEqual((await s.winners()).json, first.json);
+  assert.equal(store.puts, 1);
+  assert.deepEqual(withoutCodes(await s.stored()), [OLD(1, { drawNo: 1 }), OLD(2)]);
+  const full = await countingStore([OLD(1, { drawNo: 1, code: "K222" }), OLD(2)]);
+  assert.deepEqual((await setup({ store: full }).winners()).json, { winners: [{ no: 1, name: "", code: "K222" }] });
+  assert.equal(full.puts, 0);
 });
 
 test("แก้ไขรีวิว: ไม่เพิ่มคน ตำแหน่งและรหัสเดิม คนที่ได้รางวัลแล้วไม่กลับมามีสิทธิ์", async () => {
@@ -203,16 +265,19 @@ test("แก้ไขรีวิว: ไม่เพิ่มคน ตำแ�
   await s.submit(2, { name: "กุหลาบ" });
   const drawn = await s.draw(0);
   assert.equal(drawn.json.drawn, true);
-  assert.deepEqual(drawn.json.winners, [{ no: 1, code: a.json.code, name: "มะลิ" }]);
+  assert.deepEqual(drawn.json.winners, [{ no: 1, id: 1, name: "มะลิ" }]);
   const edit = await s.submit(1, { name: "มะลิซ้อน", rating: 1 });
   assert.deepEqual(edit.json, { ok: true, updated: true, code: a.json.code });
   const { json } = await s.screen();
   assert.equal(json.count, 2);
   assert.equal(json.remaining, 1);
-  assert.deepEqual(json.people[0], { code: a.json.code, name: "มะลิซ้อน" });
-  assert.deepEqual(json.winners, [{ no: 1, code: a.json.code, name: "มะลิซ้อน" }]);
+  assert.deepEqual(json.people[0], { id: 1, name: "มะลิซ้อน" });
+  assert.deepEqual(json.winners, [{ no: 1, id: 1, name: "มะลิซ้อน" }]);
   assert.equal((await s.draw(1)).json.winners[1].name, "กุหลาบ");
   assert.equal((await s.draw(2)).status, 409);
+  // ผู้โชคดีลบชื่อออก: ยังเป็นผู้โชคดี แต่ไม่มีชื่อ
+  await s.submit(1, { name: "" });
+  assert.deepEqual((await s.screen()).json.winners[0], { no: 1, id: 1, name: "" });
 });
 
 test("me: บอกแค่มีรีวิวไหมกับรหัส โทเคนผิดรูปแบบได้ 400 ไม่มีรีวิวได้ found: false", async () => {
@@ -230,7 +295,7 @@ test("me: บอกแค่มีรีวิวไหมกับรหัส 
 
 // ---- การสุ่ม ----
 
-test("สุ่ม: สม่ำเสมอ ไม่ขึ้นกับคะแนนหรือลำดับ (30,000 ครั้ง ค่าสุ่มจาก seed คงที่)", () => {
+test("สุ่ม: สม่ำเสมอ ไม่ขึ้นกับคะแนน ลำดับ หรือการมีชื่อบนจอ (30,000 ครั้ง ค่าสุ่มจาก seed คงที่)", () => {
   // แหล่งสุ่ม 32 บิตแบบ mulberry32 ผ่าน cryptoRandomInt ตัวจริง ผลจึงเหมือนเดิมทุกครั้งที่รัน
   let seed = 20261226;
   const next = () => {
@@ -239,7 +304,7 @@ test("สุ่ม: สม่ำเสมอ ไม่ขึ้นกับค�
     t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
     return (t ^ (t >>> 14)) >>> 0;
   };
-  const people = [1, 5, 1, 5, 3].map((rating, i) => OLD(i, { rating, code: `K22${i + 2}` }));
+  const people = [1, 5, 1, 5, 3].map((rating, i) => OLD(i, { rating, code: `K22${i + 2}`, ...(i % 2 ? { showName: true } : {}), ...(i === 4 ? { name: "" } : {}) }));
   const wins = new Map(people.map((p) => [p.code, 0]));
   const N = 30000;
   for (let i = 0; i < N; i++) {
@@ -269,7 +334,7 @@ test("สุ่มจนหมด: ไม่มีใครได้ซ้ำ �
     assert.equal(json.drawn, true);
     assert.equal(json.remaining, 11 - i);
     assert.deepEqual(json.winners.map((w) => w.no), Array.from({ length: i + 1 }, (_, k) => k + 1));
-    assert.equal(new Set(json.winners.map((w) => w.code)).size, i + 1);
+    assert.equal(new Set(json.winners.map((w) => w.id)).size, i + 1);
   }
   const before = await s.stored();
   const over = await s.draw(12);
@@ -381,11 +446,13 @@ test("เว็บที่ไม่มีเส้นทางของจอ (
     assert.equal(r.reason, "missing");
     assert.match(r.message, /review\.menn\.me/);
   }
+  // การ์ดผู้โชคดีใน /reviews แยกกรณีนี้ได้จึงซ่อนตัวเอง
+  assert.equal((await callReviews(fetch, HOST_KEY, "GET", { api: WINNERS_API })).reason, "missing");
 });
 
 // ---- ตรรกะของหน้าจอ ----
 
-const P = (n) => ({ code: `K2${22 + n}`, name: `คน${n}` });
+const P = (n) => ({ id: n + 1, name: `คน${n}` });
 const W = (no, n = no) => ({ no, ...P(n) });
 const data = (people, winners = []) => ({ count: people.length, remaining: people.length - winners.length, people, winners });
 
@@ -395,7 +462,7 @@ test("สถานะจอ: โหลดครั้งแรกไม่มี
   assert.deepEqual(visibleWinners(s), [W(1)]);
   assert.equal(nextReveal(s).winner, null);
   const more = applyState(s, data([P(1), P(2), P(3)], [W(1)]));
-  assert.deepEqual(more.fresh, [P(3).code]);
+  assert.deepEqual(more.fresh, [P(3).id]);
   assert.deepEqual(applyState(more, data([P(1), P(2), P(3)], [W(1)])).fresh, []);
 });
 
@@ -431,19 +498,43 @@ test("สถานะจอ: ล้างผลสุ่มหรือล้า
   assert.deepEqual([s.people, visibleWinners(s), nextReveal(s).winner], [[], [], null]);
 });
 
-test("สลับชื่อก่อนเฉลย: ประมาณ 3 วินาที ช้าลงเรื่อย ๆ ไม่มีชื่อหรือรหัสผู้โชคดีโผล่ก่อน", () => {
+test("สถานะจอ: ใส่ชื่อเพิ่มทีหลังแทรกกลางนับเป็นชื่อใหม่ แก้ชื่อไม่ใช่ชื่อใหม่ ลบชื่อแล้วหายไป", () => {
+  let s = applyState(null, data([P(1), P(3)]));
+  s = applyState(s, data([P(1), P(2), { ...P(3), name: "ชื่อใหม่" }]));
+  assert.deepEqual(s.fresh, [P(2).id]);
+  s = applyState(s, { ...data([P(2)]), count: 3 });
+  assert.deepEqual([s.fresh, s.people], [[], [P(2)]]);
+});
+
+test("สถานะจอ: ล้างรีวิวแล้วส่งใหม่ก่อนโพลถัดไป id ถูกใช้ซ้ำ ไม่เอาชื่อหรือผลของชุดเก่ามาปน", () => {
+  const before = applyState(null, data([P(1), P(2), P(3)], [W(1, 1)]));
+  const other = { ...P(1), name: "คนใหม่" };
+  const s = applyState(before, data([other], [{ no: 1, ...other }]));
+  assert.deepEqual(s.people, [other]);
+  assert.deepEqual(s.fresh, [other.id]);
+  assert.deepEqual(visibleWinners(s), [], "ผู้โชคดีชุดใหม่ต้องเฉลยก่อน");
+  assert.deepEqual(nextReveal(s).winner, { no: 1, ...other });
+});
+
+test("ผู้โชคดีที่ไม่มีชื่อ: จอใช้ข้อความกลาง คนที่มีชื่อใช้ชื่อ", () => {
+  assert.equal(UNNAMED_WINNER.join(""), "ผู้ร่วมรีวิวที่ไม่ได้แสดงชื่อ");
+  assert.equal(winnerName({ no: 1, id: 1, name: "" }), "ผู้ร่วมรีวิวที่ไม่ได้แสดงชื่อ");
+  assert.equal(winnerName(W(1)), "คน1");
+});
+
+test("สลับชื่อก่อนเฉลย: ประมาณ 3 วินาที ช้าลงเรื่อย ๆ ไม่มีชื่อผู้โชคดีโผล่ก่อน", () => {
   const people = Array.from({ length: 30 }, (_, i) => P(i));
   for (let seed = 0; seed < 20; seed++) {
     const frames = shuffleFrames(people, people[7], { random: () => ((seed += 0.37) * 7.13) % 1 });
     const total = frames.reduce((sum, f) => sum + f.ms, 0);
     assert.ok(total > 2500 && total < 3500, String(total));
     assert.ok(frames.at(-1).ms > frames[0].ms);
-    assert.ok(frames.every((f) => f.person.code !== people[7].code));
-    for (let i = 1; i < frames.length; i++) assert.notEqual(frames[i].person.code, frames[i - 1].person.code);
+    assert.ok(frames.every((f) => f.person.id !== people[7].id));
+    for (let i = 1; i < frames.length; i++) assert.notEqual(frames[i].person.id, frames[i - 1].person.id);
   }
   // เหลือคนเดียว: ไม่มีชื่ออื่นให้สลับ
   assert.ok(shuffleFrames([P(1)], P(1)).every((f) => f.person === null));
-  assert.ok(shuffleFrames([P(1), P(2)], P(1)).every((f) => f.person.code === P(2).code));
+  assert.ok(shuffleFrames([P(1), P(2)], P(1)).every((f) => f.person.id === P(2).id));
 });
 
 test("ขนาดรายชื่อ: เลือกขนาดใหญ่สุดที่พอดี เล็กสุดแล้วยังล้นจึงซ่อนคนเก่า", () => {
@@ -716,15 +807,28 @@ test("หน้า /screen: แบบเดียวกับ /reviews ไม่
   assert.match(js, /prefers-reduced-motion: reduce/);
 });
 
+test("หน้า /screen: ไม่มีที่แสดงรหัส บอกว่าทำไมจำนวนคนมากกว่าชื่อ และไม่สัญญาว่าทุกคนขึ้นจอ", () => {
+  const html = read("screen.html");
+  const js = read("src/review-screen.js") + read("src/review-screen-logic.js");
+  assert.doesNotMatch(html + js, /รหัส|\bcode\b|-code\b|dataset|data-id|api\/screen\/winners/i);
+  assert.doesNotMatch(read("src/review.css"), /rvw-code|is-code|reveal-code/);
+  const plain = html.replace(/<[^>]+>/g, "");
+  assert.match(plain, /อีก 0 คนไม่ได้แสดงชื่อ มีสิทธิ์ลุ้นเท่ากัน/);
+  assert.match(plain, /ยังไม่มีชื่อบนจอ ใส่ชื่อเล่นตอนส่งรีวิวได้เลย/);
+  assert.match(plain, /ส่งแล้วลุ้นรับของที่ระลึก ใส่ชื่อเล่นถ้าอยากขึ้นจอ/);
+  assert.match(js, /`\+ อีก \$\{cut\} ชื่อ`/);
+});
+
 test("แบบรีวิว: บอกก่อนส่งว่าชื่อเล่นขึ้นจอ ผูกกับช่องชื่อ ส่ง showName และหน้าขอบคุณมีที่แสดงรหัสในตั๋ว", () => {
   const html = read("review.html");
   const input = html.match(/<input id="review-name"[^>]*>/)[0];
   assert.match(input, /aria-describedby="review-name-hint review-name-error"/);
   const hint = html.match(/id="review-name-hint">(.*?)<\/p>/)[1].replace(/<[^>]+>/g, "");
-  assert.equal(hint, "ชื่อเล่นจะขึ้นจอในงาน · เว้นว่างไว้ จอจะแสดงเป็นรหัสแทน");
+  assert.equal(hint, "ชื่อเล่นจะขึ้นจอในงาน · เว้นว่างไว้ก็ยังมีสิทธิ์ลุ้น");
   assert.ok(html.indexOf("review-name-hint\">") < html.indexOf('id="review-button"'));
   const ticket = html.match(/<div class="rv-ticket">[\s\S]*?<\/div>/)[0];
-  assert.match(ticket, /รหัสของคุณบนจอ/);
+  assert.match(ticket, /รหัสยืนยันกับทีมงาน/);
+  assert.match(ticket, /รอพิธีกรสุ่มรางวัลในงาน<br>ถ้าได้ ค่อยแสดงหน้านี้ให้ทีมงานดู/);
   assert.match(ticket, /id="thanks-code"/);
   const js = read("src/review.js");
   assert.match(js, /showName: true/);
@@ -738,6 +842,18 @@ test("หน้าผลรีวิว: มีปุ่มล้างผลส
   const js = read("src/reviews-host.js");
   assert.match(js, /confirm\("ล้างผลสุ่ม[^"]*รีวิว[^"]*อยู่/);
   assert.match(js, /"api\/screen\/draws"/);
+});
+
+test("หน้าผลรีวิว: การ์ดผู้โชคดีซ่อนไว้จนกว่าจะรู้ผล เตือนไม่ให้ฉายขึ้นจอ และบอกเมื่อยังไม่มีใคร", () => {
+  const html = read("reviews.html");
+  const card = html.match(/<section[^>]*id="winners-card"[^>]*>[\s\S]*?<\/section>/)[0];
+  assert.match(card, /^<section[^>]* hidden>/);
+  assert.match(card, /<h2[^>]*>ผู้โชคดี<\/h2>/);
+  assert.match(card.replace(/<[^>]+>/g, ""), /เทียบรหัสกับหน้าขอบคุณในมือถือของผู้โชคดี อย่าฉายหน้านี้ขึ้นจอ/);
+  assert.match(card, />ยังไม่มีผู้โชคดี</);
+  assert.match(card, /<ol /);
+  assert.equal(WINNERS_API.path, "api/screen/winners");
+  assert.match(read("src/reviews-host.js"), /"ไม่ได้แสดงชื่อ"/);
 });
 
 test("Worker ของคู่ไม่มีหน้าจอรายชื่อและสคริปต์ของมัน", () => {

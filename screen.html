@@ -63,7 +63,7 @@
           <p class="rvw-cta">สแกนเพื่อรีวิว</p>
           <svg class="rvw-qr" id="screen-qr" role="img" aria-label="QR ไปที่ review.menn.me/review" shape-rendering="crispEdges"><path fill="#000"/></svg>
           <p class="rvw-url" lang="en">review.menn.me/review</p>
-          <p class="rvw-join-note">ส่งแล้วชื่อขึ้นจอ ลุ้นรับของที่ระลึก</p>
+          <p class="rvw-join-note"><span class="rv-phrase">ส่งแล้วลุ้นรับของที่ระลึก</span> <span class="rv-phrase">ใส่ชื่อเล่นถ้าอยากขึ้นจอ</span></p>
         </div>
 
         <div class="rvw-main">
@@ -78,7 +78,10 @@
 
           <div class="rv-card rvw-wall-card">
             <p class="rvw-empty" id="wall-empty">รอชื่อแรกอยู่ สแกน QR แล้วส่งรีวิวได้เลย</p>
-            <ul class="rvw-wall" id="wall" aria-label="คนที่ส่งรีวิวแล้ว"></ul>
+            <p class="rvw-empty" id="wall-nameless" hidden><span class="rv-phrase">ยังไม่มีชื่อบนจอ</span> <span class="rv-phrase">ใส่ชื่อเล่นตอนส่งรีวิวได้เลย</span></p>
+            <ul class="rvw-wall" id="wall" aria-label="ชื่อเล่นของคนที่ส่งรีวิวแล้ว"></ul>
+            <!-- จำนวนคนมากกว่าชื่อ: บอกว่าคนที่ไม่แสดงชื่อยังอยู่ในการสุ่ม -->
+            <p class="rvw-unnamed" id="wall-unnamed" hidden><span class="rv-phrase">อีก <span id="unnamed-count">0</span> คนไม่ได้แสดงชื่อ</span> <span class="rv-phrase">มีสิทธิ์ลุ้นเท่ากัน</span></p>
           </div>
 
           <div class="rvw-band">
@@ -101,7 +104,6 @@
   <div class="rvw-reveal" id="reveal" role="dialog" aria-modal="true" aria-labelledby="reveal-title" tabindex="-1" hidden>
     <p class="rvw-reveal-title" id="reveal-title"></p>
     <p class="rvw-reveal-name"><span id="reveal-name"></span></p>
-    <p class="rvw-reveal-code" id="reveal-code"></p>
     <button type="button" class="rvw-close" id="reveal-close">ปิด</button>
   </div>
   <p class="visually-hidden" id="screen-live" role="status"></p>

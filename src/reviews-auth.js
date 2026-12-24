@@ -30,6 +30,14 @@ export const SCREEN_API = Object.freeze({
   missing: "เว็บนี้ไม่มีจอรายชื่อและการสุ่ม ใช้ได้ที่ review.menn.me เท่านั้น",
 });
 
+/** ผู้โชคดีพร้อมรหัส: เฉพาะหน้าส่วนตัว /reviews จอโปรเจกเตอร์ต้องไม่เรียก */
+export const WINNERS_API = Object.freeze({
+  path: "api/screen/winners",
+  accept: (body) => Array.isArray(body.winners),
+  failed: "โหลดผู้โชคดีไม่สำเร็จ กด «โหลดใหม่» อีกครั้ง",
+  missing: SCREEN_API.missing,
+});
+
 /** ที่เก็บกุญแจ: localStorage อาจใช้ไม่ได้ (โหมดส่วนตัวบางเบราว์เซอร์) ก็ยังเข้าดูได้ แค่จำไม่ได้หลังปิดหน้า */
 export function keyStore(storage) {
   return {

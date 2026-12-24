@@ -5,16 +5,20 @@
 //   POST   /api/review/me    {token} → 200 {found: true, code} | 200 {found: false} | 400/413 {error}
 //          หน้าแบบรีวิวถามรหัสของเครื่องตัวเอง ไม่คืนอย่างอื่น
 //   เส้นทางที่เหลือต้องมี Authorization: Bearer <กุญแจผู้จัด> ไม่มีหรือผิด → 401 {error}
-//   GET    /api/screen       → 200 {count, remaining, people: {code, name}[], winners: {no, code, name}[]}
-//          people เรียงตามการส่งครั้งแรก (รวมผู้โชคดี) name = "" เมื่อไม่มีชื่อหรือการส่งล่าสุดไม่มี showName
+//   GET    /api/screen       → 200 {count, remaining, people: {id, name}[], winners: {no, id, name}[]}
+//          people = เฉพาะคนที่มีชื่อและยินยอมให้ขึ้นจอ (การส่งล่าสุดมี showName) เรียงตามการส่งครั้งแรก รวมผู้โชคดี
+//          count และ remaining นับทุกคน ผู้โชคดีที่ไม่มีชื่อให้แสดงได้ name = ""
+//          id = ลำดับในที่เก็บ (1..n คงเดิมจนกว่าจะล้างรีวิว) ให้หน้าใช้แยกคน ห้ามแสดงบนจอ · GET นี้ไม่เขียนที่เก็บ
 //   POST   /api/screen/draw  {after: จำนวนผู้โชคดีที่จอรู้อยู่} → สุ่มหนึ่งคน 200 {...แบบ GET, drawn: true}
 //          after ไม่ตรงกับจำนวนจริง (กดซ้ำ ลองใหม่ หรือสองจอ) → ไม่สุ่ม 200 {...สถานะปัจจุบัน, drawn: false}
 //          body ผิด → 400 {error} · ไม่เหลือใครให้สุ่ม → 409 {error}
 //   DELETE /api/screen/draws → ลบเฉพาะผลสุ่ม รีวิวและรหัสอยู่ครบ 200 {...แบบ GET}
+//   GET    /api/screen/winners → 200 {winners: {no, name, code}[]} เรียงตามการสุ่ม
+//          ให้หน้าส่วนตัว /reviews เทียบรหัสกับหน้าขอบคุณของผู้โชคดี จอ /screen ไม่เรียกและไม่เคยได้รหัส
 // ไม่มีคะแนน ข้อความ เวลา หรือโทเคนเครื่องในคำตอบใดเลย และการสุ่มไม่ดูคะแนน
 //
 // ทุกอย่างอยู่ในอาร์เรย์ "reviews" เดียวกับ worker/reviews.js เขียนผ่าน exclusive ตัวเดียวกัน
-// รีวิวรุ่นเก่าที่ไม่มีรหัสได้รหัสเมื่อเส้นทางใดในไฟล์นี้ถูกเรียกครั้งแรก
+// รีวิวรุ่นเก่าที่ไม่มีรหัสได้รหัสเมื่อต้องใช้: เจ้าของถาม (/api/review/me) หรือมีการสุ่ม
 
 import { cryptoRandomInt, pickWinner } from "../src/draw.js";
 import { REVIEWS_KEY, UNAUTHORIZED_MESSAGE, ensureCodes } from "./reviews.js";
@@ -28,17 +32,27 @@ const MESSAGES = {
 };
 
 const hasWon = (r) => Number.isInteger(r.drawNo);
-const person = (r) => ({ code: r.code, name: r.showName === true ? r.name : "" });
+/** ชื่อที่แสดงได้: เฉพาะเมื่อการส่งล่าสุดยินยอม ชื่อในรีวิวรุ่นเก่าจึงไม่หลุดออกไป */
+const shownName = (r) => (r.showName === true ? r.name : "");
+const byDrawNo = (a, b) => a.drawNo - b.drawNo;
 
 /** สิ่งที่จอเห็น: เลือกช่องที่ส่งออกทีละช่อง ห้ามกระจายทั้งรีวิว */
 export function screenView(reviews) {
-  const winners = reviews.filter(hasWon).sort((a, b) => a.drawNo - b.drawNo);
+  const ids = new Map(reviews.map((r, i) => [r, i + 1]));
+  const person = (r) => ({ id: ids.get(r), name: shownName(r) });
+  const winners = reviews.filter(hasWon).sort(byDrawNo);
   return {
     count: reviews.length,
     remaining: reviews.length - winners.length,
-    people: reviews.map(person),
+    people: reviews.filter(shownName).map(person),
     winners: winners.map((r) => ({ no: r.drawNo, ...person(r) })),
   };
+}
+
+/** สิ่งที่ผู้จัดเห็นใน /reviews: ที่เดียวที่ชื่อกับรหัสของผู้โชคดีอยู่ด้วยกัน */
+export function winnersView(reviews) {
+  const winners = reviews.filter(hasWon).sort(byDrawNo);
+  return { winners: winners.map((r) => ({ no: r.drawNo, name: shownName(r), code: r.code })) };
 }
 
 /**
@@ -62,12 +76,14 @@ export function clearDraws(reviews) {
 /** @param {object} deps  ชุดเดียวกับ reviewRoutes (exclusive ต้องเป็นตัวเดียวกัน) และ randomInt */
 export function screenRoutes({ store, exclusive, isHost, readJson, json, tokenPattern, badTokenMessage, randomInt = cryptoRandomInt }) {
   const save = (reviews) => store.put(REVIEWS_KEY, reviews);
-  /** อ่านรีวิวโดยเติมรหัสที่ขาด (บันทึกครั้งเดียว) ต้องเรียกใน exclusive */
-  const load = async () => {
-    const stored = (await store.get(REVIEWS_KEY)) ?? [];
-    const reviews = ensureCodes(stored);
-    if (reviews !== stored) await save(reviews);
-    return reviews;
+  const load = async () => (await store.get(REVIEWS_KEY)) ?? [];
+  /** อ่านรีวิว ถ้าคนที่ needs เลือกยังไม่มีรหัส เติมให้ครบแล้วบันทึกครั้งเดียว ต้องเรียกใน exclusive */
+  const loadWithCodes = async (needs) => {
+    const reviews = await load();
+    if (!reviews.some((r) => needs(r) && !r.code)) return reviews;
+    const filled = ensureCodes(reviews);
+    await save(filled);
+    return filled;
   };
   // ตรวจกุญแจก่อนอ่าน body เสมอ
   const hostOnly = (handler) => async (request) =>
@@ -81,7 +97,8 @@ export function screenRoutes({ store, exclusive, isHost, readJson, json, tokenPa
         const { token } = body.value;
         if (typeof token !== "string" || !tokenPattern.test(token)) return json(400, { error: badTokenMessage });
         return exclusive(async () => {
-          const mine = (await load()).find((r) => r.token === token);
+          const isMine = (r) => r.token === token;
+          const mine = (await loadWithCodes(isMine)).find(isMine);
           return json(200, mine ? { found: true, code: mine.code } : { found: false });
         });
       },
@@ -99,7 +116,7 @@ export function screenRoutes({ store, exclusive, isHost, readJson, json, tokenPa
           const reviews = await load();
           // ตรวจ after ก่อน 409: ลองใหม่หลังคำตอบของคนสุดท้ายหาย ต้องได้ผลนั้น ไม่ใช่ข้อผิดพลาด
           if (after !== reviews.filter(hasWon).length) return json(200, { ...screenView(reviews), drawn: false });
-          const next = drawNext(reviews, randomInt);
+          const next = drawNext(ensureCodes(reviews), randomInt); // ผู้โชคดีมีรหัสเสมอ บันทึกพร้อมผลสุ่ม
           if (!next) return json(409, { error: reviews.length ? MESSAGES.allDrawn : MESSAGES.nobody });
           await save(next);
           return json(200, { ...screenView(next), drawn: true });
@@ -114,6 +131,9 @@ export function screenRoutes({ store, exclusive, isHost, readJson, json, tokenPa
           return json(200, screenView(next));
         }),
       ),
+    },
+    "/api/screen/winners": {
+      GET: hostOnly(() => exclusive(async () => json(200, winnersView(await loadWithCodes(hasWon))))),
     },
   };
 }

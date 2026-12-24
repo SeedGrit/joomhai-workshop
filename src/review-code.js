@@ -1,4 +1,4 @@
-// ถามรหัสบนจอของเครื่องนี้ให้หน้าขอบคุณ (/review) แยกจาก DOM เพื่อให้ทดสอบใน Node ได้ (test/review-screen.test.js)
+// ถามรหัสยืนยันของเครื่องนี้ให้หน้าขอบคุณ (/review) แยกจาก DOM เพื่อให้ทดสอบใน Node ได้ (test/review-screen.test.js)
 
 export const CODE_RETRY_MS = 10000;
 

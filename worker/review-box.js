@@ -1,6 +1,7 @@
 // กล่องรีวิว: API แบบรีวิวและจอรายชื่อ (ไม่มีห้อง รายชื่อสด รอบ หรือจอเวที) สำหรับ Worker แบบรีวิว (wrangler.review.jsonc)
 //   POST /api/review, GET/DELETE /api/reviews ตามสัญญาใน worker/reviews.js
-//   POST /api/review/me, GET /api/screen, POST /api/screen/draw, DELETE /api/screen/draws ตาม worker/review-screen.js
+//   POST /api/review/me, GET /api/screen, POST /api/screen/draw, DELETE /api/screen/draws, GET /api/screen/winners
+//   ตาม worker/review-screen.js
 //   เส้นทางอื่นได้ 404 JSON
 // ใช้ reviewRoutes ตัวเดียวกับห้องของ Worker กลาง และตัวช่วย HTTP ตัวเดียวกันจาก worker/room.js
 // บน Cloudflare ใช้ ctx.storage ของ Durable Object ReviewBox (worker/review-worker.js) ตอนเทสต์ใช้ memoryStore()

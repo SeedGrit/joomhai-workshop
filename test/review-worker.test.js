@@ -76,7 +76,7 @@ test("Worker แบบรีวิว: robots.txt ห้ามทั้งเว
   assert.equal(robots.status, 200);
   assert.equal(await robots.text(), ROBOTS_TXT);
   assert.equal(ROBOTS_TXT, "User-agent: *\nDisallow: /\n");
-  const paths = ["/", "/review", "/reviews", "/screen", "/api/screen", "/robots.txt", "/src/review.js", "/favicon.svg", "/stage", "/api/review", "/api/state", "/nope"];
+  const paths = ["/", "/review", "/reviews", "/screen", "/api/screen", "/api/screen/winners", "/robots.txt", "/src/review.js", "/favicon.svg", "/stage", "/api/review", "/api/state", "/nope"];
   for (const path of paths) {
     const res = await call(path);
     assert.equal(res.headers.get("x-robots-tag"), "noindex, nofollow", path);
@@ -221,6 +221,10 @@ test("คู่มือผู้ดูแล: deploy Worker แบบรีว�
   assert.match(admin, /wrangler@4\.171\.0 secret put HOST_KEY -c wrangler\.review\.jsonc/);
   assert.match(admin, /review\.menn\.me\/reviews#key=/);
   assert.match(admin, /review\.menn\.me\/screen/);
+  // รหัสอยู่ที่หน้าผู้จัดกับหน้าขอบคุณ ไม่อยู่บนจอ
+  assert.match(admin, /`\/api\/screen\/winners`/);
+  assert.match(admin, /จอไม่แสดงรหัส/);
+  assert.doesNotMatch(admin, /ขึ้นเป็นรหัส/);
 });
 
 test("เซิร์ฟเวอร์ในเครื่องของ Worker แบบรีวิว: /review เปิดได้ /stage ได้ 404", async () => {

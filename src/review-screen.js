@@ -1,12 +1,13 @@
-// จอรายชื่อสำหรับโปรเจกเตอร์ (/screen): QR ไปแบบรีวิว รายชื่อคนที่ส่งแล้ว และปุ่มสุ่มของที่ระลึกของพิธีกร
+// จอรายชื่อสำหรับโปรเจกเตอร์ (/screen): QR ไปแบบรีวิว ชื่อเล่นของคนที่ส่งแล้ว และปุ่มสุ่มของที่ระลึกของพิธีกร
 // กุญแจผู้จัดใช้ร่วมกับ /reviews (src/reviews-auth.js) หน้านี้เรียกเฉพาะ api/screen ซึ่งไม่มีคะแนนหรือข้อความรีวิว
+// จอมีแต่ชื่อ: id ใช้แยกคนในสคริปต์เท่านั้น ห้ามใส่ลงหน้าไม่ว่าในข้อความหรือ attribute
 // ตรรกะโพล การซ่อนผลก่อนเฉลย และขนาดรายชื่ออยู่ใน src/review-screen-logic.js ทุกข้อความวาดด้วย textContent
 import { launchConfetti } from "./confetti.js";
 import { qrMatrix, qrSvgPath } from "./qr.js";
 import { AUTH_TEXT, SCREEN_API, browserKeyStore, callReviews, restoreSession, signIn } from "./reviews-auth.js";
 import {
-  CLOSE_LOCK_MS, REVIEW_URL, SHOWN_LOCK_MS, applyState, createPoller, createPressLock, createWakeLock,
-  fitWall, hasWinner, nextReveal, shuffleFrames, unveil, visibleWinners,
+  CLOSE_LOCK_MS, REVIEW_URL, SHOWN_LOCK_MS, UNNAMED_WINNER, applyState, createPoller, createPressLock, createWakeLock,
+  fitWall, hasWinner, nextReveal, shuffleFrames, unveil, visibleWinners, winnerName,
 } from "./review-screen-logic.js";
 
 const $ = (id) => document.getElementById(id);
@@ -136,9 +137,12 @@ function expire() {
 /** สถานะใหม่จากโพลหรือคำตอบของการสุ่ม: วาด แล้วเฉลยถ้ามีผู้โชคดีที่จอนี้ยังไม่เคยแสดง */
 function accept(data) {
   setNotice("");
+  const grew = state !== null && data.count > state.count;
   state = applyState(state, data);
+  if (state.reset) clearWall();
   render();
-  if (state.fresh.length) announceCount();
+  if (grew) announceCount();
+  if (shown && state.reset) wake?.(); // ผู้โชคดีที่ค้างบนจอเป็นของชุดที่ถูกล้างแล้ว
   revealStep();
   if (state.hidden.size) playReveals();
 }
@@ -158,30 +162,31 @@ const el = (tag, className, text) => {
   return node;
 };
 
-/** ชื่อกับรหัส: ไม่มีชื่อ = รหัสอย่างเดียวขนาดเท่าชื่อ */
-function personNodes({ name, code }) {
-  if (!name) return [el("span", "rvw-name is-code", code)];
-  return [el("span", "rvw-name", name), el("span", "rvw-code", code)];
-}
-
 const wall = $("wall");
-const wallItems = new Map(); // รหัส → {node, key}
+const wallItems = new Map(); // id → {node, key}
 const more = el("li", "rvw-more");
 let wallKey = "";
 
+/** รีวิวถูกล้าง: เริ่มรายชื่อใหม่ ไม่ใช้โหนดของคนชุดเดิมกับ id ที่ซ้ำ */
+function clearWall() {
+  for (const { node } of wallItems.values()) node.remove();
+  wallItems.clear();
+  wallKey = "";
+}
+
 function renderWall() {
   const people = state?.people ?? [];
-  const winners = new Map(state ? visibleWinners(state).map((w) => [w.code, w.no]) : []);
+  const winners = new Map(state ? visibleWinners(state).map((w) => [w.id, w.no]) : []);
   const fresh = new Set(state?.fresh);
-  const codes = new Set(people.map((p) => p.code));
+  const ids = new Set(people.map((p) => p.id));
   const nodes = people.map((p) => {
-    const no = winners.get(p.code);
+    const no = winners.get(p.id);
     const key = JSON.stringify([p.name, no ?? 0]);
-    let item = wallItems.get(p.code);
+    let item = wallItems.get(p.id);
     if (!item) {
       item = { node: el("li", "rvw-person"), key: "" };
-      wallItems.set(p.code, item);
-      if (fresh.has(p.code)) {
+      wallItems.set(p.id, item);
+      if (fresh.has(p.id)) {
         item.node.classList.add("is-new");
         item.node.addEventListener("animationend", () => item.node.classList.remove("is-new"), { once: true });
       }
@@ -189,7 +194,7 @@ function renderWall() {
     if (item.key !== key) {
       item.key = key;
       item.node.classList.toggle("is-winner", no !== undefined);
-      item.node.replaceChildren(...personNodes(p));
+      item.node.replaceChildren(el("span", "rvw-name", p.name));
       if (no !== undefined) {
         const badge = el("span", "rvw-badge", String(no));
         badge.prepend(el("span", "visually-hidden", "ผู้โชคดีคนที่ "));
@@ -198,32 +203,40 @@ function renderWall() {
     }
     return item.node;
   });
-  for (const [code, { node }] of wallItems) {
-    if (codes.has(code)) continue;
+  for (const [id, { node }] of wallItems) {
+    if (ids.has(id)) continue;
     node.remove();
-    wallItems.delete(code);
+    wallItems.delete(id);
   }
-  // คนใหม่ต่อท้ายเสมอ (ลำดับส่งครั้งแรก) จึงไม่ย้ายโหนดเดิม ภาพเคลื่อนไหวที่กำลังเล่นไม่เริ่มใหม่
+  // คนที่ใส่ชื่อทีหลังแทรกกลางได้ (ลำดับส่งครั้งแรก) แทรกเฉพาะโหนดใหม่ ไม่ย้ายโหนดเดิม ภาพเคลื่อนไหวที่กำลังเล่นจึงไม่เริ่มใหม่
   if (more.parentNode !== wall) wall.prepend(more);
-  for (const node of nodes) if (node.parentNode !== wall) wall.append(node);
+  nodes.reduceRight((next, node) => {
+    if (node.parentNode !== wall) wall.insertBefore(node, next);
+    return node;
+  }, null);
+  const unnamed = (state?.count ?? 0) - people.length;
   wall.hidden = people.length === 0;
-  $("wall-empty").hidden = people.length !== 0;
-  const nextKey = JSON.stringify([...people.map((p) => [p.code, p.name]), ...winners.keys()]);
+  $("wall-empty").hidden = people.length !== 0 || unnamed > 0;
+  $("wall-nameless").hidden = people.length !== 0 || unnamed === 0;
+  $("wall-unnamed").hidden = unnamed === 0;
+  $("unnamed-count").textContent = String(unnamed);
+  // บรรทัดคนไม่แสดงชื่อกินความสูงของรายชื่อ จึงต้องจัดขนาดใหม่เมื่อมันขึ้นหรือหาย
+  const nextKey = JSON.stringify([unnamed > 0, ...people.map((p) => [p.id, p.name]), ...winners.keys()]);
   if (nextKey !== wallKey) {
     wallKey = nextKey;
     fit();
   }
 }
 
-/** ย่อชื่อให้ทุกคนอยู่ในการ์ดโดยไม่ต้องเลื่อน เล็กสุดแล้วยังล้น = แสดงคนล่าสุดและ «+ อีก N คน» */
+/** ย่อชื่อให้ทุกคนอยู่ในการ์ดโดยไม่ต้องเลื่อน เล็กสุดแล้วยังล้น = แสดงชื่อล่าสุดและ «+ อีก N ชื่อ» */
 function fit() {
   const people = state?.people ?? [];
-  const nodes = people.map((p) => wallItems.get(p.code).node);
+  const nodes = people.map((p) => wallItems.get(p.id).node);
   const show = (shown) => {
     const cut = nodes.length - shown;
     nodes.forEach((node, i) => (node.hidden = i < cut));
     more.hidden = cut === 0;
-    more.textContent = `+ อีก ${cut} คน`;
+    more.textContent = `+ อีก ${cut} ชื่อ`;
   };
   if (!wide.matches) {
     wall.style.removeProperty("--size");
@@ -254,7 +267,7 @@ function renderWinners() {
   list.replaceChildren(
     ...winners.map((w) => {
       const li = el("li", "rvw-winner");
-      li.append(el("span", "rvw-badge", String(w.no)), ...personNodes(w));
+      li.append(el("span", "rvw-badge", String(w.no)), el("span", w.name ? "rvw-name" : "rvw-name is-unnamed", winnerName(w)));
       return li;
     }),
   );
@@ -332,19 +345,20 @@ const wait = (ms) =>
     };
   });
 
-/** ชื่อบรรทัดเดียวให้ใหญ่ที่สุดที่พอดีความกว้างจอ */
+/** ชื่อบรรทัดเดียวให้ใหญ่ที่สุดที่พอดีความกว้างจอ (ข้อความแทนชื่อมีสองบรรทัด จึงเริ่มเล็กกว่า) */
 function fitRevealName() {
   const name = $("reveal-name");
   const box = name.parentElement;
-  const base = Math.min(innerHeight * 0.27, 300);
+  const base = Math.min(innerHeight * (box.classList.contains("is-unnamed") ? 0.17 : 0.27), 300);
   box.style.fontSize = `${base}px`;
   const ratio = box.clientWidth / Math.max(1, name.offsetWidth);
   if (ratio < 1) box.style.fontSize = `${Math.floor(base * ratio * 0.98)}px`;
 }
 
-function showPerson(person) {
-  $("reveal-name").textContent = person ? person.name || person.code : "• • •";
-  $("reveal-code").textContent = person?.name ? person.code : "";
+function showName(name) {
+  const unnamed = name === "";
+  $("reveal-name").parentElement.classList.toggle("is-unnamed", unnamed);
+  $("reveal-name").replaceChildren(...(unnamed ? UNNAMED_WINNER.map((line) => el("span", "", line)) : [name]));
   fitRevealName();
 }
 
@@ -363,7 +377,6 @@ function closeReveal() {
   if (!revealBox.hidden) {
     revealBox.hidden = true;
     $("reveal-name").textContent = "";
-    $("reveal-code").textContent = "";
     $("page").inert = false;
     pressLock.hold(CLOSE_LOCK_MS); // ปิดด้วยเหตุใดก็ตาม การกดที่ตั้งใจปิดต้องไม่กลายเป็นการสุ่ม
   }
@@ -408,24 +421,24 @@ async function playReveal(winner, alive) {
   const gone = () => !alive() || !hasWinner(state, winner);
   openReveal(winner);
   if (!reducedMotion.matches) {
-    const won = new Set(state.winners.map((w) => w.code));
-    for (const frame of shuffleFrames(state.people.filter((p) => !won.has(p.code)), winner)) {
-      showPerson(frame.person);
+    const won = new Set(state.winners.map((w) => w.id));
+    for (const frame of shuffleFrames(state.people.filter((p) => !won.has(p.id)), winner)) {
+      showName(frame.person?.name ?? "• • •");
       await wait(frame.ms);
       if (gone()) return;
     }
   }
-  const final = state.winners.find((w) => w.code === winner.code); // ชื่ออาจถูกแก้ระหว่างสลับ
+  const final = state.winners.find((w) => w.id === winner.id); // ชื่ออาจถูกแก้ระหว่างสลับ
   state = unveil(state, winner);
   shown = { winner, at: performance.now() };
   pressLock.hold(SHOWN_LOCK_MS);
   render();
   $("reveal-title").textContent = `ผู้โชคดีคนที่ ${final.no}`;
   revealBox.classList.add("is-shown");
-  showPerson(final);
+  showName(final.name);
   $("reveal-close").hidden = false;
   $("reveal-close").focus();
-  $("screen-live").textContent = `ผู้โชคดีคนที่ ${final.no} ${final.name ? `${final.name} ` : ""}รหัส ${final.code}`;
+  $("screen-live").textContent = `ผู้โชคดีคนที่ ${final.no} ${winnerName(final)}`;
   if (!reducedMotion.matches) stopConfetti = launchConfetti({ pieces: 200, colors: CONFETTI });
   const timer = setTimeout(() => alive() && revealStep(), HOLD_MS + 50);
   await wait(null);

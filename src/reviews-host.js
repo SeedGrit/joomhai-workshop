@@ -2,7 +2,7 @@
 // การตรวจและจำกุญแจอยู่ใน src/reviews-auth.js (localStorage ของเบราว์เซอร์นี้ · «ออกจากระบบ» ลบทิ้ง)
 // กุญแจส่งเฉพาะใน header Authorization ไม่ใส่ใน query ไม่พิมพ์ลง console ทุกข้อความของรีวิววาดด้วย textContent
 import { formatTime, reviewsCsv } from "./reviews-csv.js";
-import { AUTH_TEXT, SCREEN_API, browserKeyStore, callReviews, restoreSession, signIn } from "./reviews-auth.js";
+import { AUTH_TEXT, SCREEN_API, WINNERS_API, browserKeyStore, callReviews, restoreSession, signIn } from "./reviews-auth.js";
 
 const $ = (id) => document.getElementById(id);
 const store = browserKeyStore();
@@ -10,6 +10,8 @@ const api = (...args) => fetch(...args);
 const EMPTY = Object.freeze({ count: 0, average: null, reviews: [] });
 
 let hostKey = null;
+let session = 0; // เพิ่มทุกครั้งที่เข้า/ออก คำตอบของรอบเก่าถูกทิ้ง
+let winnersRequest = 0; // เพิ่มทุกครั้งที่ถามผู้โชคดีหรือเข้า/ออก วาดเฉพาะคำตอบล่าสุด
 let current = EMPTY;
 
 // ---- การ์ดเข้าสู่ระบบ ----
@@ -32,6 +34,8 @@ function setBusy(busy) {
 }
 
 function showSignin(message = "") {
+  session++;
+  hideWinners();
   hostKey = null;
   current = EMPTY;
   $("reviews-body").replaceChildren();
@@ -130,15 +134,22 @@ function showResults(data, message = "") {
   $("signin-panel").hidden = true;
   $("loading-note").hidden = true;
   $("results-panel").hidden = false;
+  session++;
+  hideWinners();
   render(data ?? EMPTY);
   showError(message);
+  if (data) loadWinners(); // data = null: เซิร์ฟเวอร์ยังไม่ได้ยืนยันกุญแจ
 }
 
 async function run(method) {
+  const mine = session;
   const result = await callReviews(api, hostKey, method);
+  if (mine !== session) return;
   if (result.ok) {
     render(result.data);
     showError("");
+    if (method === "DELETE" && !$("winners-card").hidden) renderWinners([]);
+    loadWinners();
     return;
   }
   showFailure(result);
@@ -151,6 +162,38 @@ function showFailure(result) {
     return;
   }
   showError(result.message);
+}
+
+// ---- ผู้โชคดี (รหัสไว้เทียบกับหน้าขอบคุณ) ----
+function hideWinners() {
+  winnersRequest++;
+  $("winners-list").replaceChildren();
+  $("winners-card").hidden = true;
+}
+
+/** winners = null: โหลดไม่สำเร็จ ไม่ค้างรายการเก่าไว้ให้เข้าใจผิด */
+function renderWinners(winners, error = "") {
+  $("winners-list").replaceChildren(
+    ...(winners ?? []).map((w) => {
+      const li = el("li", "rvs-winner");
+      const name = el("span", w.name ? "rvs-name" : "rvs-name is-anon", w.name || "ไม่ได้แสดงชื่อ");
+      li.append(el("span", "rvs-winner-no", `${w.no}.`), name, el("span", "rvs-winner-code", w.code));
+      return li;
+    }),
+  );
+  $("winners-empty").hidden = winners?.length !== 0;
+  $("winners-error").textContent = error;
+  $("winners-card").hidden = false;
+}
+
+/** แยกจากรายการรีวิว: พลาดก็แจ้งแค่ในการ์ดนี้ เว็บที่ไม่มีการสุ่ม (404) ไม่มีการ์ด */
+async function loadWinners() {
+  const mine = ++winnersRequest;
+  const result = await callReviews(api, hostKey, "GET", { api: WINNERS_API });
+  if (mine !== winnersRequest) return;
+  if (result.ok) renderWinners(result.data.winners);
+  else if (result.reason === "missing") hideWinners();
+  else renderWinners(null, result.message);
 }
 
 function download() {
@@ -173,10 +216,13 @@ function clearAll() {
 // ผลสุ่มของที่ระลึกบนจอรายชื่อ (/screen) มีเฉพาะ Worker แบบรีวิว บน Worker กลางได้ข้อความว่าใช้ไม่ได้ที่นี่
 async function resetDraws() {
   if (!confirm("ล้างผลสุ่มผู้โชคดีทั้งหมด? รีวิวและรหัสยังอยู่ครบ ทุกคนกลับมามีสิทธิ์ลุ้นใหม่")) return;
+  const mine = session;
   const result = await callReviews(api, hostKey, "DELETE", { api: SCREEN_API, path: "api/screen/draws" });
+  if (mine !== session) return;
   if (!result.ok) return showFailure(result);
   showError("");
   $("reviews-done").textContent = "ล้างผลสุ่มแล้ว";
+  loadWinners();
 }
 
 function signOut() {

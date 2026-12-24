@@ -4,7 +4,7 @@
 //   POST   /api/review  {token, rating, liked?, improve?, name?, showName?}
 //                        → 200 {ok: true, updated, code} | 400/409/413 {error}
 //          หนึ่งเครื่องหนึ่งรีวิว: โทเคนเดิมส่งซ้ำ = เขียนทับรีวิวเดิมของเครื่องนั้น (ตำแหน่ง รหัส และผลสุ่มคงเดิม)
-//          code = รหัสสั้นบนจอรายชื่อ เช่น K274 · showName: true = หน้าได้บอกแล้วว่าชื่อเล่นขึ้นจอ ไม่ส่ง = ขึ้นเป็นรหัส
+//          code = รหัสสั้นไว้ยืนยันกับทีมงาน เช่น K274 (ไม่ขึ้นจอ) · showName: true = หน้าได้บอกแล้วว่าชื่อเล่นขึ้นจอ ไม่ส่ง = ไม่แสดงชื่อ
 //   GET    /api/reviews (Authorization: Bearer <กุญแจวิทยากร>)
 //                        → 200 {count, average, reviews: {name, rating, liked, improve, at}[]} | 401 {error}
 //          ไม่มีโทเคนเครื่อง รหัส หรือผลสุ่มในคำตอบ average = null เมื่อยังไม่มีรีวิว
@@ -29,7 +29,7 @@ export const REVIEWS_KEY = "reviews";
 
 export const UNAUTHORIZED_MESSAGE = "ต้องเปิดหน้านี้ด้วยลิงก์ผู้จัด (กุญแจไม่มีหรือไม่ถูกต้อง)";
 
-// รหัสบนจอ: อักษรหนึ่งตัว (ไม่มี I และ O) ตามด้วยเลข 2–9 สามหลัก ได้ 12,288 รหัส มากกว่า MAX_REVIEWS หลายเท่า
+// รหัสยืนยัน: อักษรหนึ่งตัว (ไม่มี I และ O) ตามด้วยเลข 2–9 สามหลัก ได้ 12,288 รหัส มากกว่า MAX_REVIEWS หลายเท่า
 const CODE_LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ";
 const CODE_DIGITS = "23456789";
 const CODE_COUNT = CODE_LETTERS.length * CODE_DIGITS.length ** 3;
@@ -87,7 +87,7 @@ export function newReviewCode(used, randomInt = cryptoRandomInt) {
     const code = codeAt((start + i) % CODE_COUNT);
     if (!used.has(code)) return code;
   }
-  throw new Error("รหัสบนจอหมด");
+  throw new Error("รหัสยืนยันหมด");
 }
 
 const usedCodes = (reviews) => new Set(reviews.map((r) => r.code).filter(Boolean));
@@ -112,7 +112,7 @@ export function ensureCodes(reviews, randomInt = cryptoRandomInt) {
  * @property {string} liked
  * @property {string} improve
  * @property {number} at       เวลาส่งล่าสุด (ms)
- * @property {string} [code]      รหัสบนจอ ได้ตอนส่งครั้งแรกและคงเดิม (รุ่นเก่าไม่มี เติมให้ภายหลัง)
+ * @property {string} [code]      รหัสยืนยันกับทีมงาน ได้ตอนส่งครั้งแรกและคงเดิม (รุ่นเก่าไม่มี เติมให้ภายหลัง)
  * @property {boolean} [showName] การส่งล่าสุดมาจากหน้าที่บอกว่าชื่อเล่นขึ้นจอ (รุ่นเก่าไม่มี = ไม่แสดงชื่อ)
  * @property {number} [drawNo]    ลำดับที่ได้ของที่ระลึก 1..n ไม่มี = ยังไม่ได้
  */
