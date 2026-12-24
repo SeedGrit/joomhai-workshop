@@ -153,6 +153,7 @@ async function run(method) {
     return;
   }
   showFailure(result);
+  if (!$("winners-card").hidden) loadWinners(); // พลาดอีก = การ์ดแจ้งเอง ไม่ค้างผู้โชคดีชุดเก่า
 }
 
 function showFailure(result) {
