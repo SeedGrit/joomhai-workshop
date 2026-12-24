@@ -45,7 +45,8 @@ test("รีวิว: ส่งคะแนนอย่างเดียวไ
   const { review, list, now } = setup();
   const r = await review({ token: TOKEN_A, rating: 4 });
   assert.equal(r.status, 200);
-  assert.deepEqual(r.json, { ok: true, updated: false });
+  assert.match(r.json.code, /^[A-HJ-NP-Z][2-9]{3}$/);
+  assert.deepEqual(r.json, { ok: true, updated: false, code: r.json.code });
   const l = await list();
   assert.equal(l.status, 200);
   assert.deepEqual(l.json, { count: 1, average: 4, reviews: [{ name: "", rating: 4, liked: "", improve: "", at: now() }] });
@@ -115,11 +116,11 @@ test("รีวิว: body ใหญ่เกินไป → 413 ไม่ถ�
 
 test("หนึ่งเครื่องหนึ่งรีวิว: โทเคนเดิมส่งซ้ำ = เขียนทับ จำนวนไม่เพิ่ม", async () => {
   const { review, list, tick } = setup();
-  await review({ token: TOKEN_A, rating: 2, liked: "เดิม" });
+  const { json: { code } } = await review({ token: TOKEN_A, rating: 2, liked: "เดิม" });
   await review({ token: TOKEN_B, rating: 5 });
   tick(60_000);
   const again = await review({ token: TOKEN_A, rating: 4, improve: "ใหม่" });
-  assert.deepEqual(again.json, { ok: true, updated: true });
+  assert.deepEqual(again.json, { ok: true, updated: true, code });
   const { json } = await list();
   assert.equal(json.count, 2);
   assert.equal(json.average, 4.5);
@@ -213,7 +214,8 @@ test("ล้างรีวิว: DELETE ด้วยกุญแจลบท�
   assert.deepEqual(r.json, { count: 0, average: null, reviews: [] });
   assert.deepEqual((await list()).json, { count: 0, average: null, reviews: [] });
   assert.equal((await call("GET", "/api/state")).json.count, 1, "ล้างรีวิวไม่ลบรายชื่อสด");
-  assert.deepEqual((await review({ token: TOKEN_A, rating: 2 })).json, { ok: true, updated: false });
+  const fresh = (await review({ token: TOKEN_A, rating: 2 })).json;
+  assert.deepEqual(fresh, { ok: true, updated: false, code: fresh.code });
 });
 
 test("รีวิวพร้อมกันหลายคำขอ: ไม่หาย", async () => {
@@ -269,7 +271,7 @@ test("หน้าแบบรีวิวและหน้าผลรีว�
     assert.match(read(page), /<meta name="robots" content="noindex, nofollow">/, page);
     assert.doesNotMatch(read(page), /YWC|วิทยากร/i, page);
   }
-  for (const js of ["src/review.js", "src/reviews-host.js", "src/reviews-csv.js", "src/reviews-auth.js"]) {
+  for (const js of ["src/review.js", "src/reviews-host.js", "src/reviews-csv.js", "src/reviews-auth.js", "src/review-screen.js", "src/review-screen-logic.js", "src/review-code.js"]) {
     const code = read(js);
     assert.doesNotMatch(code, /innerHTML|insertAdjacentHTML|outerHTML|document\.write/, js);
     assert.doesNotMatch(code, /fetch\(["'`]https?:/, js);

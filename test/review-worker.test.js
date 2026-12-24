@@ -76,7 +76,7 @@ test("Worker แบบรีวิว: robots.txt ห้ามทั้งเว
   assert.equal(robots.status, 200);
   assert.equal(await robots.text(), ROBOTS_TXT);
   assert.equal(ROBOTS_TXT, "User-agent: *\nDisallow: /\n");
-  const paths = ["/", "/review", "/reviews", "/robots.txt", "/src/review.js", "/favicon.svg", "/stage", "/api/review", "/api/state", "/nope"];
+  const paths = ["/", "/review", "/reviews", "/screen", "/api/screen", "/robots.txt", "/src/review.js", "/favicon.svg", "/stage", "/api/review", "/api/state", "/nope"];
   for (const path of paths) {
     const res = await call(path);
     assert.equal(res.headers.get("x-robots-tag"), "noindex, nofollow", path);
@@ -91,7 +91,7 @@ test("Worker แบบรีวิว: หน้าอื่นของ repo �
   const blocked = [
     "/stage", "/stage.html", "/join", "/join.html", "/present", "/present.html", "/runner", "/runner.html",
     "/workshop", "/workshop.html", "/index", "/index.html", "/vibe-design", "/vibe-design.html", "/404.html", "/draw",
-    "/review.html", "/reviews.html", "/review/", "/src/app.js", "/src/stage.js", "/src/join.js", "/src/eligibility.js",
+    "/review.html", "/reviews.html", "/screen.html", "/review/", "/src/app.js", "/src/stage.js", "/src/join.js", "/src/eligibility.js",
     "/presentation/present.js", "/cases/example.json", "/docs/admin.md", "/README.md", "/wrangler.review.jsonc",
     "/wrangler.jsonc", "/worker/review-site.js", "/src/fonts/OFL.txt", "/src/fonts/../../stage.html", "/.dev.vars",
   ];
@@ -110,7 +110,7 @@ test("Worker แบบรีวิว: หน้าอื่นของ repo �
   assert.equal(put.status, 405);
 });
 
-test("Worker แบบรีวิว: ไฟล์ทุกตัวที่สองหน้าโหลด (link/script/import/url()) อยู่ในรายการและเปิดได้ ไม่มีรายการเกิน", async () => {
+test("Worker แบบรีวิว: ไฟล์ทุกตัวที่สามหน้าโหลด (link/script/import/url()) อยู่ในรายการและเปิดได้ ไม่มีรายการเกิน", async () => {
   const { call } = await setup();
   const needed = new Set();
   const visit = (rel) => {
@@ -130,12 +130,14 @@ test("Worker แบบรีวิว: ไฟล์ทุกตัวที่�
       else needed.add(abs);
     }
   };
-  for (const page of ["review.html", "reviews.html"]) visit(page);
+  for (const page of ["review.html", "reviews.html", "screen.html"]) visit(page);
   // เรียก API ด้วย fetch("api/...") แบบสัมพัทธ์จากหน้า
   assert.match(read("src/review.js"), /fetch\("api\/review"/);
-  assert.match(read("src/reviews-auth.js"), /fetchImpl\("api\/reviews"/);
+  assert.match(read("src/reviews-auth.js"), /path: "api\/reviews"/);
+  assert.match(read("src/reviews-auth.js"), /path: "api\/screen"/);
   needed.delete("/review.html");
   needed.delete("/reviews.html");
+  needed.delete("/screen.html");
   for (const path of needed) {
     assert.ok(isReviewAsset(path), `ต้องอนุญาต ${path}`);
     const res = await call(path);
@@ -172,7 +174,9 @@ test("Worker แบบรีวิว: API รีวิวใช้กล่อ�
     body: JSON.stringify({ token: "meetup-token-aaaaaaaa", rating: 5, liked: "สนุก" }),
   });
   assert.equal(sent.status, 200);
-  assert.deepEqual(await sent.json(), { ok: true, updated: false });
+  const { code, ...body } = await sent.json();
+  assert.deepEqual(body, { ok: true, updated: false });
+  assert.match(code, /^[A-HJ-NP-Z][2-9]{3}$/);
   const denied = await call("/api/reviews");
   assert.equal(denied.status, 401);
   assert.match((await denied.json()).error, /ผู้จัด/);
@@ -216,6 +220,7 @@ test("คู่มือผู้ดูแล: deploy Worker แบบรีว�
   assert.match(admin, /wrangler@4\.171\.0 deploy -c wrangler\.review\.jsonc/);
   assert.match(admin, /wrangler@4\.171\.0 secret put HOST_KEY -c wrangler\.review\.jsonc/);
   assert.match(admin, /review\.menn\.me\/reviews#key=/);
+  assert.match(admin, /review\.menn\.me\/screen/);
 });
 
 test("เซิร์ฟเวอร์ในเครื่องของ Worker แบบรีวิว: /review เปิดได้ /stage ได้ 404", async () => {

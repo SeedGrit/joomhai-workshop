@@ -68,8 +68,9 @@
           <div class="rv-field">
             <div class="rv-name">
               <label for="review-name">ชื่อเล่น</label>
-              <input id="review-name" class="rv-input" type="text" maxlength="100" autocomplete="nickname" placeholder="เว้นว่างได้" aria-describedby="review-name-error">
+              <input id="review-name" class="rv-input" type="text" maxlength="100" autocomplete="nickname" placeholder="เว้นว่างได้" aria-describedby="review-name-hint review-name-error">
             </div>
+            <p class="rv-hint" id="review-name-hint"><span class="rv-phrase">ชื่อเล่นจะขึ้นจอในงาน ·</span> <span class="rv-phrase">เว้นว่างไว้ จอจะแสดงเป็นรหัสแทน</span></p>
             <p class="rv-error" id="review-name-error"></p>
           </div>
 
@@ -83,7 +84,7 @@
         <p class="rv-gift"><img src="src/review-assets/gift-green.svg" alt="" width="20" height="20">ส่งรีวิวแล้วลุ้นรับของที่ระลึก</p>
       </section>
 
-      <!-- หน้าส่งสำเร็จ: ไม่แสดงชื่อ คะแนน หรือข้อความรีวิว -->
+      <!-- หน้าส่งสำเร็จ: ไม่แสดงชื่อ คะแนน หรือข้อความรีวิว มีแค่รหัสบนจอ -->
       <section id="thanks-panel" hidden>
         <div class="rv-card rv-thanks">
           <div class="rv-team" aria-hidden="true">
@@ -101,6 +102,8 @@
             <img src="src/review-assets/gift.svg" alt="" width="38" height="38">
             <p class="rv-ticket-label">ส่งรีวิวแล้ว</p>
             <p class="rv-amount rv-amount-text">ลุ้นรับของที่ระลึก</p>
+            <!-- รหัสเดียวกับบนจอรายชื่อ (/screen) ใช้แยกชื่อซ้ำและให้ทีมงานตรวจผู้โชคดี -->
+            <p class="rv-code" id="thanks-code-box" hidden><span class="rv-code-label">รหัสของคุณบนจอ</span> <strong class="rv-code-value" id="thanks-code"></strong></p>
             <p class="rv-ticket-rule">รอพิธีกรสุ่มรางวัลในงาน<br>ถ้าได้ ค่อยแสดงหน้านี้ให้ทีมงานดู</p>
           </div>
         </div>

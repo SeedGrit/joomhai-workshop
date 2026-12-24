@@ -200,7 +200,7 @@ test("หน้าผลรีวิว: การ์ดเข้าสู่ร
   assert.match(host, /function signOut\(\) \{\s*store\.clear\(\);/);
 });
 
-test("ช่องกรอกทุกช่องของ /review และ /reviews ตัวอักษร ≥ 16px (iOS ไม่ซูมเมื่อแตะ)", () => {
+test("ช่องกรอกทุกช่องของ /review /reviews และ /screen ตัวอักษร ≥ 16px (iOS ไม่ซูมเมื่อแตะ)", () => {
   const css = read("src/review.css");
   const sizes = [...css.matchAll(/\.rv-input\b[^{]*\{([^}]*)\}/g)].map((m) => m[1]);
   assert.match(css, /\.rv-input \{[^}]*font: 400 16px\/22px/);
@@ -208,7 +208,7 @@ test("ช่องกรอกทุกช่องของ /review และ /
     const size = block.match(/font-size:\s*(\d+)px/);
     if (size) assert.ok(Number(size[1]) >= 16, block);
   }
-  for (const page of ["review.html", "reviews.html"]) {
+  for (const page of ["review.html", "reviews.html", "screen.html"]) {
     for (const [tag] of read(page).matchAll(/<(?:input|textarea|select)\b[^>]*>/g)) {
       if (/type="radio"/.test(tag)) continue;
       assert.match(tag, /class="rv-input"/, `${page}: ${tag}`);

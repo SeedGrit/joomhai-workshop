@@ -1,8 +1,10 @@
 /* แบบรีวิวของผู้ร่วมงาน (/review · body.review-page) และหน้าผลรีวิวของผู้จัด (/reviews · body.reviews-page)
+   และจอรายชื่อสำหรับโปรเจกเตอร์ (/screen · body.screen-page)
    - /review: แบบของ Muse สำหรับ VibeVai Meetup 26 ธ.ค. 2569 (handoff 2026-12-22-meetup-review) โหลดไฟล์นี้ไฟล์เดียว
      ทุกกฎอยู่ใต้ .review-page จึงไม่ทับหน้าอื่น ภาพและฟอนต์อยู่ใน src/review-assets/ (สิทธิ์ฟอนต์อยู่ข้างไฟล์ฟอนต์)
    - /reviews: body มีทั้ง review-page และ reviews-page ใช้ตัวแปร ฟอนต์ การ์ด และปุ่มชุดเดียวกับ /review
      กฎเฉพาะหน้าผู้จัดอยู่ท้ายไฟล์ (คลาส .rvs-*) ไม่โหลด style.css/live.css
+   - /screen: ใช้การ์ดเข้าสู่ระบบของ /reviews ส่วนจออยู่ท้ายสุด (คลาส .rvw-*)
    ไม่ใช้สีเหลืองผู้ได้รางวัลของหน้าเวที */
 
 /* Seed Loopless (Google Sans Thai Loopless) · SIL OFL 1.1 ดู review-assets/OFL.txt และ TRADEMARKS.md */
@@ -115,6 +117,8 @@ textarea.rv-input { min-height: 74px; height: 74px; resize: vertical; }
 .rv-name { gap: 16px; }
 .rv-name label { flex: none; }
 .rv-name .rv-input { flex: 1; min-width: 0; height: 46px; margin: 0; }
+.rv-phrase { display: inline-block; } /* ตัดบรรทัดระหว่างวลี ไม่ตัดกลางคำไทย */
+.rv-hint { margin-top: 6px; color: var(--rv-muted); font-size: 14px; line-height: 20px; text-align: left; text-wrap: balance; }
 .rv-error { color: var(--rv-error); font-size: 14px; line-height: 20px; font-weight: 560; text-align: left; }
 .rv-error:empty { display: none; }
 .rv-field .rv-error, .rv-rating .rv-error { margin-top: 6px; }
@@ -174,6 +178,13 @@ textarea.rv-input { min-height: 74px; height: 74px; resize: vertical; }
 .rv-amount { color: var(--rv-lime); font-size: 58px; line-height: 1.14; font-weight: 720; }
 .rv-amount span { font-size: 34px; font-weight: 620; }
 .rv-amount.rv-amount-text { font-size: 34px; line-height: 1.3; }
+.rv-code { margin-top: 14px; }
+.rv-code-label { display: block; font-size: 16px; }
+.rv-code-value {
+  display: inline-block; margin-top: 4px; padding: 2px 20px; border-radius: 12px;
+  background: var(--rv-lime); color: var(--rv-green);
+  font-size: 40px; line-height: 1.25; font-weight: 740; letter-spacing: .06em; font-variant-numeric: tabular-nums;
+}
 .rv-ticket-rule { margin: 18px 12px 0; padding-top: 18px; border-top: 1px dashed #AAD9BC99; }
 .rv-edit {
   display: flex; align-items: center; justify-content: center; gap: 7px;
@@ -275,6 +286,7 @@ textarea.rv-input { min-height: 74px; height: 74px; resize: vertical; }
   font-size: 16px; font-weight: 620;
   -webkit-tap-highlight-color: transparent;
 }
+a.rvs-button { display: flex; align-items: center; justify-content: center; text-decoration: none; }
 .rvs-button:hover:not(:disabled) { border-color: var(--rv-green); background: #F4FAEF; }
 .rvs-button:focus-visible { outline: 3px solid var(--rv-green); outline-offset: 2px; }
 .rvs-button:disabled { cursor: not-allowed; opacity: .5; }
@@ -282,6 +294,8 @@ textarea.rv-input { min-height: 74px; height: 74px; resize: vertical; }
 #reviews-download:hover:not(:disabled) { background: #123F2F; }
 .rvs-danger { grid-column: 1 / -1; color: var(--rv-error); border-color: #E2A9A4; }
 .rvs-danger:hover:not(:disabled) { border-color: var(--rv-error); background: #FDF3F2; }
+.rvs-done { margin-top: 10px; color: var(--rv-green-ok); font-size: 15px; font-weight: 560; }
+.rvs-done:empty { display: none; }
 
 .rvs-list { max-width: 428px; width: 100%; margin: 0 auto; }
 .rvs-list-title { margin-top: 12px; font-size: 19px; line-height: 26px; font-weight: 680; }
@@ -317,4 +331,137 @@ textarea.rv-input { min-height: 74px; height: 74px; resize: vertical; }
 @media (max-width: 370px) {
   .rvs-stats dd { font-size: 32px; }
   .rvs-item { padding-inline: 15px; }
+}
+
+/* ======== จอรายชื่อ (/screen · body.review-page.reviews-page.screen-page) ========
+   จอกว้าง (≥ 900 px): เต็มจอพอดีไม่เลื่อน ซ้าย = โลโก้และ QR ขวา = จำนวน รายชื่อ และแถบสุ่ม ขนาดคิดจากความสูงจอ (vh)
+   จอแคบ: เรียงลงคอลัมน์เดียว เลื่อนได้ */
+.screen-page > .visually-hidden { top: 0; left: 0; } /* อยู่ท้าย body: ไม่ตรึงไว้จะดันหน้าให้เลื่อนได้ 1px */
+.screen-page ol { list-style: none; margin: 0; padding: 0; }
+.rvw-screen { max-width: 560px; margin: 0 auto; }
+.rvw-join { max-width: none; padding: 16px 20px; }
+.rvw-cta { font-size: 25px; line-height: 1.35; font-weight: 720; }
+.rvw-qr { display: block; width: 100%; max-width: 260px; margin: 4px auto; border-radius: 10px; background: #fff; }
+.rvw-url { font-size: 20px; line-height: 1.4; font-weight: 680; overflow-wrap: anywhere; }
+.rvw-join-note { color: var(--rv-ink-soft); font-size: 15px; text-wrap: balance; }
+
+.rvw-main { min-width: 0; margin-top: 16px; }
+.rvw-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 16px; }
+.rvw-count { font-size: 21px; line-height: 1.2; font-weight: 650; text-align: left; }
+.rvw-count:focus { outline: none; }
+.rvw-count-no { color: var(--rv-green); font-size: 52px; line-height: 1.1; font-weight: 760; font-variant-numeric: tabular-nums; }
+.rvw-notice { padding: 5px 14px; border-radius: 999px; background: #FDECEA; color: var(--rv-error); font-size: 15px; font-weight: 600; }
+.rvw-notice:empty { display: none; }
+
+.rvw-wall-card { max-width: none; margin-top: 10px; padding: 14px; }
+.rvw-empty { padding: 28px 8px; color: var(--rv-ink-soft); font-size: 20px; text-wrap: balance; }
+.rvw-wall { --size: 19px; display: flex; flex-wrap: wrap; justify-content: center; align-content: flex-start; gap: calc(var(--size) * .32); font-size: var(--size); }
+.rvw-person, .rvw-more, .rvw-winner {
+  display: inline-flex; align-items: baseline; gap: .4em; max-width: 100%; min-width: 0;
+  padding: .1em .6em; border-radius: .6em; line-height: 1.45;
+}
+.rvw-person { background: #E3F0DA; }
+.rvw-more { background: none; color: var(--rv-ink-soft); font-weight: 620; }
+.rvw-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 660; }
+.rvw-code { flex: none; color: var(--rv-ink-soft); font-size: .62em; font-weight: 560; letter-spacing: .03em; font-variant-numeric: tabular-nums; }
+.rvw-name.is-code { letter-spacing: .04em; font-variant-numeric: tabular-nums; }
+.rvw-badge {
+  flex: none; align-self: center; min-width: 1.6em; padding: 0 .4em; border-radius: 999px;
+  background: var(--rv-lime); color: var(--rv-green); font-size: .7em; line-height: 1.6; font-weight: 760; text-align: center;
+}
+.rvw-person.is-winner { background: var(--rv-green); color: var(--rv-paper); }
+.rvw-person.is-winner .rvw-code { color: #C9E4CF; }
+.rvw-person.is-new { animation: rvw-pop .9s cubic-bezier(.2, 1.5, .4, 1) both; }
+@keyframes rvw-pop {
+  0% { opacity: 0; transform: scale(.3); background: var(--rv-lime); }
+  60% { opacity: 1; transform: scale(1.12); background: var(--rv-lime); }
+  100% { transform: none; }
+}
+
+.rvw-band {
+  display: grid; gap: 16px; margin-top: 14px; padding: 18px; border-radius: 24px;
+  background: var(--rv-green); color: #E7F4DB;
+}
+.rvw-draw {
+  width: 100%; min-height: 58px; padding: 0 24px; border: 0; border-radius: 14px; cursor: pointer;
+  background: var(--rv-lime); color: var(--rv-green); font-size: 24px; font-weight: 720; white-space: nowrap;
+}
+.rvw-draw:hover:not(:disabled, [aria-disabled="true"]) { background: #E8FA9F; }
+.rvw-draw:focus-visible { outline: 3px solid var(--rv-paper); outline-offset: 3px; }
+.rvw-draw:is(:disabled, [aria-disabled="true"]) { cursor: not-allowed; background: #A9C79A; }
+.rvw-draw[aria-busy="true"] { cursor: progress; }
+.rvw-left { margin-top: 8px; font-size: 17px; }
+.rvw-winners-box { min-width: 0; min-height: 0; text-align: left; }
+.rvw-error { margin-bottom: 8px; padding: 6px 12px; border-radius: 10px; background: #FDECEA; color: var(--rv-error); font-size: 16px; font-weight: 600; }
+.rvw-error:empty { display: none; }
+.rvw-winners-empty { color: #C9E4CF; font-size: 17px; }
+.screen-page .rvw-winners { display: flex; flex-wrap: wrap; align-content: flex-start; gap: 8px; overflow: auto; font-size: 20px; }
+.rvw-winners:focus-visible { outline: 3px solid var(--rv-lime); outline-offset: 3px; border-radius: 8px; }
+.rvw-winner { height: 1.65em; background: #FFFEF51F; color: var(--rv-paper); }
+.rvw-winner .rvw-code { color: #C9E4CF; font-size: .74em; }
+
+/* ---- เฉลยผู้โชคดีเต็มจอ ---- */
+.rvw-reveal {
+  position: fixed; inset: 0; z-index: 10; padding: 24px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  background: radial-gradient(circle, #DBF47E26 .75px, transparent 1px) center top / 17px 17px, var(--rv-green);
+  color: #E7F4DB;
+}
+.rvw-reveal:focus { outline: none; }
+.rvw-reveal-title { font-size: clamp(22px, 5vh, 56px); line-height: 1.4; font-weight: 620; }
+.rvw-reveal-name { width: 100%; font-size: 27vh; line-height: 1.5; font-weight: 760; white-space: nowrap; }
+.rvw-reveal-name span { display: inline-block; }
+.rvw-reveal-code { min-height: 1.4em; font-size: clamp(32px, 9vh, 100px); line-height: 1.4; font-weight: 640; letter-spacing: .06em; font-variant-numeric: tabular-nums; }
+.rvw-reveal:not(.is-shown) .rvw-reveal-name, .rvw-reveal:not(.is-shown) .rvw-reveal-code { opacity: .62; }
+.rvw-reveal.is-shown .rvw-reveal-name { color: var(--rv-lime); }
+.rvw-reveal.is-shown .rvw-reveal-name span { animation: rvw-win .5s cubic-bezier(.2, 1.5, .4, 1) both; }
+@keyframes rvw-win { from { transform: scale(.7); } to { transform: none; } }
+.rvw-close {
+  position: absolute; bottom: 4vh; min-width: 140px; min-height: 52px; padding: 0 28px; border-radius: 14px; cursor: pointer;
+  background: none; border: 2px solid #AAD9BC; color: var(--rv-paper); font-size: 20px; font-weight: 650;
+}
+.rvw-close:hover { background: #FFFEF51F; }
+.rvw-close:focus-visible { outline: 3px solid var(--rv-lime); outline-offset: 3px; }
+.screen-page .confetti-canvas { position: fixed; inset: 0; z-index: 11; width: 100vw; height: 100vh; pointer-events: none; }
+
+@media (min-width: 900px) {
+  .screen-page.is-live .rv-page {
+    display: grid; grid-template: "head main" auto "join main" minmax(0, 1fr) / clamp(290px, 27vw, 540px) minmax(0, 1fr);
+    gap: 1.6vh 2vw; height: 100vh; height: 100svh; min-height: 560px; padding: 3vh 2vw;
+  }
+  .screen-page.is-live .rv-page::before { left: calc(1vw + clamp(290px, 27vw, 540px) / 2 + 1vw); }
+  .screen-page.is-live :is(main, .rvw-screen) { display: contents; }
+  .is-live .rv-logo-brand { width: 25vh; }
+  .is-live .rv-logo-meet { width: 13.8vh; margin: .5vh 0 .8vh; }
+  .is-live .rv-event { font-size: 2.5vh; line-height: 1.3; }
+  .is-live .rv-date { font-size: 2vh; line-height: 1.4; }
+  .is-live .rvw-join {
+    grid-area: join; width: 100%; margin: 0; padding: 2vh 1.2vw;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+  }
+  .rvw-cta { font-size: 4.2vh; }
+  .rvw-qr { flex: 0 1 auto; min-height: 0; width: auto; max-width: 100%; height: 46vh; aspect-ratio: 1; margin: .5vh 0; }
+  .rvw-url { font-size: min(3.3vh, 1.95vw); }
+  .rvw-join-note { font-size: 2.2vh; }
+
+  .rvw-main { grid-area: main; margin: 0; min-height: 0; display: flex; flex-direction: column; gap: 1.6vh; }
+  .rvw-top { flex-wrap: nowrap; }
+  .rvw-count { flex: 1; font-size: 3.8vh; white-space: nowrap; }
+  .rvw-count-no { font-size: 10vh; line-height: 1; }
+  .rvw-notice { font-size: max(15px, 2vh); }
+  .rvw-top .rvs-link { flex: none; }
+  .is-live .rvw-wall-card { flex: 1; min-height: 0; width: 100%; margin: 0; padding: 1.8vh; display: flex; align-items: center; justify-content: center; }
+  .rvw-empty { font-size: 4vh; }
+  .rvw-wall { width: 100%; height: 100%; overflow: hidden; align-content: center; align-content: safe center; }
+  .rvw-band { flex: none; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 2vw; margin: 0; padding: 2vh 1.6vw; }
+  .rvw-draw { min-height: 9vh; padding: 0 2vw; font-size: 4vh; border-radius: 2vh; }
+  .rvw-left { margin-top: .8vh; font-size: 2.4vh; }
+  .rvw-error { font-size: 2.2vh; }
+  .rvw-winners-empty { font-size: 2.6vh; }
+  /* สูงพอดี 2 แถว ล้นแล้วย่อเป็น 3 แถว (is-many) เกินกว่านั้นเลื่อนดูได้ เห็นคนล่าสุดก่อน */
+  .screen-page .rvw-winners { gap: .7vh; max-height: calc(3.3em + .7vh); font-size: 3.1vh; }
+  .screen-page .rvw-winners.is-many { max-height: calc(4.95em + 1.4vh); font-size: 2.35vh; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rvw-person.is-new, .rvw-reveal.is-shown .rvw-reveal-name span { animation: none; }
 }

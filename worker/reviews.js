@@ -1,18 +1,21 @@
 // แบบรีวิว: ผู้ฟังให้คะแนนและความเห็นต่อวิทยากร อ่านได้เฉพาะคนที่ถือกุญแจวิทยากร
 //
 // สัญญา API (JSON ทั้งหมด)
-//   POST   /api/review  {token, rating, liked?, improve?, name?}
-//                        → 200 {ok: true, updated} | 400/409/413 {error}
-//          หนึ่งเครื่องหนึ่งรีวิว: โทเคนเดิมส่งซ้ำ = เขียนทับรีวิวเดิมของเครื่องนั้น
+//   POST   /api/review  {token, rating, liked?, improve?, name?, showName?}
+//                        → 200 {ok: true, updated, code} | 400/409/413 {error}
+//          หนึ่งเครื่องหนึ่งรีวิว: โทเคนเดิมส่งซ้ำ = เขียนทับรีวิวเดิมของเครื่องนั้น (ตำแหน่ง รหัส และผลสุ่มคงเดิม)
+//          code = รหัสสั้นบนจอรายชื่อ เช่น K274 · showName: true = หน้าได้บอกแล้วว่าชื่อเล่นขึ้นจอ ไม่ส่ง = ขึ้นเป็นรหัส
 //   GET    /api/reviews (Authorization: Bearer <กุญแจวิทยากร>)
 //                        → 200 {count, average, reviews: {name, rating, liked, improve, at}[]} | 401 {error}
-//          ไม่มีโทเคนเครื่องในคำตอบ average = null เมื่อยังไม่มีรีวิว
-//   DELETE /api/reviews (กุญแจวิทยากร) ล้างรีวิวทั้งหมด → 200 {count: 0, average: null, reviews: []} | 401 {error}
+//          ไม่มีโทเคนเครื่อง รหัส หรือผลสุ่มในคำตอบ average = null เมื่อยังไม่มีรีวิว
+//   DELETE /api/reviews (กุญแจวิทยากร) ล้างรีวิวทั้งหมดรวมผลสุ่ม → 200 {count: 0, average: null, reviews: []} | 401 {error}
+//   จอรายชื่อและการสุ่ม (/api/review/me, /api/screen…) มีเฉพาะ Worker แบบรีวิว ดู worker/review-screen.js
 //
 // เก็บใต้คีย์ "reviews" แยกจากสถานะห้อง ("room"): นาฬิกาปลุก 24 ชั่วโมงและปุ่ม "เริ่มใหม่" ของห้องไม่ลบรีวิว
 // รีวิวอยู่จนกว่าวิทยากรกดล้างที่หน้า /reviews (หรือเรียก DELETE /api/reviews)
 // เขียนผ่าน exclusive ตัวเดียวกับห้อง คำขอจึงอ่าน-แก้-เขียนไม่ทับกัน
 
+import { cryptoRandomInt } from "../src/draw.js";
 import { checkNickname, cleanNickname, countCharacters } from "../src/nickname.js";
 
 export const MAX_REVIEWS = 500;
@@ -22,7 +25,14 @@ const MAX_TEXT_CODE_UNITS = 1000;
 const MAX_REVIEW_BODY_BYTES = 16 * 1024;
 // เพดานขนาดรีวิวทั้งหมดเมื่อเป็น JSON (UTF-8) เก็บเป็นค่าเดียวใต้คีย์เดียว ให้ต่ำกว่าเพดานค่าต่อคีย์ของ Durable Object มาก
 export const MAX_REVIEWS_BYTES = 1024 * 1024;
-const REVIEWS_KEY = "reviews";
+export const REVIEWS_KEY = "reviews";
+
+export const UNAUTHORIZED_MESSAGE = "ต้องเปิดหน้านี้ด้วยลิงก์ผู้จัด (กุญแจไม่มีหรือไม่ถูกต้อง)";
+
+// รหัสบนจอ: อักษรหนึ่งตัว (ไม่มี I และ O) ตามด้วยเลข 2–9 สามหลัก ได้ 12,288 รหัส มากกว่า MAX_REVIEWS หลายเท่า
+const CODE_LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ";
+const CODE_DIGITS = "23456789";
+const CODE_COUNT = CODE_LETTERS.length * CODE_DIGITS.length ** 3;
 
 const MESSAGES = {
   badRating: "กรุณาให้คะแนน 1–5 ดาว",
@@ -30,7 +40,6 @@ const MESSAGES = {
   notText: "ข้อความต้องเป็นตัวอักษร",
   full: `รับรีวิวครบ ${MAX_REVIEWS} รายการแล้ว ขอบคุณที่สนใจ`,
   storageFull: "พื้นที่เก็บรีวิวเต็มแล้ว ขอบคุณที่สนใจ",
-  unauthorized: "ต้องเปิดหน้านี้ด้วยลิงก์ผู้จัด (กุญแจไม่มีหรือไม่ถูกต้อง)",
 };
 
 // อักขระมองไม่เห็นแบบเดียวกับชื่อเล่น แต่เก็บการขึ้นบรรทัดใหม่ไว้
@@ -65,6 +74,36 @@ function checkOptionalName(raw) {
   return checkNickname(raw);
 }
 
+function codeAt(index) {
+  let digits = "";
+  for (let i = 0, rest = index % 512; i < 3; i++, rest = Math.floor(rest / 8)) digits = CODE_DIGITS[rest % 8] + digits;
+  return CODE_LETTERS[Math.floor(index / 512)] + digits;
+}
+
+/** รหัสใหม่ที่ไม่อยู่ใน used: สุ่มจุดเริ่ม ถ้าถูกใช้แล้วเลื่อนไปตัวถัดไป จึงจบเสมอ */
+export function newReviewCode(used, randomInt = cryptoRandomInt) {
+  const start = randomInt(CODE_COUNT);
+  for (let i = 0; i < CODE_COUNT; i++) {
+    const code = codeAt((start + i) % CODE_COUNT);
+    if (!used.has(code)) return code;
+  }
+  throw new Error("รหัสบนจอหมด");
+}
+
+const usedCodes = (reviews) => new Set(reviews.map((r) => r.code).filter(Boolean));
+
+/** เติมรหัสให้รีวิวรุ่นเก่าที่ไม่มี ช่องอื่นและลำดับไม่เปลี่ยน ครบอยู่แล้วคืนรายการเดิม (ไม่ต้องบันทึก) */
+export function ensureCodes(reviews, randomInt = cryptoRandomInt) {
+  if (reviews.every((r) => r.code)) return reviews;
+  const used = usedCodes(reviews);
+  return reviews.map((r) => {
+    if (r.code) return r;
+    const code = newReviewCode(used, randomInt);
+    used.add(code);
+    return { ...r, code };
+  });
+}
+
 /**
  * @typedef {Object} StoredReview  รีวิวในที่เก็บ (มีโทเคนเครื่อง ห้ามส่งออก)
  * @property {string} token
@@ -73,14 +112,17 @@ function checkOptionalName(raw) {
  * @property {string} liked
  * @property {string} improve
  * @property {number} at       เวลาส่งล่าสุด (ms)
+ * @property {string} [code]      รหัสบนจอ ได้ตอนส่งครั้งแรกและคงเดิม (รุ่นเก่าไม่มี เติมให้ภายหลัง)
+ * @property {boolean} [showName] การส่งล่าสุดมาจากหน้าที่บอกว่าชื่อเล่นขึ้นจอ (รุ่นเก่าไม่มี = ไม่แสดงชื่อ)
+ * @property {number} [drawNo]    ลำดับที่ได้ของที่ระลึก 1..n ไม่มี = ยังไม่ได้
  */
 
 /**
  * รับรีวิว (ฟังก์ชันล้วน): คืน {reviews, status, body} โดยไม่แก้รายการเดิม
  * @param {StoredReview[]} reviews
- * @param {{token: string, rating: unknown, liked?: unknown, improve?: unknown, name?: unknown}} input  token ผ่านการตรวจรูปแบบแล้ว
+ * @param {{token: string, rating: unknown, liked?: unknown, improve?: unknown, name?: unknown, showName?: unknown}} input  token ผ่านการตรวจรูปแบบแล้ว
  */
-export function submitReview(reviews, { token, rating, liked, improve, name }, at, { maxBytes = MAX_REVIEWS_BYTES } = {}) {
+export function submitReview(reviews, { token, rating, liked, improve, name, showName }, at, { maxBytes = MAX_REVIEWS_BYTES } = {}) {
   const reject = (status, error) => ({ reviews, status, body: { error } });
   if (!Number.isInteger(rating) || rating < 1 || rating > 5) return reject(400, MESSAGES.badRating);
   const likedChecked = checkText(liked);
@@ -90,12 +132,18 @@ export function submitReview(reviews, { token, rating, liked, improve, name }, a
   const nameChecked = checkOptionalName(name);
   if (!nameChecked.ok) return reject(400, nameChecked.error);
 
-  const review = { token, name: nameChecked.name, rating, liked: likedChecked.text, improve: improveChecked.text, at };
   const index = reviews.findIndex((r) => r.token === token);
+  const previous = reviews[index];
   if (index === -1 && reviews.length >= MAX_REVIEWS) return reject(409, MESSAGES.full);
+  const code = previous?.code || newReviewCode(usedCodes(reviews));
+  const review = {
+    token, name: nameChecked.name, rating, liked: likedChecked.text, improve: improveChecked.text, at,
+    code, showName: showName === true,
+    ...(previous?.drawNo === undefined ? {} : { drawNo: previous.drawNo }),
+  };
   const next = index === -1 ? [...reviews, review] : reviews.map((r, i) => (i === index ? review : r));
   if (new TextEncoder().encode(JSON.stringify(next)).length > maxBytes) return reject(409, MESSAGES.storageFull);
-  return { reviews: next, status: 200, body: { ok: true, updated: index !== -1 } };
+  return { reviews: next, status: 200, body: { ok: true, updated: index !== -1, code } };
 }
 
 /** มุมมองของวิทยากร: เรียงตามเวลาส่งล่าสุด ไม่มีโทเคนเครื่อง */
@@ -115,7 +163,7 @@ export function reviewsView(reviews) {
  *   tokenPattern: RegExp, badTokenMessage: string}} deps
  */
 export function reviewRoutes({ store, exclusive, isHost, readJson, json, now, tokenPattern, badTokenMessage }) {
-  const unauthorized = () => json(401, { error: MESSAGES.unauthorized });
+  const unauthorized = () => json(401, { error: UNAUTHORIZED_MESSAGE });
   const load = async () => (await store.get(REVIEWS_KEY)) ?? [];
   const save = (reviews) => store.put(REVIEWS_KEY, reviews);
   return {

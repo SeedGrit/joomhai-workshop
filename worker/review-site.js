@@ -2,29 +2,36 @@
 // assets.run_worker_first: true ทุกคำขอผ่านฟังก์ชันนี้ก่อน เสิร์ฟได้เฉพาะรายการในไฟล์นี้ นอกนั้น 404
 //   /            → 307 ไป /review
 //   /review      แบบรีวิวของผู้ฟัง · /reviews ผลรีวิวของผู้จัด (พิมพ์กุญแจผู้จัดในหน้า หรือ /reviews#key=<HOST_KEY>)
-//   ไฟล์ JS/CSS/ฟอนต์/ไอคอน/ภาพที่สองหน้านี้โหลด (test/review-worker.test.js ตรวจว่าครบและไม่เกิน)
-//                ทั้งสองหน้าใช้ src/review.css ไฟล์เดียว ไม่โหลด style.css/live.css
-//   /api/review /api/reviews → Durable Object ReviewBox (worker/review-box.js) API อื่นของห้องไม่มีที่นี่
+//   /screen      จอรายชื่อและสุ่มของที่ระลึก สำหรับโปรเจกเตอร์ (กุญแจผู้จัดเดียวกัน)
+//   ไฟล์ JS/CSS/ฟอนต์/ไอคอน/ภาพที่สามหน้านี้โหลด (test/review-worker.test.js ตรวจว่าครบและไม่เกิน)
+//                ทุกหน้าใช้ src/review.css ไฟล์เดียว ไม่โหลด style.css/live.css
+//   /api/review /api/review/me /api/reviews /api/screen /api/screen/draw /api/screen/draws → Durable Object ReviewBox (worker/review-box.js) API อื่นของห้องไม่มีที่นี่
 //   /robots.txt  ห้ามเครื่องมือค้นหาทั้งเว็บ
 // ทุกคำตอบมี X-Robots-Tag: noindex, nofollow
 // ชื่องานบนหน้า: ค่าใน "vars" (EVENT_NAME, EVENT_TITLE) แทนข้อความในแท็กที่มี data-event="name" / "title"
-//   ไม่ตั้งค่า = ใช้ข้อความเริ่มต้นใน review.html / reviews.html
+//   ไม่ตั้งค่า = ใช้ข้อความเริ่มต้นใน review.html / reviews.html / screen.html
 
 export const REVIEW_BOX_NAME = "reviews";
 export const ROBOTS_TXT = "User-agent: *\nDisallow: /\n";
 export const NO_INDEX = "noindex, nofollow";
 
 // หน้า (html_handling "auto-trailing-slash" ของ assets เสิร์ฟ review.html ที่ /review)
-export const REVIEW_PAGES = Object.freeze(["/review", "/reviews"]);
+export const REVIEW_PAGES = Object.freeze(["/review", "/reviews", "/screen"]);
 // ไฟล์ที่หน้าโหลด: <link>/<script>/<img> ใน HTML, import ใน JS, url() ใน CSS
 export const REVIEW_FILES = Object.freeze([
   "/favicon.svg",
   "/src/review.css",
   "/src/review.js",
+  "/src/review-code.js",
   "/src/nickname.js",
   "/src/reviews-host.js",
   "/src/reviews-csv.js",
   "/src/reviews-auth.js",
+  "/src/review-screen.js",
+  "/src/review-screen-logic.js",
+  "/src/qr.js",
+  "/src/vendor/qrcodegen.js",
+  "/src/confetti.js",
   // แบบของ Muse สำหรับหน้าผู้ร่วมงาน (review.html และ url() ใน src/review.css)
   "/src/review-assets/SeedLoopless-VF-th-latn.2.woff2",
   "/src/review-assets/VibeVai.svg",
@@ -38,7 +45,10 @@ export const REVIEW_FILES = Object.freeze([
   "/src/review-assets/matt.webp",
   "/src/review-assets/max.webp",
 ]);
-export const REVIEW_API = Object.freeze(["/api/review", "/api/reviews"]);
+export const REVIEW_API = Object.freeze([
+  "/api/review", "/api/review/me", "/api/reviews",
+  "/api/screen", "/api/screen/draw", "/api/screen/draws",
+]);
 
 const EVENT_VARS = Object.freeze({ name: "EVENT_NAME", title: "EVENT_TITLE" });
 

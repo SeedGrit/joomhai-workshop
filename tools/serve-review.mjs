@@ -94,7 +94,7 @@ export async function startReviewServer({ port = 5174, host = "127.0.0.1", hostK
   });
   const url = `http://${host.includes(":") ? `[${host}]` : host}:${server.address().port}`;
   if (log) {
-    console.log(`แบบรีวิว: ${url}/review  ผลรีวิว (ลิงก์ผู้จัด): ${url}/reviews#key=${encodeURIComponent(hostKey)}  กด Ctrl+C เพื่อหยุด`);
+    console.log(`แบบรีวิว: ${url}/review  ผลรีวิว (ลิงก์ผู้จัด): ${url}/reviews#key=${encodeURIComponent(hostKey)}  จอรายชื่อ: ${url}/screen  กด Ctrl+C เพื่อหยุด`);
   }
   return { server, url };
 }

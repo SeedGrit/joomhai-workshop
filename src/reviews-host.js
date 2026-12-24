@@ -2,10 +2,10 @@
 // การตรวจและจำกุญแจอยู่ใน src/reviews-auth.js (localStorage ของเบราว์เซอร์นี้ · «ออกจากระบบ» ลบทิ้ง)
 // กุญแจส่งเฉพาะใน header Authorization ไม่ใส่ใน query ไม่พิมพ์ลง console ทุกข้อความของรีวิววาดด้วย textContent
 import { formatTime, reviewsCsv } from "./reviews-csv.js";
-import { AUTH_TEXT, callReviews, keyStore, restoreSession, signIn } from "./reviews-auth.js";
+import { AUTH_TEXT, SCREEN_API, browserKeyStore, callReviews, restoreSession, signIn } from "./reviews-auth.js";
 
 const $ = (id) => document.getElementById(id);
-const store = keyStore(globalThis.localStorage);
+const store = browserKeyStore();
 const api = (...args) => fetch(...args);
 const EMPTY = Object.freeze({ count: 0, average: null, reviews: [] });
 
@@ -66,6 +66,7 @@ async function onSignin(event) {
 // ---- ผลรีวิว ----
 const showError = (text) => {
   $("reviews-error").textContent = text;
+  $("reviews-done").textContent = "";
 };
 
 const el = (tag, className, text) => {
@@ -140,6 +141,10 @@ async function run(method) {
     showError("");
     return;
   }
+  showFailure(result);
+}
+
+function showFailure(result) {
   if (result.reason === "wrong") {
     store.clear();
     showSignin(AUTH_TEXT.expired);
@@ -165,6 +170,15 @@ function clearAll() {
   return run("DELETE");
 }
 
+// ผลสุ่มของที่ระลึกบนจอรายชื่อ (/screen) มีเฉพาะ Worker แบบรีวิว บน Worker กลางได้ข้อความว่าใช้ไม่ได้ที่นี่
+async function resetDraws() {
+  if (!confirm("ล้างผลสุ่มผู้โชคดีทั้งหมด? รีวิวและรหัสยังอยู่ครบ ทุกคนกลับมามีสิทธิ์ลุ้นใหม่")) return;
+  const result = await callReviews(api, hostKey, "DELETE", { api: SCREEN_API, path: "api/screen/draws" });
+  if (!result.ok) return showFailure(result);
+  showError("");
+  $("reviews-done").textContent = "ล้างผลสุ่มแล้ว";
+}
+
 function signOut() {
   store.clear();
   showSignin("");
@@ -178,6 +192,7 @@ $("signin-reveal").addEventListener("click", () => {
 $("reviews-refresh").addEventListener("click", () => run("GET"));
 $("reviews-download").addEventListener("click", download);
 $("reviews-clear").addEventListener("click", clearAll);
+$("reviews-reset-draws").addEventListener("click", resetDraws);
 $("reviews-logout").addEventListener("click", signOut);
 $("boot-note").remove();
 $("loading-note").hidden = false;

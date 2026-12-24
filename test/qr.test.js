@@ -207,6 +207,7 @@ test("QR: URL หลายแบบ (รวม localhost และ path ภา�
   const masks = new Set();
   const urls = [
     "http://localhost:5173/join",
+    "https://review.menn.me/review", // QR ของจอรายชื่อ (src/review-screen-logic.js)
     "http://127.0.0.1:8080/join",
     "https://a.workers.dev/join",
     "https://joomhai-workshop.example.workers.dev/join",

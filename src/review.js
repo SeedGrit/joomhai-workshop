@@ -1,11 +1,15 @@
 // หน้าแบบรีวิว: ให้คะแนน 1–5 และความเห็นสั้น ๆ ส่งได้เครื่องละหนึ่งรีวิว (ส่งซ้ำ = แทนอันเดิม)
 // โทเคนเครื่องเก็บในเบราว์เซอร์ แยกจากโทเคนของหน้าเข้าร่วม รีวิวที่ส่งแล้วจำไว้ในเครื่องเพื่อแก้ไขต่อ
+// รหัสบนจอรายชื่อ (/screen) จำไว้กับรีวิว และถามเซิร์ฟเวอร์อีกครั้งทุกครั้งที่เปิดหน้า (POST api/review/me)
+// ถามพลาด = ลองใหม่เองระหว่างอยู่หน้าขอบคุณ (src/review-code.js)
 // ข้อความบนหน้าตาม copy.md ของ Muse (handoff 2026-12-22-meetup-review)
+import { createCodeAsker } from "./review-code.js";
 import { checkNickname, cleanNickname, countCharacters } from "./nickname.js";
 
 const $ = (id) => document.getElementById(id);
 const TOKEN_KEY = "joomhai.reviewToken";
 const SENT_KEY = "joomhai.review";
+const CODE_PATTERN = /^[A-Z][2-9]{3}$/;
 const MAX_TEXT = 500;
 const TIMEOUT_MS = 15000;
 const deadline = (ms) => (typeof AbortSignal.timeout === "function" ? AbortSignal.timeout(ms) : undefined);
@@ -125,6 +129,12 @@ function fillForm(review) {
   updateHint();
 }
 
+function showCode(code) {
+  const ok = typeof code === "string" && CODE_PATTERN.test(code);
+  $("thanks-code").textContent = ok ? code : "";
+  $("thanks-code-box").hidden = !ok;
+}
+
 function showThanks({ focus = false } = {}) {
   $("review-panel").hidden = true;
   $("thanks-panel").hidden = false;
@@ -140,6 +150,42 @@ function showForm() {
   $("review-edit-note").hidden = !editing;
   setButton();
 }
+
+/** ถามรหัสของเครื่องนี้ (รีวิวที่ส่งก่อนมีรหัสก็ได้รหัสตรงนี้) null = ยังไม่รู้ ให้ลองใหม่ */
+async function askCode() {
+  const res = await fetch("api/review/me", {
+    method: "POST",
+    signal: deadline(TIMEOUT_MS),
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ token: deviceToken() }),
+  });
+  if (res.status === 404) return {}; // เว็บนี้ไม่มีจอรายชื่อ (Worker กลาง) ไม่ต้องถามอีก
+  return res.ok ? res.json() : null;
+}
+
+/** เซิร์ฟเวอร์บอกว่าไม่มีรีวิวแล้ว = ให้ส่งใหม่ อย่างอื่นคงหน้าเดิม */
+function onCodeAnswer(body) {
+  const review = savedReview();
+  if (!review) return;
+  if (body.found === true) {
+    storage.set(SENT_KEY, JSON.stringify({ ...review, code: body.code }));
+    showCode(body.code);
+  } else if (body.found === false) {
+    // ผู้จัดล้างรีวิวแล้ว: เก็บข้อความเดิมไว้ในแบบฟอร์ม แต่เป็นการส่งใหม่ (จำไว้ เปิดหน้าอีกครั้งก็ยังเป็นแบบฟอร์ม)
+    const { code, ...rest } = review;
+    storage.set(SENT_KEY, JSON.stringify({ ...rest, cleared: true }));
+    editing = false;
+    showForm();
+  }
+}
+
+const codeAsker = createCodeAsker({
+  ask: askCode,
+  onAnswer: onCodeAnswer,
+  shown: () => !$("thanks-panel").hidden,
+  awake: () => !document.hidden,
+  hasCode: () => !$("thanks-code-box").hidden,
+});
 
 async function submit(event) {
   event.preventDefault();
@@ -166,13 +212,15 @@ async function submit(event) {
       method: "POST",
       signal: deadline(TIMEOUT_MS),
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ ...review, token: deviceToken() }),
+      body: JSON.stringify({ ...review, showName: true, token: deviceToken() }),
     });
     const body = await res.json().catch(() => ({}));
     if (!res.ok || body.ok !== true) return fail("submit", typeof body.error === "string" && body.error ? body.error : TEXT.failed);
-    storage.set(SENT_KEY, JSON.stringify(review));
+    storage.set(SENT_KEY, JSON.stringify({ ...review, code: body.code }));
+    showCode(body.code);
     editing = false;
     showThanks({ focus: true });
+    if ($("thanks-code-box").hidden) codeAsker.start();
   } catch {
     fail("submit", TEXT.failed);
   } finally {
@@ -196,7 +244,10 @@ for (const radio of radios()) {
     setError("rating", "");
   });
 }
+addEventListener("online", codeAsker.now);
+document.addEventListener("visibilitychange", codeAsker.now);
 $("review-edit").addEventListener("click", () => {
+  codeAsker.stop(); // คำตอบที่มาช้าต้องไม่เปลี่ยนหน้าระหว่างแก้ไข
   const saved = savedReview();
   if (saved) fillForm(saved);
   editing = true;
@@ -206,7 +257,9 @@ $("review-edit").addEventListener("click", () => {
   (document.querySelector('input[name="rating"]:checked') ?? radios()[0]).focus({ preventScroll: true });
 });
 const saved = savedReview();
-if (saved) {
-  fillForm(saved);
+if (saved) fillForm(saved);
+if (saved && !saved.cleared) {
+  showCode(saved.code);
   showThanks();
+  codeAsker.start();
 } else showForm();
