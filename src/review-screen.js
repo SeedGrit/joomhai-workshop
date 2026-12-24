@@ -146,7 +146,7 @@ function accept(data) {
   const grew = state !== null && data.count > state.count;
   const before = state?.limit ?? null;
   state = applyState(state, data);
-  setLimitInput(limitText(limitInput.value, before, state.limit));
+  syncLimit(document.activeElement === limitInput);
   if (!limitDraft()) setLimitError(""); // รวมกรณีคำตอบของการบันทึกหาย แต่เซิร์ฟเวอร์บันทึกไปแล้ว
   if (state.limit !== before) $("draw-error").textContent = "";
   if (state.reset) clearWall();
@@ -319,6 +319,7 @@ function render() {
 
 // ---- จำนวนผู้โชคดี ----
 const limitInput = $("limit-input");
+let limitFrom; // ค่าที่บันทึกไว้ตอนเริ่มพิมพ์ undefined = ยังไม่ได้พิมพ์ตั้งแต่บันทึกหรือคืนค่าครั้งล่าสุด
 let savedTimer = null; // กำลังแสดง «บันทึกแล้ว»
 
 const limitLocked = () => !state || saving || drawing || revealing;
@@ -326,6 +327,13 @@ const limitDraft = () => state !== null && isLimitDraft(limitInput.value, state.
 
 function setLimitInput(text) {
   if (limitInput.value !== text) limitInput.value = text; // เขียนเฉพาะเมื่อเปลี่ยน เคอร์เซอร์จึงไม่กระโดด
+}
+
+/** ให้ช่องตามค่าที่บันทึกไว้ เว้นแต่ผู้จัดกำลังแก้อยู่ */
+function syncLimit(focused) {
+  if (!state) return;
+  setLimitInput(limitText(limitInput.value, { from: limitFrom, saved: state.limit, focused }));
+  if (!focused && !limitDraft()) limitFrom = undefined;
 }
 
 function setLimitError(text, invalid = false) {
@@ -336,6 +344,7 @@ function setLimitError(text, invalid = false) {
 
 /** ทิ้งสิ่งที่พิมพ์ค้างไว้ กลับไปเป็นค่าที่บันทึก */
 function resetLimit() {
+  limitFrom = undefined;
   setLimitInput(String(state?.limit ?? ""));
   setLimitError("");
   clearSaved();
@@ -380,7 +389,7 @@ async function saveLimit(event) {
   saving = false;
   poller.start();
   if (result.ok) {
-    setLimitInput(String(checked.limit ?? "")); // «๐๕» กลายเป็น 5
+    limitFrom = undefined; // accept() เขียนค่าที่บันทึกลงช่อง «๐๕» กลายเป็น 5
     savedTimer = setTimeout(clearSaved, SAVED_MS);
     accept(result.data);
     // มีหน้าเฉลยขึ้นพอดี (สุ่มจากอีกจอ): ให้ประกาศผู้โชคดี ไม่ใช่การบันทึก
@@ -558,12 +567,11 @@ $("screen-logout").addEventListener("click", signOut);
 $("draw-button").addEventListener("click", draw);
 $("limit-form").addEventListener("submit", saveLimit);
 limitInput.addEventListener("input", () => {
+  if (limitFrom === undefined) limitFrom = state?.limit ?? null;
   setLimitError("");
   clearSaved();
 });
-limitInput.addEventListener("blur", () => {
-  if (!limitDraft()) setLimitInput(String(state?.limit ?? "")); // «๐๕» ที่เท่ากับค่าที่บันทึกแล้ว กลับเป็น 5
-});
+limitInput.addEventListener("blur", () => syncLimit(false)); // ไม่ได้แก้จริง = กลับเป็นค่าที่บันทึกล่าสุด («๐๕» กลับเป็น 5)
 limitInput.addEventListener("keydown", (event) => {
   if (event.key === "Escape" && !event.isComposing && !limitLocked()) resetLimit();
 });

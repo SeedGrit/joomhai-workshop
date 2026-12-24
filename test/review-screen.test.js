@@ -660,17 +660,19 @@ test("ช่องจำนวนผู้โชคดี: ค่าใหม่
   for (const [text, saved, draft] of [["5", 5, false], [" ๕ ", 5, false], ["", null, false], ["", 5, true], ["5", null, true], ["0", null, true], ["x", 5, true]]) {
     assert.equal(isLimitDraft(text, saved), draft, `${text} ${saved}`);
   }
-  // กำลังแก้: คงไว้ไม่ว่าเซิร์ฟเวอร์เปลี่ยนเป็นอะไร รวมการลบจนว่าง
-  assert.equal(limitText("12", 5, 5), "12");
-  assert.equal(limitText("12", 5, 8), "12");
-  assert.equal(limitText("", 5, 8), "");
-  assert.equal(limitText("x", null, 8), "x");
-  // ไม่ได้แก้: ตามจออื่น
-  assert.equal(limitText("5", 5, 8), "8");
-  assert.equal(limitText("๕", 5, null), "");
-  assert.equal(limitText("", null, 3), "3");
-  // ค่าเท่าเดิม: ไม่เขียนทับรูปที่พิมพ์ (เคอร์เซอร์ไม่กระโดด)
-  assert.equal(limitText("๕", 5, 5), "๕");
+  for (const [text, from, saved, typing, left] of [
+    // แก้จริง: คงไว้ไม่ว่าเซิร์ฟเวอร์เปลี่ยนเป็นอะไร รวมการลบจนว่าง
+    ["12", 5, 5, "12", "12"], ["12", 5, 8, "12", "12"], ["", 5, 8, "", ""], ["x", null, 8, "x", "x"],
+    // เท่าค่าที่บันทึกพอดีระหว่างพิมพ์ («1» ก่อนเป็น «15»): ไม่ทับจนกว่าจะออกจากช่อง แล้วจึงตามค่าล่าสุด
+    ["1", 1, 3, "1", "3"], ["", null, 3, "", "3"], ["๕", 5, null, "๕", ""],
+    // เท่าค่าล่าสุด: ไม่เขียนทับรูปที่พิมพ์จนกว่าจะออกจากช่อง
+    ["๕", 5, 5, "๕", "5"], ["๘", 5, 8, "๘", "8"],
+    // ยังไม่ได้พิมพ์: ตามจออื่นแม้โฟกัสอยู่
+    ["5", undefined, 8, "8", "8"], ["5", undefined, null, "", ""], ["", undefined, 3, "3", "3"],
+  ]) {
+    assert.equal(limitText(text, { from, saved, focused: true }), typing, `โฟกัสอยู่ «${text}» ${from} → ${saved}`);
+    assert.equal(limitText(text, { from, saved, focused: false }), left, `ออกจากช่อง «${text}» ${from} → ${saved}`);
+  }
 });
 
 test("ความคืบหน้า: ไม่ตั้งจำนวนใช้ข้อความเดิม ตั้งแล้วนับเฉพาะคนที่เฉลยบนจอนี้ ครบแล้วบอกว่าเพิ่มได้", () => {
@@ -695,6 +697,22 @@ test("ความคืบหน้า: ไม่ตั้งจำนวนใ
   assert.equal(text(pending), "ได้แล้ว 1 จาก 2 คน");
   assert.equal(isFull(pending), true);
   assert.equal(text(unveil(pending, W(2))), "ครบ 2 คนแล้ว เพิ่มจำนวนแล้วสุ่มต่อได้");
+});
+
+test("ความคืบหน้า: คนสุดท้ายของงานยังไม่เฉลย ไม่บอกว่าครบทุกคน แม้เซิร์ฟเวอร์บอก remaining = 0", () => {
+  const people = [P(1), P(2), P(3)];
+  const all = [W(1), W(2), W(3)];
+  const text = (state) => progressText(state).join(" ");
+  for (const [limit, before, after] of [
+    [null, "เหลือลุ้นอีก 1 คน", "ได้รางวัลครบทุกคนแล้ว"],
+    [3, "ได้แล้ว 2 จาก 3 คน", "ครบ 3 คนแล้ว ได้รางวัลครบทุกคนแล้ว"],
+    [5, "ได้แล้ว 2 จาก 5 คน", "ได้รางวัลครบทุกคนแล้ว ได้แล้ว 3 จาก 5 คน"],
+  ]) {
+    const pending = applyState(applyState(null, { ...data(people, all.slice(0, 2)), limit }), { ...data(people, all), limit });
+    assert.equal(pending.remaining, 0);
+    assert.equal(text(pending), before);
+    assert.equal(text(unveil(pending, W(3))), after);
+  }
 });
 
 test("ผู้โชคดีที่ไม่มีชื่อ: จอใช้ข้อความกลาง คนที่มีชื่อใช้ชื่อ", () => {

@@ -7,6 +7,7 @@ import { createReviewBox } from "./review-box.js";
 import { handleReviewSite } from "./review-site.js";
 
 // Durable Object แบบ SQLite ตัวเดียวชื่อ "reviews" เก็บรีวิวทั้งหมดของงาน (คีย์ "reviews" ใน ctx.storage)
+// และจำนวนผู้โชคดีที่ผู้จัดตั้งไว้ (คีย์ "drawLimit")
 export class ReviewBox extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);

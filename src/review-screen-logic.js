@@ -37,10 +37,14 @@ export function isLimitDraft(text, saved) {
   return !parsed.ok || parsed.limit !== saved;
 }
 
-/** ข้อความในช่องเมื่อค่าที่บันทึกไว้เปลี่ยนจาก before เป็น after (เช่นจากอีกจอ): กำลังแก้อยู่ไม่ถูกทับ */
-export function limitText(text, before, after) {
-  if (isLimitDraft(text, before) || !isLimitDraft(text, after)) return text;
-  return after === null ? "" : String(after);
+/**
+ * ข้อความที่ควรอยู่ในช่อง เมื่อ saved คือค่าที่บันทึกไว้ตอนนี้ (อาจเพิ่งเปลี่ยนจากอีกจอ)
+ * from = ค่าที่บันทึกไว้ตอนเริ่มพิมพ์ undefined = ยังไม่ได้พิมพ์ จึงตามเซิร์ฟเวอร์เสมอ
+ * พิมพ์แล้วและโฟกัสยังอยู่ = ไม่ทับ แม้บังเอิญเท่าค่าที่บันทึก («1» ระหว่างพิมพ์ «15») · ออกจากช่องแล้ว = คงไว้เฉพาะที่แก้จริง
+ */
+export function limitText(text, { from, saved, focused }) {
+  if (from !== undefined && (focused || (isLimitDraft(text, from) && isLimitDraft(text, saved)))) return text;
+  return saved === null ? "" : String(saved);
 }
 
 const winnerKey = (w) => `${w.no}:${w.id}`;
@@ -87,11 +91,11 @@ export const isFull = (state) => state.limit !== null && state.winners.length >=
 /** ข้อความใต้ปุ่มสุ่ม แยกเป็นวรรค นับเฉพาะคนที่เฉลยบนจอนี้แล้ว จึงไม่บอกผลก่อนเฉลย */
 export function progressText(state) {
   if (!state) return [];
-  const { count, remaining, limit } = state;
+  const { count, remaining, limit } = state; // remaining ลดตั้งแต่ก่อนเฉลย ห้ามใช้บอกว่าครบทุกคน
   if (!count) return ["ยังไม่มีคนส่งรีวิว"];
-  const everyone = remaining ? [] : ["ได้รางวัลครบทุกคนแล้ว"];
-  if (limit === null) return remaining ? [`เหลือลุ้นอีก ${remaining} คน`] : everyone;
   const won = visibleWinners(state).length;
+  const everyone = won >= count ? ["ได้รางวัลครบทุกคนแล้ว"] : [];
+  if (limit === null) return won < count ? [`เหลือลุ้นอีก ${count - won} คน`] : everyone;
   if (won < limit) return [...everyone, `ได้แล้ว ${won} จาก ${limit} คน`];
   return [`ครบ ${limit} คนแล้ว`, ...(remaining ? ["เพิ่มจำนวนแล้วสุ่มต่อได้"] : everyone)];
 }
