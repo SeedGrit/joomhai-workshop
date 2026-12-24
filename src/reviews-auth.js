@@ -81,7 +81,7 @@ export function takeHashKey(loc, hist) {
 const deadline = (ms) => (typeof AbortSignal.timeout === "function" ? AbortSignal.timeout(ms) : undefined);
 
 /**
- * เรียก API ด้วยกุญแจ (GET อ่าน · DELETE ล้าง · POST สุ่ม) path = เส้นทางย่อยของ api เดียวกัน (ไม่ส่ง = api.path)
+ * เรียก API ด้วยกุญแจ (GET อ่าน · DELETE ล้าง · POST สุ่ม · PUT ตั้งจำนวน) path = เส้นทางย่อยของ api เดียวกัน (ไม่ส่ง = api.path)
  * @returns {Promise<{ok: true, data: any} | {ok: false, reason: "wrong" | "offline" | "failed" | "missing", message: string}>}
  */
 export async function callReviews(fetchImpl, key, method = "GET", { timeoutMs = TIMEOUT_MS, api = REVIEWS_API, path = api.path, body: payload } = {}) {

@@ -88,8 +88,16 @@
             <div class="rvw-draw-box">
               <button type="button" class="rvw-draw" id="draw-button" disabled>สุ่มผู้โชคดี</button>
               <p class="rvw-left" id="draw-left"></p>
+              <!-- ฟอร์มแยกจากปุ่มสุ่ม: Enter ในช่อง = บันทึกเท่านั้น · type="text" เพราะ type="number" ส่งค่าที่พิมพ์ผิดมาเป็นว่าง ซึ่งแปลว่าไม่จำกัด -->
+              <form class="rvw-limit" id="limit-form" novalidate>
+                <label class="rvw-limit-label" for="limit-input">จำนวนผู้โชคดี</label>
+                <input id="limit-input" class="rv-input" type="text" inputmode="numeric" placeholder="ไม่จำกัด" autocomplete="off"
+                  enterkeyhint="done" aria-describedby="limit-error">
+                <button type="submit" class="rvw-save" id="limit-save">บันทึก</button>
+              </form>
             </div>
             <div class="rvw-winners-box">
+              <p class="rvw-error" id="limit-error" role="alert"></p>
               <p class="rvw-error" id="draw-error" role="alert"></p>
               <p class="rvw-winners-empty" id="winners-empty">ผู้โชคดีจะขึ้นตรงนี้</p>
               <ol class="rvw-winners" id="winners" aria-label="ผู้โชคดี" tabindex="0" hidden></ol>

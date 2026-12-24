@@ -8,6 +8,41 @@ export const POLL_MS = 2000;
 export const UNNAMED_WINNER = Object.freeze(["ผู้ร่วมรีวิว", "ที่ไม่ได้แสดงชื่อ"]);
 export const winnerName = (winner) => winner.name || UNNAMED_WINNER.join("");
 
+/** เพดานจำนวนผู้โชคดี เท่ากับจำนวนรีวิวที่รับได้ (MAX_REVIEWS ใน worker/reviews.js) */
+export const MAX_LIMIT = 500;
+/** ข้อความของจำนวนผู้โชคดี เซิร์ฟเวอร์ (worker/review-screen.js) ใช้ชุดเดียวกัน */
+export const LIMIT_TEXT = Object.freeze({
+  invalid: `ใส่จำนวนเต็ม 1–${MAX_LIMIT} หรือเว้นว่างไว้ถ้าไม่จำกัด`,
+  low: (won) => `สุ่มไปแล้ว ${won} คน ตั้งต่ำกว่านี้ไม่ได้`,
+  full: (limit) => `ครบ ${limit} คนตามที่ตั้งไว้แล้ว เพิ่มจำนวนแล้วสุ่มต่อได้`,
+  unsaved: "กด «บันทึก» จำนวนผู้โชคดีก่อนสุ่ม",
+  offline: "เชื่อมต่อไม่ได้ กด «บันทึก» อีกครั้ง",
+  failed: "บันทึกจำนวนไม่สำเร็จ ลองอีกครั้ง",
+});
+
+/**
+ * อ่านช่องจำนวนผู้โชคดี: ว่าง = null (ไม่จำกัด) รับเลขไทยและเลขอารบิก
+ * @returns {{ok: true, limit: number | null} | {ok: false, error: string}}
+ */
+export function parseLimit(text) {
+  const digits = text.trim().replace(/[๐-๙]/g, (c) => String(c.charCodeAt(0) - 0x0e50));
+  if (digits === "") return { ok: true, limit: null };
+  const limit = /^\d+$/.test(digits) ? Number(digits) : 0;
+  return limit >= 1 && limit <= MAX_LIMIT ? { ok: true, limit } : { ok: false, error: LIMIT_TEXT.invalid };
+}
+
+/** ข้อความในช่องยังไม่ได้บันทึกไหม (เทียบเป็นตัวเลข ไม่ใช่รูปที่พิมพ์) */
+export function isLimitDraft(text, saved) {
+  const parsed = parseLimit(text);
+  return !parsed.ok || parsed.limit !== saved;
+}
+
+/** ข้อความในช่องเมื่อค่าที่บันทึกไว้เปลี่ยนจาก before เป็น after (เช่นจากอีกจอ): กำลังแก้อยู่ไม่ถูกทับ */
+export function limitText(text, before, after) {
+  if (isLimitDraft(text, before) || !isLimitDraft(text, after)) return text;
+  return after === null ? "" : String(after);
+}
+
 const winnerKey = (w) => `${w.no}:${w.id}`;
 
 /**
@@ -18,6 +53,7 @@ const winnerKey = (w) => `${w.no}:${w.id}`;
  * @property {number} remaining
  * @property {Person[]} people      เฉพาะคนที่มีชื่อให้แสดง
  * @property {Winner[]} winners     ผู้โชคดีทั้งหมดที่เซิร์ฟเวอร์บอก (จำนวนนี้คือ after ตอนสุ่ม)
+ * @property {number | null} limit  จำนวนผู้โชคดีที่ตั้งไว้ null = ไม่จำกัด
  * @property {Set<string>} hidden   ผู้โชคดีที่ยังไม่ได้เฉลยบนจอนี้ ห้ามแสดงที่ไหนเลย
  * @property {number[]} fresh       id ของชื่อที่เพิ่งขึ้นจอรอบนี้ (ชื่อเด้งเข้า)
  * @property {boolean} reset        รีวิวชุดก่อนถูกล้าง id ถูกใช้ซ้ำกับคนใหม่ ห้ามเอาของเดิมมาปน
@@ -28,7 +64,7 @@ const winnerKey = (w) => `${w.no}:${w.id}`;
  * @param {ScreenState | null} prev
  * @returns {ScreenState}
  */
-export function applyState(prev, { count, remaining, people, winners }) {
+export function applyState(prev, { count, remaining, people, winners, limit = null }) {
   // รีวิวลบทีละรายการไม่ได้ จำนวนลดลง = ล้างทั้งหมดแล้วเริ่มใหม่
   const reset = prev !== null && count < prev.count;
   const old = reset ? null : prev;
@@ -36,7 +72,7 @@ export function applyState(prev, { count, remaining, people, winners }) {
   const seen = new Set(old?.people.map((p) => p.id));
   const hidden = prev ? winners.map(winnerKey).filter((key) => !known.has(key) || old.hidden.has(key)) : [];
   return {
-    count, remaining, people, winners, reset,
+    count, remaining, people, winners, limit, reset,
     hidden: new Set(hidden),
     fresh: prev ? people.map((p) => p.id).filter((id) => !seen.has(id)) : [],
   };
@@ -44,6 +80,21 @@ export function applyState(prev, { count, remaining, people, winners }) {
 
 /** ผู้โชคดีที่แสดงบนจอได้แล้ว */
 export const visibleWinners = (state) => state.winners.filter((w) => !state.hidden.has(winnerKey(w)));
+
+/** สุ่มครบจำนวนที่ตั้งไว้แล้ว (นับคนที่ยังไม่เฉลยด้วย ใช้ปิดปุ่ม) */
+export const isFull = (state) => state.limit !== null && state.winners.length >= state.limit;
+
+/** ข้อความใต้ปุ่มสุ่ม แยกเป็นวรรค นับเฉพาะคนที่เฉลยบนจอนี้แล้ว จึงไม่บอกผลก่อนเฉลย */
+export function progressText(state) {
+  if (!state) return [];
+  const { count, remaining, limit } = state;
+  if (!count) return ["ยังไม่มีคนส่งรีวิว"];
+  const everyone = remaining ? [] : ["ได้รางวัลครบทุกคนแล้ว"];
+  if (limit === null) return remaining ? [`เหลือลุ้นอีก ${remaining} คน`] : everyone;
+  const won = visibleWinners(state).length;
+  if (won < limit) return [...everyone, `ได้แล้ว ${won} จาก ${limit} คน`];
+  return [`ครบ ${limit} คนแล้ว`, ...(remaining ? ["เพิ่มจำนวนแล้วสุ่มต่อได้"] : everyone)];
+}
 
 export const hasWinner = (state, winner) => state.winners.some((w) => winnerKey(w) === winnerKey(winner));
 

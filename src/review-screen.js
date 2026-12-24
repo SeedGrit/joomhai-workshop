@@ -1,13 +1,14 @@
 // จอรายชื่อสำหรับโปรเจกเตอร์ (/screen): QR ไปแบบรีวิว ชื่อเล่นของคนที่ส่งแล้ว และปุ่มสุ่มของที่ระลึกของพิธีกร
 // กุญแจผู้จัดใช้ร่วมกับ /reviews (src/reviews-auth.js) หน้านี้เรียกเฉพาะ api/screen ซึ่งไม่มีคะแนนหรือข้อความรีวิว
 // จอมีแต่ชื่อ: id ใช้แยกคนในสคริปต์เท่านั้น ห้ามใส่ลงหน้าไม่ว่าในข้อความหรือ attribute
+// จำนวนผู้โชคดีเก็บที่เซิร์ฟเวอร์ ข้อความในช่องที่ต่างจากค่าที่บันทึกไว้ = กำลังแก้ โพลไม่ทับ และยังสุ่มไม่ได้จนกว่าจะบันทึก
 // ตรรกะโพล การซ่อนผลก่อนเฉลย และขนาดรายชื่ออยู่ใน src/review-screen-logic.js ทุกข้อความวาดด้วย textContent
 import { launchConfetti } from "./confetti.js";
 import { qrMatrix, qrSvgPath } from "./qr.js";
 import { AUTH_TEXT, SCREEN_API, browserKeyStore, callReviews, restoreSession, signIn } from "./reviews-auth.js";
 import {
-  CLOSE_LOCK_MS, REVIEW_URL, SHOWN_LOCK_MS, UNNAMED_WINNER, applyState, createPoller, createPressLock, createWakeLock,
-  fitWall, hasWinner, nextReveal, shuffleFrames, unveil, visibleWinners, winnerName,
+  CLOSE_LOCK_MS, LIMIT_TEXT, REVIEW_URL, SHOWN_LOCK_MS, UNNAMED_WINNER, applyState, createPoller, createPressLock, createWakeLock,
+  fitWall, hasWinner, isFull, isLimitDraft, limitText, nextReveal, parseLimit, progressText, shuffleFrames, unveil, visibleWinners, winnerName,
 } from "./review-screen-logic.js";
 
 const $ = (id) => document.getElementById(id);
@@ -16,6 +17,7 @@ const api = (...args) => fetch(...args);
 const TIMEOUT_MS = 8000;
 const HOLD_MS = 3000; // ผู้โชคดีค้างบนจออย่างน้อยเท่านี้ก่อนเฉลยคนถัดไปที่สุ่มจากอีกจอ
 const ANNOUNCE_MS = 15000;
+const SAVED_MS = 2500; // «บันทึกแล้ว» ค้างบนปุ่มเท่านี้
 const CONFETTI = ["#DBF47E", "#FFFEF5", "#A8D7C5", "#F2A65A"];
 // ขนาดชื่อเป็นส่วนของความสูงจอ (vh) ใหญ่ไปเล็ก จอแคบใช้ขนาดเดียวแล้วเลื่อนเอา
 const WALL_SIZES = [6, 5.2, 4.5, 3.9, 3.4, 3, 2.7, 2.4, 2.2];
@@ -27,6 +29,7 @@ let session = 0; // เพิ่มทุกครั้งที่เข้า
 /** @type {import("./review-screen-logic.js").ScreenState | null} */
 let state = null;
 let drawing = false;
+let saving = false; // กำลังบันทึกจำนวนผู้โชคดี สุ่มกับบันทึกทำพร้อมกันไม่ได้
 let revealing = false;
 const pressLock = createPressLock();
 const wakeLock = createWakeLock(() => navigator.wakeLock.request("screen"));
@@ -55,6 +58,8 @@ function endSession() {
   session++;
   poller.stop();
   drawing = false;
+  saving = false;
+  resetLimit();
   closeReveal();
 }
 
@@ -98,6 +103,7 @@ function showScreen(key, data, message = "") {
   endSession();
   hostKey = key;
   state = data ? applyState(null, data) : null;
+  resetLimit();
   $("signin-panel").hidden = true;
   $("loading-note").hidden = true;
   $("screen-panel").hidden = false;
@@ -138,7 +144,11 @@ function expire() {
 function accept(data) {
   setNotice("");
   const grew = state !== null && data.count > state.count;
+  const before = state?.limit ?? null;
   state = applyState(state, data);
+  setLimitInput(limitText(limitInput.value, before, state.limit));
+  if (!limitDraft()) setLimitError(""); // รวมกรณีคำตอบของการบันทึกหาย แต่เซิร์ฟเวอร์บันทึกไปแล้ว
+  if (state.limit !== before) $("draw-error").textContent = "";
   if (state.reset) clearWall();
   render();
   if (grew) announceCount();
@@ -293,10 +303,11 @@ function renderDraw() {
   button.setAttribute("aria-disabled", String(locked > 0));
   clearTimeout(unlockTimer);
   if (locked > 0) unlockTimer = setTimeout(renderDraw, locked + 1);
-  button.disabled = drawing || revealing || remaining === 0;
+  button.disabled = drawing || saving || revealing || remaining === 0 || isFull(state);
   button.setAttribute("aria-busy", String(drawing));
   button.textContent = drawing ? "กำลังสุ่ม…" : "สุ่มผู้โชคดี";
-  $("draw-left").textContent = !state ? "" : remaining ? `เหลือลุ้นอีก ${remaining} คน` : state.count ? "ได้รางวัลครบทุกคนแล้ว" : "ยังไม่มีคนส่งรีวิว";
+  $("draw-left").replaceChildren(...progressText(state).flatMap((phrase) => [el("span", "rv-phrase", phrase), " "]));
+  renderLimit();
 }
 
 function render() {
@@ -306,12 +317,95 @@ function render() {
   renderWall();
 }
 
+// ---- จำนวนผู้โชคดี ----
+const limitInput = $("limit-input");
+let savedTimer = null; // กำลังแสดง «บันทึกแล้ว»
+
+const limitLocked = () => !state || saving || drawing || revealing;
+const limitDraft = () => state !== null && isLimitDraft(limitInput.value, state.limit);
+
+function setLimitInput(text) {
+  if (limitInput.value !== text) limitInput.value = text; // เขียนเฉพาะเมื่อเปลี่ยน เคอร์เซอร์จึงไม่กระโดด
+}
+
+function setLimitError(text, invalid = false) {
+  if ($("limit-error").textContent !== text) $("limit-error").textContent = text;
+  if (invalid) limitInput.setAttribute("aria-invalid", "true");
+  else limitInput.removeAttribute("aria-invalid");
+}
+
+/** ทิ้งสิ่งที่พิมพ์ค้างไว้ กลับไปเป็นค่าที่บันทึก */
+function resetLimit() {
+  setLimitInput(String(state?.limit ?? ""));
+  setLimitError("");
+  clearSaved();
+}
+
+function clearSaved() {
+  if (savedTimer === null) return;
+  clearTimeout(savedTimer);
+  savedTimer = null;
+  if ($("screen-live").textContent.startsWith("บันทึกแล้ว")) $("screen-live").textContent = "";
+  renderLimit();
+}
+
+/** ล็อกด้วย readOnly/aria-disabled ไม่ใช่ disabled: โฟกัสไม่หลุดจากฟอร์มระหว่างบันทึก */
+function renderLimit() {
+  const locked = limitLocked();
+  limitInput.readOnly = locked;
+  $("limit-save").setAttribute("aria-disabled", String(locked));
+  $("limit-save").textContent = saving ? "กำลังบันทึก" : savedTimer !== null ? "บันทึกแล้ว" : "บันทึก";
+}
+
+async function saveLimit(event) {
+  event.preventDefault();
+  if (limitLocked()) return;
+  clearSaved();
+  const checked = parseLimit(limitInput.value);
+  if (!checked.ok) {
+    setLimitError(checked.error, true);
+    limitInput.focus();
+    return;
+  }
+  const mine = session;
+  saving = true;
+  setLimitError("");
+  $("draw-error").textContent = "";
+  renderDraw();
+  poller.stop(); // คำตอบโพลที่ถามไว้ก่อนบันทึกต้องไม่ทับค่าใหม่
+  const result = await callReviews(api, hostKey, "PUT", {
+    api: { ...SCREEN_API, failed: LIMIT_TEXT.failed }, path: "api/screen/limit", body: { limit: checked.limit }, timeoutMs: TIMEOUT_MS,
+  });
+  if (mine !== session) return;
+  saving = false;
+  poller.start();
+  if (result.ok) {
+    setLimitInput(String(checked.limit ?? "")); // «๐๕» กลายเป็น 5
+    savedTimer = setTimeout(clearSaved, SAVED_MS);
+    accept(result.data);
+    // มีหน้าเฉลยขึ้นพอดี (สุ่มจากอีกจอ): ให้ประกาศผู้โชคดี ไม่ใช่การบันทึก
+    if (!revealing) $("screen-live").textContent = checked.limit === null ? "บันทึกแล้ว ไม่จำกัดจำนวนผู้โชคดี" : `บันทึกแล้ว ผู้โชคดี ${checked.limit} คน`;
+    return;
+  }
+  if (result.reason === "wrong") return expire();
+  setLimitError(result.reason === "offline" ? LIMIT_TEXT.offline : result.message, result.reason === "failed");
+  renderDraw();
+  poller.now();
+}
+
 // ---- สุ่ม ----
 async function draw() {
-  if (drawing || revealing || !state) return;
+  if (drawing || saving || revealing || !state) return;
   if (!pressLock.press()) return renderDraw();
+  if (limitDraft()) {
+    // ไม่สุ่มด้วยจำนวนเดิมทั้งที่ผู้จัดเพิ่งพิมพ์จำนวนใหม่
+    setLimitError(LIMIT_TEXT.unsaved);
+    limitInput.focus();
+    return;
+  }
   const mine = session;
   drawing = true;
+  setLimitError("");
   $("draw-error").textContent = "";
   renderDraw();
   poller.stop(); // คำตอบโพลที่ถามไว้ก่อนสุ่มต้องไม่ทับผลสุ่ม
@@ -462,11 +556,22 @@ $("signin-reveal").addEventListener("click", () => {
 });
 $("screen-logout").addEventListener("click", signOut);
 $("draw-button").addEventListener("click", draw);
+$("limit-form").addEventListener("submit", saveLimit);
+limitInput.addEventListener("input", () => {
+  setLimitError("");
+  clearSaved();
+});
+limitInput.addEventListener("blur", () => {
+  if (!limitDraft()) setLimitInput(String(state?.limit ?? "")); // «๐๕» ที่เท่ากับค่าที่บันทึกแล้ว กลับเป็น 5
+});
+limitInput.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && !event.isComposing && !limitLocked()) resetLimit();
+});
 $("reveal-close").addEventListener("click", dismiss);
 addEventListener("keydown", (event) => {
   if (event.key === "Escape" && !event.repeat) dismiss();
 });
-for (const id of ["draw-button", "reveal-close"]) {
+for (const id of ["draw-button", "reveal-close", "limit-input", "limit-save"]) {
   // กดปุ่มบนแป้นค้าง: เบราว์เซอร์ส่ง click ซ้ำเรื่อย ๆ ไม่นับ
   $(id).addEventListener("keydown", (event) => {
     if (event.repeat && (event.key === "Enter" || event.key === " ")) event.preventDefault();

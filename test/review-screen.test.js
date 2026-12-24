@@ -7,15 +7,16 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createRoom, memoryStore } from "../worker/room.js";
 import { createReviewBox } from "../worker/review-box.js";
-import { REVIEWS_KEY, ensureCodes, newReviewCode } from "../worker/reviews.js";
-import { drawNext } from "../worker/review-screen.js";
+import { MAX_REVIEWS, REVIEWS_KEY, ensureCodes, newReviewCode } from "../worker/reviews.js";
+import { LIMIT_KEY, drawNext } from "../worker/review-screen.js";
 import { handleReviewSite } from "../worker/review-site.js";
 import { cryptoRandomInt } from "../src/draw.js";
 import { qrMatrix } from "../src/qr.js";
 import { reviewsCsv } from "../src/reviews-csv.js";
 import { AUTH_TEXT, KEY_STORAGE, SCREEN_API, WINNERS_API, browserKeyStore, callReviews, keyStore, restoreSession, signIn } from "../src/reviews-auth.js";
 import {
-  CLOSE_LOCK_MS, QUIET_MS, REVIEW_URL, SHOWN_LOCK_MS, UNNAMED_WINNER, applyState, createPoller, createPressLock, createWakeLock, fitWall, nextReveal, shuffleFrames, unveil, visibleWinners, winnerName,
+  CLOSE_LOCK_MS, LIMIT_TEXT, MAX_LIMIT, QUIET_MS, REVIEW_URL, SHOWN_LOCK_MS, UNNAMED_WINNER, applyState, createPoller, createPressLock, createWakeLock, fitWall,
+  isFull, isLimitDraft, limitText, nextReveal, parseLimit, progressText, shuffleFrames, unveil, visibleWinners, winnerName,
 } from "../src/review-screen-logic.js";
 import { CODE_RETRY_MS, createCodeAsker } from "../src/review-code.js";
 import { pairSiteFiles } from "../tools/pair-deploy.mjs";
@@ -26,7 +27,7 @@ const read = (rel) => readFileSync(join(root, rel), "utf8");
 const HOST_KEY = "review-screen-key-1234";
 const CODE = /^[A-HJ-NP-Z][2-9]{3}$/;
 const token = (n) => `screen-token-${String(n).padStart(8, "0")}`;
-const SCREEN_ROUTES = [["GET", "/api/screen"], ["POST", "/api/screen/draw"], ["DELETE", "/api/screen/draws"], ["GET", "/api/screen/winners"]];
+const SCREEN_ROUTES = [["GET", "/api/screen"], ["POST", "/api/screen/draw"], ["PUT", "/api/screen/limit"], ["DELETE", "/api/screen/draws"], ["GET", "/api/screen/winners"]];
 const OLD = (n, extra = {}) => ({ token: token(n), name: `คนเก่า${n}`, rating: 5, liked: "", improve: "", at: 1000 + n, ...extra });
 
 /** ที่เก็บที่นับการเขียน เริ่มด้วยรีวิวที่ให้มา */
@@ -54,6 +55,7 @@ function setup({ store = memoryStore(), randomInt } = {}) {
     me: (value) => call("POST", "/api/review/me", { key: null, body: { token: value } }),
     screen: () => call("GET", "/api/screen"),
     draw: (after) => call("POST", "/api/screen/draw", { body: { after } }),
+    setLimit: (limit) => call("PUT", "/api/screen/limit", { body: { limit } }),
     winners: () => call("GET", "/api/screen/winners"),
     reset: () => call("DELETE", "/api/screen/draws"),
     clear: () => call("DELETE", "/api/reviews"),
@@ -69,13 +71,14 @@ test("จอรายชื่อ: ไม่มีกุญแจหรือก
   await s.draw(0);
   for (const key of [null, "", "wrong", `${HOST_KEY}x`]) {
     for (const [method, path] of SCREEN_ROUTES) {
-      const r = await s.call(method, path, { key, ...(method === "POST" ? { body: { after: 1 } } : {}) });
+      const r = await s.call(method, path, { key, ...(method === "GET" || method === "DELETE" ? {} : { body: { after: 1, limit: 1 } }) });
       assert.equal(r.status, 401, `${method} ${path} ${key}`);
       assert.deepEqual(Object.keys(r.json), ["error"]);
       assert.match(r.json.error, /ผู้จัด/);
     }
   }
   assert.equal((await s.screen()).json.winners.length, 1);
+  assert.equal(await s.store.get(LIMIT_KEY), undefined);
 });
 
 test("หน้า /screen: HTML เปิดได้โดยไม่มีกุญแจ แต่ไม่มีชื่อหรือรหัสของใคร มี noindex และชื่องาน", async () => {
@@ -99,8 +102,8 @@ test("จอรายชื่อ: ทุกคำตอบมีเฉพาะ
   await s.submit(1, { name: "มะลิ", rating: 3, ...secrets });
   await s.submit(2, { name: "กุหลาบ", rating: 1, ...secrets, showName: false });
   const codes = (await s.stored()).map((r) => r.code);
-  const responses = [await s.screen(), await s.draw(0), await s.draw(0), await s.draw(1), await s.draw(2), await s.draw("x"), await s.reset()];
-  assert.deepEqual(responses.map((r) => r.status), [200, 200, 200, 200, 409, 400, 200]);
+  const responses = [await s.screen(), await s.draw(0), await s.draw(0), await s.draw(1), await s.draw(2), await s.draw("x"), await s.setLimit(2), await s.setLimit(1), await s.setLimit(0), await s.draw(2), await s.reset()];
+  assert.deepEqual(responses.map((r) => r.status), [200, 200, 200, 200, 409, 400, 200, 409, 400, 409, 200]);
   for (const r of responses) {
     for (const word of ["ความลับ", "token", "screen-token", "rating", "liked", "improve", "drawNo", "showName", "กุหลาบ", '"at"', "code", ...codes]) {
       assert.ok(!r.text.includes(word), `${word}: ${r.text}`);
@@ -110,7 +113,7 @@ test("จอรายชื่อ: ทุกคำตอบมีเฉพาะ
       continue;
     }
     const keys = Object.keys(r.json).filter((k) => k !== "drawn").sort();
-    assert.deepEqual(keys, ["count", "people", "remaining", "winners"]);
+    assert.deepEqual(keys, ["count", "limit", "people", "remaining", "winners"]);
     assert.deepEqual(r.json.people, [{ id: 1, name: "มะลิ" }]);
     for (const w of r.json.winners) assert.deepEqual(Object.keys(w).sort(), ["id", "name", "no"]);
   }
@@ -154,7 +157,7 @@ test("ชื่อขึ้นจอเฉพาะเมื่อการส�
   await s.submit(4, { name: "บัว", showName: 1 });
   await s.submit(5, { name: "   " });
   const { json } = await s.screen();
-  assert.deepEqual(json, { count: 5, remaining: 5, people: [{ id: 1, name: "มะลิ" }], winners: [] });
+  assert.deepEqual(json, { count: 5, remaining: 5, people: [{ id: 1, name: "มะลิ" }], winners: [], limit: null });
   // แก้ไขจากหน้ารุ่นเก่า (ไม่มี showName) ซ่อนชื่อ แก้ไขจากหน้าใหม่แสดงชื่อ
   await s.submit(1, { name: "มะลิ", showName: undefined });
   await s.submit(2, { name: "กุหลาบ" });
@@ -183,7 +186,7 @@ test("รีวิวรุ่นเก่า: เปิดจอหรือล
   const screens = await Promise.all([s.screen(), s.screen(), s.screen()]);
   assert.equal(store.puts, 0, "GET ต้องไม่เขียน");
   assert.deepEqual(await s.stored(), old);
-  assert.deepEqual(screens[0].json, { count: 3, remaining: 2, people: [], winners: [{ no: 1, id: 2, name: "" }] });
+  assert.deepEqual(screens[0].json, { count: 3, remaining: 2, people: [], winners: [{ no: 1, id: 2, name: "" }], limit: null });
   // after ไม่ตรง: ไม่สุ่มและไม่เขียน
   const answers = [...screens, await s.draw(0)];
   assert.equal(store.puts, 0);
@@ -192,7 +195,7 @@ test("รีวิวรุ่นเก่า: เปิดจอหรือล
     assert.equal(r.status, 200);
     assert.ok(!r.text.includes("คนเก่า"), r.text);
   }
-  assert.deepEqual(answers.at(-1).json, { count: 3, remaining: 3, people: [], winners: [] });
+  assert.deepEqual(answers.at(-1).json, { count: 3, remaining: 3, people: [], winners: [], limit: null });
   // ล้างผลสุ่มของรีวิวที่ไม่มีรหัส: ลบ drawNo อย่างเดียว
   const plain = setup({ store: await countingStore(old) });
   await plain.reset();
@@ -394,9 +397,137 @@ test("ล้างผลสุ่ม: ลบเฉพาะผลสุ่ม �
   assert.deepEqual(await s.stored(), before);
   assert.deepEqual((await s.draw(0)).json.winners.map((w) => w.no), [1]);
   await s.clear();
-  assert.deepEqual((await s.screen()).json, { count: 0, remaining: 0, people: [], winners: [] });
+  assert.deepEqual((await s.screen()).json, { count: 0, remaining: 0, people: [], winners: [], limit: null });
   assert.equal((await s.submit(0)).json.updated, false);
   assert.equal((await s.screen()).json.remaining, 1);
+});
+
+// ---- จำนวนผู้โชคดี ----
+
+test("จำนวนผู้โชคดี: ยังไม่ตั้ง = ไม่จำกัด (null) ตั้งแล้วอ่านกลับได้ อยู่รอดเมื่อกล่องเริ่มใหม่ และลบกลับเป็นไม่จำกัดได้", async () => {
+  const s = setup();
+  assert.equal((await s.screen()).json.limit, null);
+  const set = await s.setLimit(5);
+  assert.equal(set.status, 200);
+  assert.deepEqual(set.json, { count: 0, remaining: 0, people: [], winners: [], limit: 5 });
+  assert.match(set.headers.get("cache-control"), /no-store/);
+  assert.deepEqual((await setup({ store: s.store }).screen()).json, set.json);
+  assert.equal(await s.store.get(LIMIT_KEY), 5);
+  assert.equal(await s.stored(), undefined, "ไม่แตะรีวิว");
+  assert.equal((await s.setLimit(null)).json.limit, null);
+  assert.equal((await s.screen()).json.limit, null);
+  assert.equal((await s.setLimit(MAX_LIMIT)).json.limit, MAX_LIMIT, "มากกว่าคนที่ส่งรีวิวได้");
+  assert.equal(MAX_LIMIT, MAX_REVIEWS);
+});
+
+test("จำนวนผู้โชคดี: ค่าผิด → 400 เหตุผลไทย ค่าเดิมคงอยู่ · เมธอดอื่น 405", async () => {
+  const s = setup();
+  await s.setLimit(3);
+  for (const body of [{}, { limit: 0 }, { limit: -1 }, { limit: 1.5 }, { limit: "5" }, { limit: "" }, { limit: true }, { limit: [5] }, { limit: MAX_LIMIT + 1 }, { limit: 1e300 }]) {
+    const r = await s.call("PUT", "/api/screen/limit", { body });
+    assert.equal(r.status, 400, JSON.stringify(body));
+    assert.deepEqual(r.json, { error: LIMIT_TEXT.invalid });
+  }
+  assert.match(LIMIT_TEXT.invalid, /1–500/);
+  for (const init of [{}, { rawBody: "limit=5" }, { body: [5] }]) assert.equal((await s.call("PUT", "/api/screen/limit", init)).status, 400);
+  assert.equal((await s.call("PUT", "/api/screen/limit", { rawBody: `{"limit":5,"x":"${"x".repeat(2000)}"}` })).status, 413);
+  assert.equal((await s.call("GET", "/api/screen/limit")).status, 405);
+  assert.equal((await s.screen()).json.limit, 3);
+});
+
+test("จำนวนผู้โชคดี: ตรวจกุญแจก่อนอ่าน body ไม่มีกุญแจ → 401 และไม่บันทึก", async () => {
+  const store = await countingStore([OLD(1)]);
+  const s = setup({ store });
+  for (const init of [{ body: { limit: 2 } }, { rawBody: "ไม่ใช่ JSON" }, { rawBody: "x".repeat(5000) }]) {
+    for (const key of [null, "wrong"]) assert.equal((await s.call("PUT", "/api/screen/limit", { key, ...init })).status, 401);
+  }
+  assert.equal(store.puts, 0);
+});
+
+test("จำนวนผู้โชคดี: ต่ำกว่าที่สุ่มไปแล้ว → 409 บอกจำนวนนั้น เท่ากันได้ null ได้เสมอ", async () => {
+  const s = setup();
+  for (let i = 0; i < 5; i++) await s.submit(i);
+  for (let i = 0; i < 3; i++) await s.draw(i);
+  const low = await s.setLimit(2);
+  assert.equal(low.status, 409);
+  assert.match(low.json.error, /3 คน/);
+  assert.equal((await s.screen()).json.limit, null);
+  assert.equal((await s.setLimit(3)).json.limit, 3);
+  assert.equal((await s.draw(3)).status, 409);
+  assert.equal((await s.setLimit(null)).status, 200);
+  assert.equal((await s.draw(3)).json.drawn, true);
+});
+
+test("สุ่มถึงจำนวนที่ตั้งแล้วหยุดพอดี 409 บอกให้เพิ่มจำนวน เพิ่มแล้วสุ่มต่อได้ ตั้งเกินจำนวนคนสุ่มได้เท่าที่มี", async () => {
+  const s = setup();
+  for (let i = 0; i < 4; i++) await s.submit(i, { name: i % 2 ? "" : `คน${i}` });
+  await s.setLimit(2);
+  assert.equal((await s.draw(0)).json.drawn, true);
+  assert.equal((await s.draw(1)).json.drawn, true);
+  const before = await s.stored();
+  const full = await s.draw(2);
+  assert.equal(full.status, 409);
+  assert.match(full.json.error, /ครบ 2 คน.*เพิ่มจำนวน/);
+  assert.deepEqual(await s.stored(), before);
+  assert.equal((await s.setLimit(9)).json.limit, 9);
+  assert.equal((await s.draw(2)).json.drawn, true);
+  assert.equal((await s.draw(3)).json.winners.length, 4);
+  const nobody = await s.draw(4);
+  assert.equal(nobody.status, 409);
+  assert.match(nobody.json.error, /ทุกคน/);
+  // ยังไม่มีรีวิว: ข้อความเดิม ไม่ใช่ «ครบ»
+  const empty = setup();
+  await empty.setLimit(1);
+  assert.match((await empty.draw(0)).json.error, /ยังไม่มีคนส่งรีวิว/);
+});
+
+test("สองจอสุ่มพร้อมกันตอนเหลืออีกคนเดียว: ได้หนึ่งคน ลองใหม่ด้วย after เดิมหลังคนสุดท้ายได้ผลเดิม ไม่ใช่ 409", async () => {
+  const s = setup();
+  for (let i = 0; i < 8; i++) await s.submit(i);
+  await s.setLimit(3);
+  await s.draw(0);
+  await s.draw(1);
+  const both = await Promise.all([s.draw(2), s.draw(2)]);
+  assert.deepEqual(both.map((r) => [r.status, r.json.drawn]), [[200, true], [200, false]]);
+  assert.deepEqual(both[1].json.winners, both[0].json.winners);
+  const retry = await s.draw(2);
+  assert.deepEqual([retry.status, retry.json.drawn, retry.json.winners], [200, false, both[0].json.winners]);
+  assert.equal((await s.draw(3)).status, 409);
+  assert.equal((await s.screen()).json.winners.length, 3);
+});
+
+test("ตั้งจำนวนพร้อมกับสุ่ม: ทำทีละคำขอ ผู้โชคดีไม่เกินจำนวนที่บันทึกไว้ไม่ว่าใครมาก่อน", async () => {
+  const run = async (requests) => {
+    const s = setup();
+    for (let i = 0; i < 5; i++) await s.submit(i);
+    await s.draw(0);
+    const status = (await Promise.all(requests(s))).map((r) => r.status);
+    const { limit, winners } = (await s.screen()).json;
+    return { status, limit, winners: winners.length };
+  };
+  assert.deepEqual(await run((s) => [s.setLimit(1), s.draw(1)]), { status: [200, 409], limit: 1, winners: 1 });
+  assert.deepEqual(await run((s) => [s.draw(1), s.setLimit(1)]), { status: [200, 409], limit: null, winners: 2 });
+});
+
+test("จำนวนผู้โชคดี: ล้างผลสุ่มและล้างรีวิวทั้งหมดไม่ล้างค่า การอ่านและการสุ่มไม่เขียนค่า", async () => {
+  const s = setup();
+  await s.submit(1);
+  await s.submit(2);
+  await s.setLimit(1);
+  const written = [];
+  const { put } = s.store;
+  s.store.put = (key, value) => (written.push(key), put(key, value));
+  await s.draw(0);
+  assert.equal((await s.reset()).json.limit, 1);
+  assert.equal((await s.draw(0)).json.drawn, true);
+  assert.equal((await s.draw(1)).status, 409);
+  await s.clear();
+  assert.deepEqual((await s.screen()).json, { count: 0, remaining: 0, people: [], winners: [], limit: 1 });
+  assert.ok(written.every((key) => key === REVIEWS_KEY), written.join());
+  const count = written.length;
+  await s.screen();
+  await s.winners();
+  assert.equal(written.length, count, "GET ต้องไม่เขียน");
 });
 
 test("ห้องของ Worker กลางไม่มีเส้นทางของจอรายชื่อ (404) แต่ส่งรีวิวได้ตามเดิม", async () => {
@@ -405,7 +536,7 @@ test("ห้องของ Worker กลางไม่มีเส้นทา
     method, headers: { authorization: `Bearer ${HOST_KEY}` }, ...(body ? { body: JSON.stringify(body) } : {}),
   }));
   for (const [method, path] of [...SCREEN_ROUTES, ["POST", "/api/review/me"]]) {
-    const res = await call(method, path, method === "POST" ? { after: 0, token: token(1) } : undefined);
+    const res = await call(method, path, method === "GET" || method === "DELETE" ? undefined : { after: 0, limit: 1, token: token(1) });
     assert.equal(res.status, 404, path);
     await res.arrayBuffer();
   }
@@ -430,7 +561,7 @@ test("หน้าจอใช้กุญแจเดียวกับ /review
   assert.equal((await signIn("wrong", { fetch, store, api: SCREEN_API })).reason, "wrong");
   assert.equal((await signIn(HOST_KEY, { fetch, store, api: SCREEN_API })).data.count, 0);
   assert.equal(data.get(KEY_STORAGE), HOST_KEY);
-  assert.deepEqual((await restoreSession(page())).data, { count: 0, remaining: 0, people: [], winners: [] });
+  assert.deepEqual((await restoreSession(page())).data, { count: 0, remaining: 0, people: [], winners: [], limit: null });
   assert.equal((await restoreSession(page(`#key=${HOST_KEY}`))).view, "results");
   store.set("old");
   assert.deepEqual(await restoreSession(page()), { view: "signin", message: AUTH_TEXT.expired });
@@ -514,6 +645,56 @@ test("สถานะจอ: ล้างรีวิวแล้วส่งใ
   assert.deepEqual(s.fresh, [other.id]);
   assert.deepEqual(visibleWinners(s), [], "ผู้โชคดีชุดใหม่ต้องเฉลยก่อน");
   assert.deepEqual(nextReveal(s).winner, { no: 1, ...other });
+});
+
+test("ช่องจำนวนผู้โชคดี: ว่าง = ไม่จำกัด รับเลขไทยและตัดช่องว่าง ค่าอื่นได้เหตุผลเดียวกับเซิร์ฟเวอร์", () => {
+  for (const [text, limit] of [["", null], ["  ", null], ["5", 5], [" 12 ", 12], ["๕", 5], ["๑๒", 12], ["1๐", 10], ["007", 7], ["1", 1], ["500", 500]]) {
+    assert.deepEqual(parseLimit(text), { ok: true, limit }, JSON.stringify(text));
+  }
+  for (const text of ["0", "๐", "-1", "+5", "1.5", "1,000", "1e2", "0x5", "5 คน", "1 2", "ห้า", "501", "9".repeat(400)]) {
+    assert.deepEqual(parseLimit(text), { ok: false, error: LIMIT_TEXT.invalid }, text);
+  }
+});
+
+test("ช่องจำนวนผู้โชคดี: ค่าใหม่จากเซิร์ฟเวอร์ไม่ทับข้อความที่กำลังแก้ ไม่ได้แก้อยู่จึงตามเซิร์ฟเวอร์", () => {
+  for (const [text, saved, draft] of [["5", 5, false], [" ๕ ", 5, false], ["", null, false], ["", 5, true], ["5", null, true], ["0", null, true], ["x", 5, true]]) {
+    assert.equal(isLimitDraft(text, saved), draft, `${text} ${saved}`);
+  }
+  // กำลังแก้: คงไว้ไม่ว่าเซิร์ฟเวอร์เปลี่ยนเป็นอะไร รวมการลบจนว่าง
+  assert.equal(limitText("12", 5, 5), "12");
+  assert.equal(limitText("12", 5, 8), "12");
+  assert.equal(limitText("", 5, 8), "");
+  assert.equal(limitText("x", null, 8), "x");
+  // ไม่ได้แก้: ตามจออื่น
+  assert.equal(limitText("5", 5, 8), "8");
+  assert.equal(limitText("๕", 5, null), "");
+  assert.equal(limitText("", null, 3), "3");
+  // ค่าเท่าเดิม: ไม่เขียนทับรูปที่พิมพ์ (เคอร์เซอร์ไม่กระโดด)
+  assert.equal(limitText("๕", 5, 5), "๕");
+});
+
+test("ความคืบหน้า: ไม่ตั้งจำนวนใช้ข้อความเดิม ตั้งแล้วนับเฉพาะคนที่เฉลยบนจอนี้ ครบแล้วบอกว่าเพิ่มได้", () => {
+  const people = [P(1), P(2), P(3)];
+  const text = (state) => progressText(state).join(" ");
+  const first = (winners, limit, list = people) => applyState(null, { ...data(list, winners), ...(limit === undefined ? {} : { limit }) });
+  assert.equal(text(null), "");
+  assert.equal(first([], undefined).limit, null, "คำตอบไม่มี limit = ไม่จำกัด");
+  assert.equal(text(first([])), "เหลือลุ้นอีก 3 คน");
+  assert.equal(text(first(people.map((_, i) => W(i + 1)))), "ได้รางวัลครบทุกคนแล้ว");
+  assert.equal(text(first([], 5, [])), "ยังไม่มีคนส่งรีวิว");
+  assert.equal(text(first([], 2)), "ได้แล้ว 0 จาก 2 คน");
+  assert.equal(text(first([W(1)], 2)), "ได้แล้ว 1 จาก 2 คน");
+  assert.equal(text(first([W(1), W(2)], 2)), "ครบ 2 คนแล้ว เพิ่มจำนวนแล้วสุ่มต่อได้");
+  assert.deepEqual([first([W(1)], 2), first([W(1), W(2)], 2), first([W(1), W(2)])].map(isFull), [false, true, false]);
+  // ทุกคนได้หมดแล้ว: ไม่ชวนให้เพิ่มจำนวนโดยไม่มีคนเหลือ
+  const all = [W(1), W(2), W(3)];
+  assert.equal(text(first(all, 5)), "ได้รางวัลครบทุกคนแล้ว ได้แล้ว 3 จาก 5 คน");
+  assert.equal(text(first(all, 3)), "ครบ 3 คนแล้ว ได้รางวัลครบทุกคนแล้ว");
+  // คนสุดท้ายยังไม่เฉลย: ยังไม่บอกว่าครบ แต่ปุ่มปิดแล้ว
+  const pending = applyState(first([W(1)], 2), { ...data(people, [W(1), W(2)]), limit: 2 });
+  assert.equal(text(pending), "ได้แล้ว 1 จาก 2 คน");
+  assert.equal(isFull(pending), true);
+  assert.equal(text(unveil(pending, W(2))), "ครบ 2 คนแล้ว เพิ่มจำนวนแล้วสุ่มต่อได้");
 });
 
 test("ผู้โชคดีที่ไม่มีชื่อ: จอใช้ข้อความกลาง คนที่มีชื่อใช้ชื่อ", () => {
@@ -805,6 +986,18 @@ test("หน้า /screen: แบบเดียวกับ /reviews ไม่
   const js = read("src/review-screen.js") + read("src/review-screen-logic.js");
   assert.doesNotMatch(js, /innerHTML|insertAdjacentHTML|outerHTML|document\.write|console\.|sessionStorage|api\/reviews/);
   assert.match(js, /prefers-reduced-motion: reduce/);
+});
+
+test("หน้า /screen: ช่องจำนวนผู้โชคดีเป็นฟอร์มแยกจากปุ่มสุ่ม ช่องข้อความ (ไม่ใช่ number) มีป้ายและที่แจ้งผล", () => {
+  const html = read("screen.html");
+  const form = html.match(/<form[^>]*id="limit-form"[\s\S]*?<\/form>/)[0];
+  assert.match(form, /<label [^>]*for="limit-input">จำนวนผู้โชคดี<\/label>/);
+  const input = form.match(/<input\b[^>]*>/)[0];
+  for (const attr of ['type="text"', 'inputmode="numeric"', 'placeholder="ไม่จำกัด"', 'autocomplete="off"', 'aria-describedby="limit-error"']) assert.ok(input.includes(attr), attr);
+  assert.match(form, /<button type="submit"[^>]*>บันทึก<\/button>/);
+  assert.doesNotMatch(form, /draw-button/);
+  assert.match(html, /id="limit-error" role="alert"/);
+  assert.match(read("src/review-screen.js"), /"PUT"/);
 });
 
 test("หน้า /screen: ไม่มีที่แสดงรหัส บอกว่าทำไมจำนวนคนมากกว่าชื่อ และไม่สัญญาว่าทุกคนขึ้นจอ", () => {

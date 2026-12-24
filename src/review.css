@@ -405,6 +405,23 @@ a.rvs-button { display: flex; align-items: center; justify-content: center; text
 .rvw-draw:is(:disabled, [aria-disabled="true"]) { cursor: not-allowed; background: #A9C79A; }
 .rvw-draw[aria-busy="true"] { cursor: progress; }
 .rvw-left { margin-top: 8px; font-size: 17px; }
+/* จำนวนผู้โชคดี: เงียบกว่าปุ่มสุ่มและรายชื่อ */
+.rvw-limit { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; margin-top: 12px; }
+.rvw-limit-label { font-size: 16px; font-weight: 560; white-space: nowrap; }
+.rvw-limit .rv-input {
+  flex: 1 1 84px; width: 84px; max-width: 120px; height: 44px; margin: 0; padding: 0 8px; border: 1.5px solid #7FB596; border-radius: 10px;
+  background: #0F3D2D; color: var(--rv-paper); font-size: 17px; font-weight: 650; text-align: center; font-variant-numeric: tabular-nums;
+}
+.rvw-limit .rv-input::placeholder { color: #C9E4CF; font-weight: 450; opacity: 1; }
+.rvw-limit .rv-input:focus { outline: 3px solid var(--rv-lime); outline-offset: 1px; box-shadow: none; }
+.rvw-limit .rv-input[aria-invalid="true"] { border-color: #FFB4A8; }
+.rvw-save {
+  min-width: 96px; min-height: 44px; padding: 0 8px; border: 1.5px solid #7FB596; border-radius: 10px; cursor: pointer;
+  background: none; color: var(--rv-paper); font-size: 16px; font-weight: 620; white-space: nowrap;
+}
+.rvw-save:hover:not([aria-disabled="true"]) { background: #FFFEF51F; }
+.rvw-save:focus-visible { outline: 3px solid var(--rv-lime); outline-offset: 2px; }
+.rvw-save[aria-disabled="true"] { cursor: default; opacity: .7; }
 .rvw-winners-box { min-width: 0; min-height: 0; text-align: left; }
 .rvw-error { margin-bottom: 8px; padding: 6px 12px; border-radius: 10px; background: #FDECEA; color: var(--rv-error); font-size: 16px; font-weight: 600; }
 .rvw-error:empty { display: none; }
@@ -470,8 +487,12 @@ a.rvs-button { display: flex; align-items: center; justify-content: center; text
   .rvw-unnamed { flex: none; margin-top: 1vh; font-size: 2.4vh; }
   .rvw-wall { flex: 1; min-height: 0; width: 100%; overflow: hidden; align-content: center; align-content: safe center; }
   .rvw-band { flex: none; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 2vw; margin: 0; padding: 2vh 1.6vw; }
-  .rvw-draw { min-height: 9vh; padding: 0 2vw; font-size: 4vh; border-radius: 2vh; }
-  .rvw-left { margin-top: .8vh; font-size: 2.4vh; }
+  .rvw-draw { min-height: 8vh; padding: 0 2vw; font-size: 4vh; border-radius: 2vh; }
+  .rvw-left { width: 0; min-width: 100%; margin-top: .6vh; font-size: 2.2vh; line-height: 1.35; } /* ข้อความยาวไม่ดันคอลัมน์ให้กว้าง */
+  .rvw-limit { flex-wrap: nowrap; gap: .5vw; margin-top: .8vh; }
+  .rvw-limit-label { font-size: 2.2vh; }
+  .rvw-limit .rv-input { flex: none; width: 11vh; height: 4.8vh; font-size: max(16px, 2.3vh); }
+  .rvw-save { min-width: 12.5vh; min-height: 4.8vh; font-size: 2.1vh; }
   .rvw-error { font-size: 2.2vh; }
   .rvw-winners-empty { font-size: 2.6vh; }
   /* สูงพอดี 2 แถว ล้นแล้วย่อเป็น 3 แถว (is-many) เกินกว่านั้นเลื่อนดูได้ เห็นคนล่าสุดก่อน */

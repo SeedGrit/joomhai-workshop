@@ -5,7 +5,7 @@
 //   /screen      จอรายชื่อและสุ่มของที่ระลึก สำหรับโปรเจกเตอร์ (กุญแจผู้จัดเดียวกัน)
 //   ไฟล์ JS/CSS/ฟอนต์/ไอคอน/ภาพที่สามหน้านี้โหลด (test/review-worker.test.js ตรวจว่าครบและไม่เกิน)
 //                ทุกหน้าใช้ src/review.css ไฟล์เดียว ไม่โหลด style.css/live.css
-//   /api/review /api/review/me /api/reviews /api/screen /api/screen/draw /api/screen/draws /api/screen/winners → Durable Object ReviewBox (worker/review-box.js) API อื่นของห้องไม่มีที่นี่
+//   /api/review /api/review/me /api/reviews /api/screen /api/screen/limit /api/screen/draw /api/screen/draws /api/screen/winners → Durable Object ReviewBox (worker/review-box.js) API อื่นของห้องไม่มีที่นี่
 //   /robots.txt  ห้ามเครื่องมือค้นหาทั้งเว็บ
 // ทุกคำตอบมี X-Robots-Tag: noindex, nofollow
 // ชื่องานบนหน้า: ค่าใน "vars" (EVENT_NAME, EVENT_TITLE) แทนข้อความในแท็กที่มี data-event="name" / "title"
@@ -47,7 +47,7 @@ export const REVIEW_FILES = Object.freeze([
 ]);
 export const REVIEW_API = Object.freeze([
   "/api/review", "/api/review/me", "/api/reviews",
-  "/api/screen", "/api/screen/draw", "/api/screen/draws", "/api/screen/winners",
+  "/api/screen", "/api/screen/limit", "/api/screen/draw", "/api/screen/draws", "/api/screen/winners",
 ]);
 
 const EVENT_VARS = Object.freeze({ name: "EVENT_NAME", title: "EVENT_TITLE" });

@@ -185,6 +185,11 @@ test("Worker แบบรีวิว: API รีวิวใช้กล่อ�
   assert.equal(list.count, 1);
   assert.equal(list.reviews[0].liked, "สนุก");
   assert.equal((await call("/api/review")).status, 405);
+  // จำนวนผู้โชคดีผ่านรายการเส้นทางของ Worker ถึงกล่อง
+  const limit = (headers) => call("/api/screen/limit", { method: "PUT", headers, body: '{"limit":2}' });
+  assert.equal((await limit({})).status, 401);
+  assert.equal((await (await limit(auth)).json()).limit, 2);
+  assert.equal((await (await call("/api/screen", { headers: auth })).json()).limit, 2);
   assert.deepEqual(await (await call("/api/reviews", { method: "DELETE", headers: auth })).json(), { count: 0, average: null, reviews: [] });
 });
 
@@ -223,6 +228,8 @@ test("คู่มือผู้ดูแล: deploy Worker แบบรีว�
   assert.match(admin, /review\.menn\.me\/screen/);
   // รหัสอยู่ที่หน้าผู้จัดกับหน้าขอบคุณ ไม่อยู่บนจอ
   assert.match(admin, /`\/api\/screen\/winners`/);
+  assert.match(admin, /`\/api\/screen\/limit`/);
+  assert.match(admin, /«จำนวนผู้โชคดี»/);
   assert.match(admin, /จอไม่แสดงรหัส/);
   assert.doesNotMatch(admin, /ขึ้นเป็นรหัส/);
 });
